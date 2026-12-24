@@ -100,4 +100,15 @@ final class TrailerUITests: HydraUITestCase {
         XCTAssertTrue(Flow.until(timeout) { app.frame.height > app.frame.width }, "The page stayed in landscape after the viewer closed")
         XCTAssertTrue(app.buttons["Game options"].waitForExistence(timeout: timeout), "The game page isn't back")
     }
+
+    @MainActor
+    func testEdgeSwipeClosesTheTrailerAndTakenBackKeepsIt() {
+        let app = openTrailer()
+        app.cancelledSwipeBackFromEdge()
+        Flow.pause(1)
+        XCTAssertTrue(app.buttons[viewerClose].isHittable, "A swipe taken back closed the trailer")
+        app.swipeBackFromEdge()
+        XCTAssertTrue(app.buttons[viewerClose].waitUntilGone(timeout), "The edge swipe left the trailer open")
+        XCTAssertTrue(app.buttons["Game options"].isHittable, "The edge swipe left the game page too")
+    }
 }

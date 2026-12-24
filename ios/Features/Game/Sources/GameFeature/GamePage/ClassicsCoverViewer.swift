@@ -86,6 +86,7 @@ struct ClassicsCoverViewer: View {
         }
         .artworkAccent(game.coverUrl, into: $accent)
         .accessibilityAction(.escape, close)
+        .gesture(EdgeSwipe { closes, _ in if closes { close() } })
         .task { await lift() }
         .onAppear { if !reduceMotion { device.start() } }
         .onDisappear {

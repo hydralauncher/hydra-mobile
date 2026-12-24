@@ -41,6 +41,7 @@ struct MediaCarousel: View {
         }
         .fullScreenCover(item: $fullscreen, onDismiss: OrientationLock.reset) { start in
             FullscreenMedia(media: media, initialPage: start.page, autoplay: autoplayMode != .off)
+                .presentationBackground(.clear)
         }
         .onDisappear(perform: OrientationLock.reset)
         .onChange(of: openFullscreen, initial: true) { _, open in
@@ -264,6 +265,7 @@ private struct FullscreenMedia: View {
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .statusBarHidden()
+        .closesOnEdgeSwipe { dismiss() }
         // Android unlocks rotation while the viewer is open and restores it on close.
         .onAppear { OrientationLock.allow(.allButUpsideDown) }
     }

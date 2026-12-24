@@ -244,6 +244,7 @@ public struct GalleryViewer: View {
         }
         .statusBarHidden(!chromeVisible)
         .accessibilityAction(.escape) { onDismiss() }
+        .closesOnEdgeSwipe(enabled: zoom <= 1.01) { onDismiss() }
         .onChange(of: currentIndex, initial: true) { _, index in
             lastIndex = index
             if GalleryViewerMath.shouldLoadMore(page: index, count: items.count) { onLoadMore() }
