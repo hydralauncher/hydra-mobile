@@ -142,6 +142,7 @@ class GameViewModel @Inject constructor(
                 if (reviewed.value == true) reviewed.value = catalogueRepository.hasReviewed(gameId)
             }
         }
+        viewModelScope.launch { refreshAfterAchievementsReset() }
         viewModelScope.launch {
             combine(screenshotsRepository.features, previewReloads) { features, _ -> features }.collectLatest { features ->
                 _screenshots.value = if (features.enabled) loadScreenshotPreview(features.comments) else null
@@ -152,6 +153,16 @@ class GameViewModel @Inject constructor(
                 val preview = _screenshots.updateAndGet { preview -> preview?.copy(screenshots = preview.screenshots.applying(change)) }
                 if (preview != null && preview.mine && preview.screenshots.isEmpty()) previewReloads.update { it + 1 }
             }
+        }
+    }
+
+    private suspend fun refreshAfterAchievementsReset() {
+        var achievementsUnlocked: Int? = null
+        libraryRepository.games.collect { games ->
+            val before = achievementsUnlocked
+            val now = games.firstOrNull { it.includes(gameId) }?.achievementsUnlocked
+            achievementsUnlocked = now
+            if (before != null && now != null && now < before && uiState.value is GameUiState.Success) detailsAttempts.refreshQuietly()
         }
     }
 
