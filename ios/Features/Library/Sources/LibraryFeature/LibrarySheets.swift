@@ -13,7 +13,7 @@ struct GameActionsSheet: View {
     let game: LibraryGame
     let collections: [GameCollection]
     let dismiss: SheetDismiss
-    let onOpenGame: () -> Void
+    let onOpenGame: (() -> Void)?
     let onCollection: () -> Void
     let onTogglePin: () -> Void
     let onToggleHiddenFromOthers: () -> Void
@@ -61,29 +61,36 @@ struct GameActionsSheet: View {
         .fittedSheet()
     }
 
+    @ViewBuilder
     private var header: some View {
-        Button { dismiss(onOpenGame) } label: {
-            HStack(spacing: 14) {
-                GameCover(url: game.game.coverUrl, width: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(game.game.title)
-                        .font(.system(.headline, weight: .semibold))
-                        .foregroundStyle(HydraColors.muted)
-                        .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
-                        .multilineTextAlignment(.leading)
-                    Text(gameMeta(game)).font(HydraFont.bodySmall).foregroundStyle(HydraColors.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                chevron.foregroundStyle(HydraColors.secondary)
-            }
-            .padding(.leading, 24)
-            .padding(.trailing, 20)
-            .padding(.bottom, 16)
-            .contentShape(.rect)
+        if let onOpenGame {
+            Button { dismiss(onOpenGame) } label: { headerRow }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(String(localized: "Open game page for \(game.game.title)", bundle: #bundle))
+        } else {
+            headerRow
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "Open game page for \(game.game.title)", bundle: #bundle))
+    }
+
+    private var headerRow: some View {
+        HStack(spacing: 14) {
+            GameCover(url: game.game.coverUrl, width: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(game.game.title)
+                    .font(.system(.headline, weight: .semibold))
+                    .foregroundStyle(HydraColors.muted)
+                    .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+                    .multilineTextAlignment(.leading)
+                Text(gameMeta(game)).font(HydraFont.bodySmall).foregroundStyle(HydraColors.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if onOpenGame != nil { chevron.foregroundStyle(HydraColors.secondary) }
+        }
+        .padding(.leading, 24)
+        .padding(.trailing, 20)
+        .padding(.bottom, 16)
+        .contentShape(.rect)
     }
 
     /// "Favorites, Road trip": what the game already belongs to.

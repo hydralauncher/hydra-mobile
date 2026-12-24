@@ -35,6 +35,37 @@ import Testing
         #expect(details.similar.allSatisfy { $0.id != Self.game })
     }
 
+    @Test func libraryEditsShowOnAnOpenGamePage() async throws {
+        let harness = CatalogueHarness()
+        let game = try await firstValue(harness.repository().gameDetails(gameId: Self.game)).game
+        let entry = LibraryGame(
+            game: game, playtimeMinutes: 60, lastPlayedAt: nil, achievementsUnlocked: 0, achievementsTotal: 0, isFavorite: false, collectionIds: []
+        )
+        let library = FakeLibraryRepository(games: [entry])
+        var pages = harness.repository(library: library).gameDetails(gameId: Self.game).makeAsyncIterator()
+        func page(_ matches: (GameDetails) -> Bool) async throws -> GameDetails? {
+            while let details = try await pages.next() {
+                if matches(details) { return details }
+            }
+            return nil
+        }
+        #expect(try await page { $0.inLibrary }?.playtimeMinutes == 60)
+
+        #expect(try await library.updatePlaytime(gameId: Self.game, hydraMinutes: 300))
+        #expect(try await page { $0.manualPlaytime }?.playtimeMinutes == 300)
+
+        let hero = ArtworkOption(id: 7, url: "https://img.example/hero.png", thumbnailUrl: "https://img.example/hero-small.png")
+        #expect(try await library.setArtwork(gameId: Self.game, kind: .hero, option: hero))
+        #expect(try await page { $0.game.heroUrl == hero.url } != nil)
+        #expect(try await library.resetArtwork(gameId: Self.game, kind: .hero))
+        #expect(try await page { $0.game.heroUrl == game.heroUrl } != nil)
+
+        let removal = try #require(library.beginRemove(gameId: Self.game))
+        #expect(try await page { !$0.inLibrary }?.playtimeMinutes == 0)
+        #expect(removal.undo())
+        #expect(try await page { $0.inLibrary }?.playtimeMinutes == 300)
+    }
+
     @Test func classicGameDetailsComeFromLaunchboxShopDetails() async throws {
         let harness = CatalogueHarness()
         let details = try await firstValue(harness.repository(locale: Locale(identifier: "en-US")).gameDetails(gameId: "launchbox:2129"))

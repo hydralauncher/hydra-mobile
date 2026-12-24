@@ -26,6 +26,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
     private let resyncDelay: Duration
 
     private let accountGeneration = Mutex(0)
+    private let pendingRemovals = Mutex<[String: Removal]>([:])
     private let observation = Mutex<Task<Void, Never>?>(nil)
 
     /// Follows the session for as long as the repository lives, like Android's `@Singleton` in the
@@ -46,6 +47,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
         let task = Task { [self] in
             await session.signedIn.collectLatest { signedIn in
                 self.accountGeneration.withLock { $0 += 1 }
+                self.pendingRemovals.withLock { $0.removeAll() }
                 self.gameState.send([])
                 self.collectionState.send([])
                 if !signedIn { return }
@@ -85,6 +87,12 @@ public final class NetworkLibraryRepository: LibraryRepository {
 
     public func addToLibrary(game: Game) async throws -> Bool {
         if !session.currentSignedIn { return false }
+        let requested = currentGeneration
+        while let removal = pendingRemoval(of: game.id) {
+            if removal.undo() { return true }
+            _ = await removal.commit()
+        }
+        if requested != currentGeneration { return false }
         if gameState.value.contains(where: { $0.includes(gameId: game.id) }) { return true }
         let entry = LibraryGame(
             game: game,
@@ -113,19 +121,96 @@ public final class NetworkLibraryRepository: LibraryRepository {
     }
 
     public func removeFromLibrary(gameId: String) async throws -> Bool {
-        guard let entry = find(gameId) else { return false }
-        let generation = currentGeneration
+        guard let removal = beginRemove(gameId: gameId) else { return false }
+        let saved = await removal.commit()
+        try Task.checkCancellation()
+        return saved
+    }
+
+    public func beginRemove(gameId: String) -> (any PendingRemoval)? {
+        guard let entry = find(gameId) else { return nil }
+        let removal = Removal(entry: entry, generation: currentGeneration, library: self)
+        pendingRemovals.withLock { $0[entry.game.id] = removal }
         gameState.update { games in games.removeAll { $0.game.id == entry.game.id } }
-        return try await detached { [self] in
-            let saved = try await forEachCopy(entry) { [api] shop, objectId in try await api.removeGame(shop: shop, objectId: objectId) }
-            if generation != currentGeneration { return saved }
-            if saved {
-                resyncSoon()
-            } else {
-                gameState.update { $0.append(entry) }
-                if entry.memberIds.count > 1 { launchReload() }
+        return removal
+    }
+
+    private final class Removal: PendingRemoval {
+        private enum Progress {
+            case pending
+            case undone
+            case committing(Task<Bool, Never>)
+        }
+
+        let entry: LibraryGame
+        let generation: Int
+        private let library: NetworkLibraryRepository
+        private let progress = Mutex(Progress.pending)
+
+        init(entry: LibraryGame, generation: Int, library: NetworkLibraryRepository) {
+            self.entry = entry
+            self.generation = generation
+            self.library = library
+        }
+
+        func undo() -> Bool {
+            let undone = progress.withLock { progress in
+                guard case .pending = progress else { return false }
+                progress = .undone
+                return true
             }
-            return saved
+            guard undone, library.settle(self) else { return false }
+            library.putBack(entry)
+            return true
+        }
+
+        func commit() async -> Bool {
+            let task = progress.withLock { progress -> Task<Bool, Never>? in
+                switch progress {
+                case .undone:
+                    return nil
+                case let .committing(task):
+                    return task
+                case .pending:
+                    let task = Task { await library.finish(self) }
+                    progress = .committing(task)
+                    return task
+                }
+            }
+            return await task?.value ?? true
+        }
+    }
+
+    private func finish(_ removal: Removal) async -> Bool {
+        guard removal.generation == currentGeneration else { return true }
+        let entry = removal.entry
+        let saved = (try? await forEachCopy(entry) { [api] shop, objectId in try await api.removeGame(shop: shop, objectId: objectId) }) ?? false
+        guard settle(removal) else { return saved }
+        if saved {
+            resyncSoon()
+        } else {
+            putBack(entry)
+            if entry.memberIds.count > 1 { launchReload() }
+        }
+        return saved
+    }
+
+    private func pendingRemoval(of gameId: String) -> Removal? {
+        pendingRemovals.withLock { $0.values.first { $0.entry.includes(gameId: gameId) } }
+    }
+
+    private func settle(_ removal: Removal) -> Bool {
+        pendingRemovals.withLock { removals in
+            let id = removal.entry.game.id
+            guard removals[id] === removal else { return false }
+            removals[id] = nil
+            return true
+        }
+    }
+
+    private func putBack(_ entry: LibraryGame) {
+        gameState.update { games in
+            if !games.contains(where: { $0.game.id == entry.game.id }) { games.append(entry) }
         }
     }
 
@@ -425,7 +510,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
     /// Shows the saved copy, if any, while the API answers.
     private func restore() async {
         if let games = await offline.read(.account, key: Self.gamesKey, as: [LibraryGameDTO].self) {
-            gameState.send(games.toLibraryGames())
+            showGames(games)
         }
         if let list = await offline.read(.account, key: Self.collectionsKey, as: [CollectionDTO].self) {
             collectionState.send(list.map { GameCollection(id: $0.id, name: $0.name) })
@@ -441,7 +526,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
             }
         }
         guard let games else { return false }
-        gameState.send(games.toLibraryGames())
+        showGames(games)
         let collections = try await attempt {
             try await offline.fetch(.account, key: Self.collectionsKey, as: [CollectionDTO].self) {
                 try await api.collections()
@@ -449,6 +534,14 @@ public final class NetworkLibraryRepository: LibraryRepository {
         }
         if let collections { collectionState.send(collections.map { GameCollection(id: $0.id, name: $0.name) }) }
         return fresh.withLock { $0 }
+    }
+
+    private func showGames(_ games: [LibraryGameDTO]) {
+        let cards = games.toLibraryGames()
+        gameState.update { shown in
+            let removing = pendingRemovals.withLock { Set($0.keys) }
+            shown = cards.filter { !removing.contains($0.game.id) }
+        }
     }
 
     private func allGames(shop: String?) async throws -> [LibraryGameDTO] {

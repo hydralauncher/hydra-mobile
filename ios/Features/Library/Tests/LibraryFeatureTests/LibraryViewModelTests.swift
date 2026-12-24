@@ -11,10 +11,19 @@ struct LibraryViewModelTests {
         let library: FakeLibraryRepository
         let store: InMemoryKeyValueStore
         let network: FakeNetworkMonitor
+
+        func owns(_ gameId: String) async -> Bool {
+            await library.isInLibrary(gameId: gameId).first { _ in true } ?? false
+        }
     }
 
-    private func rig(online: Bool = true, restoring saved: LibrarySavedFilters? = nil) async -> Rig {
-        let library = FakeLibraryRepository()
+    private static let hades = FakeData.hades.id
+
+    private func rig(
+        online: Bool = true,
+        restoring saved: LibrarySavedFilters? = nil,
+        library: FakeLibraryRepository = FakeLibraryRepository()
+    ) async -> Rig {
         let store = InMemoryKeyValueStore()
         let network = FakeNetworkMonitor(online: online)
         let model = LibraryViewModel(
@@ -202,13 +211,17 @@ struct LibraryViewModelTests {
         #expect(rig.model.takeMessages().map(\.text) == [LibraryCopy.offline])
     }
 
-    @Test func removeHidesAtOnceAndUndoBringsItBack() async {
+    @Test func removeHidesAtOnceAndUndoBringsItBack() async throws {
         let rig = await rig()
-        let id = FakeData.hades.id
-        rig.model.requestRemove(id)
-        #expect(rig.model.uiState.allGames.contains { $0.game.id == id } == false)
-        rig.model.undoRemove(id)
-        #expect(rig.model.uiState.allGames.contains { $0.game.id == id })
+        let removal = try #require(rig.model.requestRemove(Self.hades))
+        await until { rig.model.gameFor(Self.hades) == nil }
+        #expect(rig.model.gameFor(Self.hades) == nil)
+        removal.undo()
+        await until { rig.model.gameFor(Self.hades) != nil }
+        #expect(rig.model.gameFor(Self.hades) != nil)
+        await rig.model.commitRemove(removal)
+        #expect(await rig.owns(Self.hades))
+        #expect(rig.model.takeMessages().isEmpty)
     }
 
     /// The toast holds Undo for 4 s from when it shows; the removal must not commit while Undo is
@@ -217,21 +230,55 @@ struct LibraryViewModelTests {
         #expect(LibraryViewModel.undoWindow > .seconds(4))
     }
 
-    @Test func commitRemoveDeletesFromTheLibrary() async {
+    @Test func commitRemoveDeletesFromTheLibrary() async throws {
         let rig = await rig()
-        let id = FakeData.hades.id
-        rig.model.requestRemove(id)
-        await rig.model.commitRemove(id)
-        await until { rig.model.uiState.allGames.count == FakeData.libraryGames.count - 1 }
-        #expect(rig.model.uiState.allGames.contains { $0.game.id == id } == false)
+        let removal = try #require(rig.model.requestRemove(Self.hades))
+        await rig.model.commitRemove(removal)
+        #expect(!(await rig.owns(Self.hades)))
+        #expect(!removal.undo())
         #expect(rig.model.takeMessages().isEmpty)
     }
 
-    @Test func aFailedRemoveBringsTheGameBackWithAMessage() async {
-        let rig = await rig()
-        rig.model.requestRemove("steam:missing")
-        await rig.model.commitRemove("steam:missing")
+    @Test func aFailedRemoveBringsTheGameBackWithAMessage() async throws {
+        let rig = await rig(library: FakeLibraryRepository(faults: FakeFaults(failing: [.library])))
+        let removal = try #require(rig.model.requestRemove(Self.hades))
+        await rig.model.commitRemove(removal)
+        #expect(rig.library.beginRemove(gameId: Self.hades) != nil)
         #expect(rig.model.takeMessages().map(\.text) == ["Failed to remove from library"])
+    }
+
+    @Test func anOfflineRemoveBringsTheGameBackAndSaysWhy() async throws {
+        let rig = await rig(online: false)
+        let removal = try #require(rig.model.requestRemove(Self.hades))
+        #expect(!(await rig.owns(Self.hades)))
+        await rig.model.commitRemove(removal)
+        #expect(await rig.owns(Self.hades))
+        #expect(rig.model.takeMessages().map(\.text) == [LibraryCopy.offline])
+    }
+
+    @Test func anUndoneRemoveSaysNothingWhenItsToastEndsOffline() async throws {
+        let rig = await rig(online: false)
+        let removal = try #require(rig.model.requestRemove(Self.hades))
+        removal.undo()
+        await rig.model.commitRemove(removal)
+        #expect(rig.model.takeMessages().isEmpty)
+    }
+
+    @Test func removingAGameThatIsNotThereDoesNothing() async {
+        let rig = await rig()
+        #expect(rig.model.requestRemove("steam:missing") == nil)
+        #expect(rig.model.takeMessages().isEmpty)
+    }
+
+    @Test func aStoreCopyFindsTheCardItIsMergedInto() async throws {
+        var card = try #require(FakeData.libraryGames.first { $0.game.id == Self.hades })
+        let epicCopy = "epic:hades"
+        card.memberIds = [Self.hades, epicCopy]
+        let rig = await rig(library: FakeLibraryRepository(games: [card]))
+        #expect(rig.model.gameFor(epicCopy)?.game.id == Self.hades)
+        await rig.model.togglePin(epicCopy)?.value
+        await until { rig.model.gameFor(Self.hades)?.isPinned == true }
+        #expect(rig.model.gameFor(Self.hades)?.isPinned == true)
     }
 
     @Test func savingTheOrderOfTheShownCollectionSwitchesToCustomSort() async {
@@ -411,6 +458,38 @@ struct LibraryNavTests {
         nav.closeSheet { ran = true }
         #expect(ran)
         #expect(!nav.dismissing)
+    }
+
+    @Test func aRequestedMenuWaitsForTheLibrary() async {
+        let model = LibraryViewModel(dependencies: .fake())
+        let nav = LibraryNav()
+        nav.requestedMenu = FakeData.hades.id
+        nav.openRequestedMenu(in: model)
+        #expect(nav.sheet == nil)
+        #expect(nav.requestedMenu == FakeData.hades.id)
+
+        let observing = Task { await model.start() }
+        defer { observing.cancel() }
+        await loaded(model)
+        nav.openRequestedMenu(in: model)
+        #expect(nav.sheet == .gameActions(FakeData.hades.id))
+        #expect(nav.requestedMenu == nil)
+    }
+
+    @Test func aRequestedMenuForAGameThatLeftTheLibraryOpensNothing() async {
+        let model = LibraryViewModel(dependencies: .fake())
+        let observing = Task { await model.start() }
+        defer { observing.cancel() }
+        await loaded(model)
+        let nav = LibraryNav()
+        nav.requestedMenu = "steam:missing"
+        nav.openRequestedMenu(in: model)
+        #expect(nav.sheet == nil)
+        #expect(nav.requestedMenu == nil)
+    }
+
+    private func loaded(_ model: LibraryViewModel) async {
+        for _ in 0..<400 where model.uiState.isLoading { try? await Task.sleep(for: .milliseconds(5)) }
     }
 
     @Test func swipingTheSheetAwayRunsNothing() {

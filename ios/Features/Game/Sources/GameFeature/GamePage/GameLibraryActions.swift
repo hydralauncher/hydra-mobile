@@ -3,7 +3,7 @@ import HydraDesign
 import HydraUI
 
 /// The page's library and favourite taps, Android's lambdas in `GameScreen`: a guest is asked to
-/// sign in, nothing is tried offline (it would only show and roll back), and an add or a remove
+/// sign in, nothing is tried offline (it would only show and roll back), and an add
 /// that went through offers Undo. A tap while another edit runs does nothing; an Undo tapped then
 /// waits its turn (`GameViewModel.libraryAct`).
 @MainActor
@@ -21,15 +21,6 @@ struct GameLibraryActions {
         } else if model.addToLibrary() {
             HydraHaptics.success()
             showAdded()
-        }
-    }
-
-    /// From the options sheet, which only a game in the library has.
-    func remove() {
-        if model.isOffline {
-            showOffline()
-        } else if model.removeFromLibrary() {
-            toast(Toast(String(localized: "Removed from your library", bundle: #bundle), action: Toast.Action(String(localized: "Undo", bundle: #bundle)) { [model] in model.undoRemove() }))
         }
     }
 

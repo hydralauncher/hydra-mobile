@@ -1,6 +1,11 @@
 import Foundation
 import HydraModel
 
+public protocol PendingRemoval: Sendable {
+    @discardableResult func undo() -> Bool
+    func commit() async -> Bool
+}
+
 /// The signed-in user's library; empty when signed out. Edits that return a Bool say whether
 /// the API saved them; refused ones are rolled back.
 ///
@@ -13,6 +18,7 @@ public protocol LibraryRepository: Sendable {
     func isInLibrary(gameId: String) -> AsyncStream<Bool>
     func addToLibrary(game: Game) async throws -> Bool
     func removeFromLibrary(gameId: String) async throws -> Bool
+    func beginRemove(gameId: String) -> (any PendingRemoval)?
     func toggleFavorite(gameId: String) async throws -> Bool
     /// `CollectionResult.failed` when signed out or the API refused for another reason.
     func createCollection(name: String) async throws -> CollectionResult

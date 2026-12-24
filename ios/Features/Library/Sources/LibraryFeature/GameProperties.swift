@@ -398,10 +398,7 @@ func artworkUpload(_ data: Data) -> (bytes: Data, mimeType: String)? {
 
 #Preview("Properties") {
     let dependencies = HydraDependencies.fake()
-    let model = LibraryViewModel(
-        library: dependencies.library, searchHistory: dependencies.librarySearchHistory, profile: dependencies.profile,
-        networkMonitor: dependencies.networkMonitor, displayPreferences: dependencies.displayPreferences
-    )
+    let model = LibraryViewModel(dependencies: dependencies)
     NavigationStack {
         GamePropertiesPage(gameId: FakeData.libraryGames[0].game.id, model: model, nav: LibraryNav(), dependencies: dependencies)
             .task { await model.start() }

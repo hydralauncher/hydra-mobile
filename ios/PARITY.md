@@ -331,13 +331,14 @@ Top bar (`GameTopBar`)
   ↳ iOS: the title is the bar's principal item, faded and raised by `HeroBarState`. The heart and More draw their own glass circles (`sharedBackgroundVisibility(.hidden)`) where Android has scrim circles, and keep them as the bar fills.
 - [x] Heart button: label `game_favorite_add` "Add to favorites" / `game_favorite_remove` "Remove from favorites"; disabled when signed out; tap = `toggleFavorite` if in library else `onAddAsFavorite` — `GameScreen.kt:456`
 - [x] "More" (`game_options` "Game options") button shown only when `inLibrary`; opens options sheet — `GameScreen.kt:465`
-- [ ] Options sheet: the Library's game sheet, from Collection down to "Remove from library", with its dialogs and its Properties page — `GameScreen.kt:370`, `GameMenu.kt:45`
-  ↳ iOS: a bottom sheet with the game's title and only "Remove from library", removed at once with Undo; the other rows are still missing here.
+- [x] Options sheet: the Library's game sheet, from Collection down to "Remove from library", with its dialogs and its Properties page; its header doesn't open the page it's on. It opens once the library is loaded — `GameScreen.kt:370`, `GameMenu.kt:45`
+  ↳ iOS: `libraryGameMenu` (`GameMenu.swift`), which the app target puts around `GameScreen`; the page opens it with `@Environment(\.openGameMenu)`. Its `LibraryViewModel` starts on the first tap and makes no request of its own.
+- [x] What the options change shows on the page at once: favourite, playtime and "Set manually", custom hero and logo, and "Add to library" in place of the options once the game is removed or hidden — `NetworkCatalogueRepository.kt:390`
+  ↳ iOS: a reset of the achievements reloads your unlocks too. Android's page keeps the old ones until it's opened again.
 Library actions
 - [x] Add (button or heart-when-not-in-library): signed out -> sign-in snackbar `game_sign_in_to_add` "Sign in to add games to your library" (heart: `game_sign_in_to_favorite` "Sign in to favorite games"), snackbar has "Sign in" action that triggers sign-in — `GameScreen.kt:287`, `GameScreen.kt:305`, `Account.kt:49`
-- [x] ⚠︎ Offline guard: offline -> snackbar `game_offline` "You're offline. Try again once you're connected." and NO action; applies to add, remove, favorite toggle — `GameScreen.kt:290`, `GameViewModel.kt:169`
+- [x] ⚠︎ Offline guard: offline -> snackbar `game_offline` "You're offline. Try again once you're connected." and NO action; applies to add, favorite toggle — `GameScreen.kt:290`, `GameViewModel.kt:169`
 - [x] Add success -> snackbar `game_added_snackbar` "Added to your library" with action "Undo" (`game_undo`) -> `undoAdd` (remove). Snackbar duration Short — `GameScreen.kt:293`, `GameScreen.kt:225`
-- [x] Remove success -> snackbar `game_removed_snackbar` "Removed from your library" + "Undo" -> `undoRemove` (re-add) — `GameScreen.kt:299`
 - [x] ⚠︎ Heart on a game not in library = `addToLibrary(favorite=true)`: add, then toggle favorite only if add returned true; shows added snackbar+undo — `GameViewModel.kt:176`
 - [x] ⚠︎ Library ops are serialised by an atomic busy flag: a 2nd tap while busy returns false (no snackbar); Undo taps while busy are QUEUED (last wins) and run after the current op — `GameViewModel.kt:196`
 - [x] Favorite toggle has no snackbar — `GameScreen.kt:303`
@@ -1394,7 +1395,7 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - [x] Large card height 188 (300 when width >= 900) — `LibraryScreen.kt:487`
 - [x] Compact + Grid use `LibraryGameCard`; Large uses `LibraryGameLargeCard`; items animate placement only (no fade) — `LibraryScreen.kt:527`
 - [x] Card tap -> `AppRoute.game(gameId:)`; long-press -> Game actions sheet — `LibraryScreen.kt:532`
-- [x] Games keyed by game id; list excludes games in `pendingRemovals` (optimistic remove) — `LibraryViewModel.kt:122`
+- [x] Games keyed by game id; the repository leaves out games in `pendingRemovals` (optimistic remove), so every screen does — `NetworkLibraryRepository.kt:173`, `NetworkLibraryRepository.kt:472`
 - [ ] Android back closes search if open — `LibraryScreen.kt:418` (iOS: no back handler; search dismiss via close button/cancel)
   ↳ iOS: iOS has no hardware back. The X beside the search field closes the search.
 
@@ -1517,9 +1518,10 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - [x] ⚠︎ Dialogs stack over any sheet or the Properties page; one at a time — `LibraryScreen.kt:113`
 
 ### Remove with undo (optimistic)
-- [x] On confirm: closes Properties page, hides game immediately (`pendingRemovals`), shows snackbar "Game removed from library" with action "Undo", Short duration — `LibraryScreen.kt:152`
-- [x] Undo restores the game locally; otherwise `commitRemove` is called when snackbar times out (even if the screen leaves) — `LibraryScreen.kt:163`
-- [x] ⚠︎ `commitRemove`: offline -> NOT removed, toast "You're offline…"; API fail -> toast "Failed to remove from library"; game un-hidden locally in all cases (success relies on repo list update) — `LibraryViewModel.kt:384`
+- [x] On confirm: closes Properties page, hides game immediately (`beginRemove`), shows snackbar "Game removed from library" with action "Undo", Short duration — `GameMenu.kt:77`
+- [x] Undo restores the game locally; otherwise `commitRemove` is called when snackbar times out (even if the screen leaves) — `GameMenu.kt:89`
+- [x] ⚠︎ Adding the game back while its removal can still be undone undoes it; once the removal is being sent, the add waits for it — `NetworkLibraryRepository.kt:117`
+- [x] ⚠︎ `commitRemove`: offline -> NOT removed, toast "You're offline…"; API fail -> toast "Failed to remove from library"; the game comes back in both cases — `LibraryViewModel.kt:378`, `NetworkLibraryRepository.kt:190`
 
 ### Edit plumbing (all toggles)
 - [x] ⚠︎ `launchEdit`: offline -> no request, toast "You're offline. Try again once you're connected."; success/failure toast per action — `LibraryViewModel.kt:411`
@@ -1579,7 +1581,8 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - The title "Library" while search is open (`LibraryScreen.kt:275`): iOS hides a field in the top bar's row while a large title is expanded, so the bar is a small one and the field takes the title's place. The count and sort stay, under the field.
 - No subtitle while the library loads (`LibraryScreen.kt:276`): iOS keeps a blank line there, because a subtitle that arrives with the grid leaves the large title scrolled under the bar.
 - Hardware back handler closing search (`LibraryScreen.kt:418`) and Properties (`GameProperties.kt:98`): Android-only; iOS equivalents are the close button / back button, no AppRoute needed.
-- Game Properties is an in-tab overlay, not a route (`LibraryScreen.kt:190`): no `AppRoute` case; iOS must present it as a full-screen cover/sheet inside the Library tab (or push) since AppRoute has none.
+- Game Properties is an overlay, not a route (`GameMenu.kt:98`): no `AppRoute` case; iOS pushes it over the Library or the game page.
+- `addToLibrary` answers Added, Restored or Failed (`NetworkLibraryRepository.kt:114`): iOS only knows whether it worked. Android looks the game up first and brings a hidden one back with its data, leaves Undo out of the toast when the game was restored, and says so when it failed.
 - System photo picker for artwork upload (`GameProperties.kt:164`): no mention in AGENTS.md; needs PhotosPicker (mime type + bytes).
 - Opening RetroAchievements URL (`LibraryDialogs.kt:191`): external link; no AppRoute (use openURL).
 - TalkBack-only a11y custom actions (sync on cards `LibraryScreen.kt:489`, reorder move up/down `CollectionOrderSheet.kt:91`): need VoiceOver accessibilityAction equivalents.

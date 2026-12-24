@@ -88,8 +88,8 @@ public final class FakeCatalogueRepository: CatalogueRepository {
         return values.map { CatalogueFilterOption(value: $0, label: $0) }
     }
 
-    /// Without a `library` the page is the seeded one, once. With one, whether the game is in your
-    /// library and a favourite follow it, and the page is sent again whenever either changes. Signed
+    /// Without a `library` the page is the seeded one, once. With one, what your library says about
+    /// the game follows it, and the page is sent again whenever that changes. Signed
     /// out (`session`) nothing is in the library.
     public func gameDetails(gameId: String) -> AsyncThrowingStream<GameDetails, any Error> {
         faults.throwingStream(.catalogue, seededDetails(gameId: gameId))
@@ -102,13 +102,12 @@ public final class FakeCatalogueRepository: CatalogueRepository {
         let owned = ownedGames(in: library)
         return AsyncThrowingStream { continuation in
             let task = Task {
-                var sent: [Bool]?
+                var sent: GameDetails?
                 for await games in owned {
-                    let entry = games.first { $0.includes(gameId: game.id) }
-                    let shown = [entry != nil, entry?.isFavorite ?? false]
+                    let shown = FakeData.details(for: game, in: games)
                     guard shown != sent else { continue }
                     sent = shown
-                    continuation.yield(FakeData.details(for: game, inLibrary: shown[0], isFavorite: shown[1]))
+                    continuation.yield(shown)
                 }
                 continuation.finish()
             }

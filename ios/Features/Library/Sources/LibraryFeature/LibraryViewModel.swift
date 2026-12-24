@@ -96,9 +96,6 @@ final class LibraryViewModel {
     private var recent: [String] = []
     private var favoritesFirst = true
     private var syncing = false
-    /// Games hidden while their "removed" toast can still be undone.
-    private var pendingRemovals: Set<String> = []
-    private var removalTimers: [String: Task<Void, Never>] = [:]
 
     private var query = ""
     private var category = LibraryCategory.all
@@ -140,6 +137,16 @@ final class LibraryViewModel {
         sort = preferences.librarySort.flatMap(LibrarySort.init(rawValue:)) ?? .titleAsc
         viewMode = preferences.libraryView.flatMap(LibraryViewMode.init(rawValue:)) ?? .compact
         favoritesFirst = preferences.libraryFavoritesFirst
+    }
+
+    convenience init(dependencies: HydraDependencies, library: (any LibraryRepository)? = nil) {
+        self.init(
+            library: library ?? dependencies.library,
+            searchHistory: dependencies.librarySearchHistory,
+            profile: dependencies.profile,
+            networkMonitor: dependencies.networkMonitor,
+            displayPreferences: dependencies.displayPreferences
+        )
     }
 
     /// Observes the library, collections, profile, search history and preferences until cancelled.
@@ -438,32 +445,21 @@ final class LibraryViewModel {
 
     /// Hides the game at once and removes it for real once the Undo window passes, even if the
     /// screen has gone by then (Android commits in a `finally`).
-    func requestRemove(_ gameId: String) {
-        pendingRemovals.insert(gameId)
-        recompute()
-        removalTimers[gameId]?.cancel()
-        removalTimers[gameId] = Task { @MainActor in
+    func requestRemove(_ gameId: String) -> (any PendingRemoval)? {
+        guard let removal = library.beginRemove(gameId: gameId) else { return nil }
+        Task { @MainActor in
             try? await Task.sleep(for: Self.undoWindow)
-            guard !Task.isCancelled else { return }
-            removalTimers[gameId] = nil
-            await commitRemove(gameId)
+            await commitRemove(removal)
         }
+        return removal
     }
 
-    func undoRemove(_ gameId: String) {
-        removalTimers[gameId]?.cancel()
-        removalTimers[gameId] = nil
-        pendingRemovals.remove(gameId)
-        recompute()
-    }
-
-    func commitRemove(_ gameId: String) async {
-        let offline = isOffline
-        var removed = false
-        if !offline { removed = (try? await library.removeFromLibrary(gameId: gameId)) ?? false }
-        pendingRemovals.remove(gameId)
-        recompute()
-        if !removed { send(offline ? LibraryCopy.offline : String(localized: "Failed to remove from library", bundle: #bundle), style: .failure) }
+    func commitRemove(_ removal: any PendingRemoval) async {
+        if isOffline {
+            if removal.undo() { send(LibraryCopy.offline, style: .failure) }
+        } else if await !removal.commit() {
+            send(String(localized: "Failed to remove from library", bundle: #bundle), style: .failure)
+        }
     }
 
     @discardableResult
@@ -490,7 +486,7 @@ final class LibraryViewModel {
     private var isOffline: Bool { !networkMonitor.currentIsOnline }
 
     func gameFor(_ gameId: String) -> LibraryGame? {
-        uiState.allGames.first { $0.game.id == gameId }
+        uiState.allGames.first { $0.includes(gameId: gameId) }
     }
 
     private func send(_ text: String, style: Toast.Style = .info) {
@@ -545,10 +541,9 @@ final class LibraryViewModel {
     }
 
     private func recompute() {
-        let visible = games.filter { !pendingRemovals.contains($0.game.id) }
         let collection = resolveCollection(collectionKey, collections)
         let effectiveSort = sort == .custom && collection.customID == nil ? LibrarySort.titleAsc : sort
-        let availableConsoles = visible.consoles()
+        let availableConsoles = games.consoles()
         let activeConsoles = consoles.intersection(availableConsoles)
         uiState = LibraryUiState(
             isLoading: received.count < Input.allCases.count,
@@ -562,7 +557,7 @@ final class LibraryViewModel {
             favoritesFirst: favoritesFirst,
             collectionFilter: collection,
             viewMode: viewMode,
-            games: visible.filterAndSort(LibraryFilters(
+            games: games.filterAndSort(LibraryFilters(
                 query: query,
                 category: category,
                 consoles: activeConsoles,
@@ -571,7 +566,7 @@ final class LibraryViewModel {
                 sort: effectiveSort,
                 favoritesFirst: favoritesFirst && effectiveSort != .custom
             )),
-            allGames: visible,
+            allGames: games,
             collections: collections,
             recentSearches: recent,
             isSyncing: syncing

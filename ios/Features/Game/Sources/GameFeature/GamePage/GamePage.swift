@@ -22,12 +22,12 @@ struct GamePage: View {
     @State private var coverOpen = false
     @State private var coverOrigin: CGRect?
     @State private var coverLifted = false
-    @State private var optionsOpen = false
     @State private var pegiOpen = false
     @State private var debugOpen = DebugState()
     @State private var scroll = ScrollPosition(edge: .top)
 
     @Environment(\.navigate) private var navigate
+    @Environment(\.openGameMenu) private var openGameMenu
     @Environment(\.stack) private var stack
     @Environment(\.account) private var account
     @Environment(\.toast) private var toast
@@ -84,9 +84,6 @@ struct GamePage: View {
         .artworkAccent(details?.game.heroUrl, into: $accent)
         .reviewActionsHost(reviewActions)
         .reviewSheet(gameTitle: details?.game.title ?? "", composer: model.composer, onSubmit: submitReview)
-        .sheet(isPresented: $optionsOpen) {
-            if let details { GameOptionsSheet(title: details.game.title, onRemove: removeFromOptions) }
-        }
         .sheet(isPresented: $pegiOpen) {
             if let pegi = details?.game.pegi { PegiSheet(rating: pegi) }
         }
@@ -342,7 +339,7 @@ struct GamePage: View {
             .sharedBackgroundVisibility(.hidden)
             if details.inLibrary {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(String(localized: "Game options", bundle: #bundle), systemImage: "ellipsis") { optionsOpen = true }
+                    Button(String(localized: "Game options", bundle: #bundle), systemImage: "ellipsis") { openGameMenu() }
                         .labelStyle(.iconOnly)
                         .hydraIconButton(.glass, size: .regular)
                 }
@@ -355,11 +352,6 @@ struct GamePage: View {
 
     private var library: GameLibraryActions {
         GameLibraryActions(model: model, signedIn: account.signedIn, toast: toast, promptSignIn: promptSignIn)
-    }
-
-    private func removeFromOptions() {
-        optionsOpen = false
-        library.remove()
     }
 
     private func reviewGate(_ details: GameDetails) -> ReviewGate {
@@ -407,7 +399,7 @@ struct GamePage: View {
         for state in DebugOpen.states {
             switch state {
             case "game.reviewSheet": model.openReview(score: 4)
-            case "game.options": optionsOpen = true
+            case "game.options": openGameMenu()
             case "game.pegi": pegiOpen = true
             case "game.fullscreen": debugOpen.fullscreen = true
             case "game.about": debugOpen.about = true
@@ -423,20 +415,6 @@ struct GamePage: View {
         }
     }
     #endif
-}
-
-private struct GameOptionsSheet: View {
-    let title: String
-    let onRemove: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HydraDivider(color: HydraColors.border).padding(.bottom, 6)
-            SheetActionItem(String(localized: "Remove from library", bundle: #bundle), systemImage: "trash", destructive: true, action: onRemove)
-        }
-        .padding(.bottom, 16)
-        .fittedSheet { SheetTitle(title) }
-    }
 }
 
 // MARK: - Previews

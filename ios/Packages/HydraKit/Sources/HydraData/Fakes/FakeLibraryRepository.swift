@@ -1,5 +1,6 @@
 import Foundation
 import HydraModel
+import Synchronization
 
 /// In-memory `LibraryRepository` seeded with a few games and collections. Edits succeed and show up
 /// on `games()`/`collections()`. Edits to a game that isn't in the library return false.
@@ -10,6 +11,7 @@ public final class FakeLibraryRepository: LibraryRepository {
     private let artworkChoices: [ArtworkOption]
 
     private let faults: FakeFaults
+    private let pendingRemovals = Mutex<[String: Removal]>([:])
 
     public init(
         games: [LibraryGame] = FakeData.libraryGames,
@@ -36,6 +38,7 @@ public final class FakeLibraryRepository: LibraryRepository {
 
     public func addToLibrary(game: Game) async throws -> Bool {
         try await faults.check(.library)
+        if pendingRemovals.withLock({ $0[game.id] })?.undo() == true { return true }
         if library.value.contains(where: { $0.includes(gameId: game.id) }) { return true }
         library.update { $0.append(LibraryGame(game: game, playtimeMinutes: 0, lastPlayedAt: nil, achievementsUnlocked: 0, achievementsTotal: 0, isFavorite: false, collectionIds: [])) }
         return true
@@ -44,6 +47,47 @@ public final class FakeLibraryRepository: LibraryRepository {
     public func removeFromLibrary(gameId: String) async throws -> Bool {
         try await faults.check(.library)
         return edit(gameId) { _ in nil }
+    }
+
+    public func beginRemove(gameId: String) -> (any PendingRemoval)? {
+        guard let entry = library.value.first(where: { $0.includes(gameId: gameId) }) else { return nil }
+        let removal = Removal(entry: entry, library: self)
+        pendingRemovals.withLock { $0[entry.game.id] = removal }
+        library.update { $0.removeAll { $0.game.id == entry.game.id } }
+        return removal
+    }
+
+    private final class Removal: PendingRemoval {
+        let entry: LibraryGame
+        private let library: FakeLibraryRepository
+
+        init(entry: LibraryGame, library: FakeLibraryRepository) {
+            self.entry = entry
+            self.library = library
+        }
+
+        func undo() -> Bool {
+            guard settle() else { return false }
+            library.library.update { $0.append(entry) }
+            return true
+        }
+
+        func commit() async -> Bool {
+            if (try? await library.faults.check(.library)) == nil {
+                _ = undo()
+                return false
+            }
+            _ = settle()
+            return true
+        }
+
+        private func settle() -> Bool {
+            library.pendingRemovals.withLock { removals in
+                guard removals[entry.game.id] === self else { return false }
+                removals[entry.game.id] = nil
+                return true
+            }
+        }
     }
 
     public func toggleFavorite(gameId: String) async throws -> Bool {

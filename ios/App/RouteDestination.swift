@@ -22,6 +22,7 @@ struct RouteDestination: View {
         switch route {
         case let .game(gameId, fromSurprise):
             GameScreen(gameId: gameId, fromSurprise: fromSurprise, dependencies: dependencies)
+                .libraryGameMenu(gameId: gameId, dependencies: dependencies)
         case let .achievements(gameId):
             AchievementsScreen(gameId: gameId, dependencies: dependencies)
         case let .compareAchievements(gameId, userId):

@@ -221,6 +221,25 @@ public enum FakeData {
         )
     }
 
+    static func details(for game: Game, in library: [LibraryGame]) -> GameDetails {
+        let entry = library.first { $0.includes(gameId: game.id) }
+        var details = details(for: game, inLibrary: entry != nil, isFavorite: entry?.isFavorite ?? false)
+        guard let entry else { return details }
+        if entry.hasManuallyUpdatedPlaytime {
+            details.playtimeMinutes = entry.playtimeMinutes
+            details.manualPlaytime = true
+        }
+        details.game.heroUrl = entry.customArtwork.hero ?? details.game.heroUrl
+        details.game.logoUrl = entry.customArtwork.logo ?? details.game.logoUrl
+        if entry.achievementsUnlocked == 0 {
+            for index in details.achievements.indices {
+                details.achievements[index].unlockedAt = nil
+                details.achievements[index].unlockedWithoutDate = false
+            }
+        }
+        return details
+    }
+
     /// Achievements as the game page lists them. `a1` and `a2` come first and are the seeded pair; the
     /// rest add what the screens have states for: spoilers (`hidden`), locked and unlocked, achievement
     /// sets, rarities from rare to common, and one unlocked without a date.
