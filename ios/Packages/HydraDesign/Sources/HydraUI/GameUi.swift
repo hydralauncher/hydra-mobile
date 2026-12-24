@@ -11,11 +11,13 @@ public struct GameCover: View {
     private let url: String
     private let width: CGFloat?
     private let cornerRadius: CGFloat
+    private let classic: Bool
 
-    public init(url: String, width: CGFloat? = nil, cornerRadius: CGFloat = HydraRadius.small) {
+    public init(url: String, width: CGFloat? = nil, cornerRadius: CGFloat = HydraRadius.small, classic: Bool = false) {
         self.url = url
         self.width = width
         self.cornerRadius = cornerRadius
+        self.classic = classic
     }
 
     public var body: some View {
@@ -26,7 +28,9 @@ public struct GameCover: View {
             .background(HydraColors.surfaceLow)
             .overlay { CoverPlaceholderIcon() }
             .overlay {
-                if !isBlank(url) {
+                if classic {
+                    ClassicsCover(url: url)
+                } else if !isBlank(url) {
                     let urls = steamCoverUrls(url, preferSmall: false)
                     RemoteImage(urls[0], fallbackURLs: Array(urls.dropFirst()), placeholderColor: .clear)
                 }
@@ -185,7 +189,7 @@ public struct LibraryGameCard: View {
     }
 
     @ViewBuilder private var cover: some View {
-        if entry.isClassic, entry.customArtwork.cover == nil {
+        if entry.hasClassicCover {
             ClassicsCover(url: entry.game.coverUrl)
         } else {
             let urls = steamCoverUrls(entry.game.coverUrl, preferSmall: true)
@@ -197,6 +201,8 @@ public struct LibraryGameCard: View {
 }
 
 extension LibraryGame {
+    public var hasClassicCover: Bool { isClassic && customArtwork.cover == nil }
+
     /// Every achievement unlocked.
     var isPlatinum: Bool { achievementsTotal > 0 && achievementsUnlocked >= achievementsTotal }
 }

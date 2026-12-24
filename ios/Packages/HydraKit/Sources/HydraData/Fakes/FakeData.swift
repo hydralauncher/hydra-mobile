@@ -147,7 +147,8 @@ public enum FakeData {
         LibraryGame(
             game: game, playtimeMinutes: minutes, lastPlayedAt: now - day, achievementsUnlocked: unlocked,
             achievementsTotal: total, isFavorite: favorite, collectionIds: collectionIds,
-            platform: game.platform
+            platform: game.platform,
+            defaultArtwork: LibraryArtwork(cover: game.coverUrl, hero: game.heroUrl, logo: game.logoUrl, icon: game.iconUrl)
         )
     }
 

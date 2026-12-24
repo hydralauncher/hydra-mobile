@@ -8,7 +8,6 @@ public final class FakeLibraryRepository: LibraryRepository {
     private let library: ValueBroadcast<[LibraryGame]>
     private let collectionList: ValueBroadcast<[GameCollection]>
     private let hidden: ValueBroadcast<[LibraryGame]>
-    private let artworkChoices: [ArtworkOption]
 
     private let faults: FakeFaults
     private let pendingRemovals = Mutex<[String: Removal]>([:])
@@ -17,16 +16,12 @@ public final class FakeLibraryRepository: LibraryRepository {
         games: [LibraryGame] = FakeData.libraryGames,
         collections: [GameCollection] = FakeData.collections,
         hiddenGames: [LibraryGame] = [],
-        artworkOptions: [ArtworkOption] = [
-            ArtworkOption(id: 1, url: "https://cdn2.steamgriddb.com/grid/1.png", thumbnailUrl: "https://cdn2.steamgriddb.com/thumb/1.png"),
-        ],
         faults: FakeFaults = .launch
     ) {
         self.faults = faults
         library = ValueBroadcast(games)
         collectionList = ValueBroadcast(collections)
         hidden = ValueBroadcast(hiddenGames)
-        artworkChoices = artworkOptions
     }
 
     public func games() -> AsyncStream<[LibraryGame]> { faults.stream(.library, library.stream()) }
@@ -197,7 +192,11 @@ public final class FakeLibraryRepository: LibraryRepository {
         return edit(gameId) { $0.achievementsUnlocked = 0; return $0 }
     }
 
-    public func artworkOptions(gameId: String, kind: ArtworkKind) async throws -> [ArtworkOption]? { try await faults.check(.library); return artworkChoices }
+    public func artworkOptions(gameId: String, kind: ArtworkKind) async throws -> [ArtworkOption]? {
+        try await faults.check(.library)
+        guard let cover = library.value.first(where: { $0.includes(gameId: gameId) })?.game.coverUrl else { return [] }
+        return [ArtworkOption(id: 1, url: cover, thumbnailUrl: cover)]
+    }
 
     public func setArtwork(gameId: String, kind: ArtworkKind, option: ArtworkOption) async throws -> Bool {
         try await faults.check(.library)

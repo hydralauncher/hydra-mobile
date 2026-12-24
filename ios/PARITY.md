@@ -1533,7 +1533,7 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - [x] Opened from Customize/Properties; covers tab; own back arrow (a11y "Back", `library_back`) and Android back; header "Properties" + game title (1 line); max content width 720 — `GameProperties.kt:98`, `GameProperties.kt:103`
 - [x] Auto-closes if game no longer in library — `LibraryScreen.kt:192`
 - [x] Section "Artwork": kind chips Cover / Library Hero / Logo / Icon (horizontal scroll), default Cover — `GameProperties.kt:132`, `GameProperties.kt:184`
-- [x] Preview card: Cover 98x147 side-by-side; Hero full width 1920:620; Logo 16:9 fit; Icon 72dp radius 16; spinner overlay while `busy`; shows custom artwork else default — `GameProperties.kt:198`, `GameProperties.kt:336`
+- [x] Preview card: Cover 98x147 side-by-side, a classic's default cover whole over its blurred backdrop; Hero full width 1920:620; Logo 16:9 fit; Icon 72dp radius 16; spinner overlay while `busy`; shows custom artwork else default — `GameProperties.kt:198`, `GameProperties.kt:325`
 - [x] Details: kind name + badge "Custom" (teal) / "Default"; resolution hint ("Recommended resolution: 600x900px", hero 1920x620px, logo 640x360px, icon 256x256px) — `GameProperties.kt:295`
 - [x] "Browse" (Image icon): opens system image picker (images only), enabled only if canSave && !busy && no launch in flight — `GameProperties.kt:208`
 - [x] "Use default": enabled only if custom artwork exists and can save/not busy -> `resetArtwork`; toast "Artwork reset to default" — `GameProperties.kt:324`
