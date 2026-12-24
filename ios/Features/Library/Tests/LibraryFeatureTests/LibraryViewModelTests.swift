@@ -489,7 +489,9 @@ struct LibraryNavTests {
     }
 
     private func loaded(_ model: LibraryViewModel) async {
-        for _ in 0..<400 where model.uiState.isLoading { try? await Task.sleep(for: .milliseconds(5)) }
+        let attempts = 400
+        let pollInterval: Duration = .milliseconds(5)
+        for _ in 0..<attempts where model.uiState.isLoading { try? await Task.sleep(for: pollInterval) }
     }
 
     @Test func swipingTheSheetAwayRunsNothing() {

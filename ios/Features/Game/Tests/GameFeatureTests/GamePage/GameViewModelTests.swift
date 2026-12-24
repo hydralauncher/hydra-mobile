@@ -99,6 +99,8 @@ private func makeModel(
     @Test func resettingAchievementsReloadsThePageOnce() async {
         let library = FakeLibraryRepository()
         let calls = Counter()
+        let callsAfterOneReload = 2
+        let timeForAnotherReload: Duration = .milliseconds(100)
         let catalogue = OverridingCatalogue(base: FakeCatalogueRepository(), gameDetails: { _, base in
             calls.increment()
             return base
@@ -108,11 +110,11 @@ private func makeModel(
         #expect(await eventually { model.uiState.details != nil })
         #expect((try? await library.setPinned(gameId: FakeData.witcher.id, pinned: true)) == true)
         #expect((try? await library.resetAchievements(gameId: FakeData.witcher.id)) == true)
-        #expect(await eventually { calls.value == 2 })
+        #expect(await eventually { calls.value == callsAfterOneReload })
         #expect(model.uiState.details != nil)
         #expect((try? await library.setPinned(gameId: FakeData.witcher.id, pinned: false)) == true)
-        try? await Task.sleep(for: .milliseconds(100))
-        #expect(calls.value == 2)
+        try? await Task.sleep(for: timeForAnotherReload)
+        #expect(calls.value == callsAfterOneReload)
     }
 
     @Test func heartOnAGameNotInTheLibraryAddsItAsAFavorite() async {
