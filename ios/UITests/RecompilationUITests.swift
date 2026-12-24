@@ -2,6 +2,8 @@ import XCTest
 
 final class RecompilationUITests: HydraUITestCase {
     private let timeToScrollThroughAndCollapse: TimeInterval = 15
+    private let paddingAboveTheReadmeHeader: CGFloat = 60
+    private let headOfThePageAboveTheReleases: CGFloat = 300
 
     @MainActor
     private func collapseUnobserved(_ state: String) -> XCUIApplication {
@@ -21,7 +23,7 @@ final class RecompilationUITests: HydraUITestCase {
     func testShowLessAtTheEndOfALongReadme() {
         let app = collapseUnobserved("recompilation.longCollapse")
         snapshot(app, "readme-collapsed")
-        assertBelowTheBar(app.staticTexts["README"], in: app, within: 60)
+        assertBelowTheBar(app.staticTexts["README"], in: app, within: paddingAboveTheReadmeHeader)
         XCTAssertTrue(app.buttons["Show full README"].isHittable, "The preview isn't on screen")
     }
 
@@ -29,7 +31,7 @@ final class RecompilationUITests: HydraUITestCase {
     func testShowLessAtTheEndOfLongReleaseNotes() {
         let app = collapseUnobserved("recompilation.longNotesCollapse")
         snapshot(app, "notes-collapsed")
-        assertBelowTheBar(app.staticTexts["Version 1.32"], in: app, within: 300)
+        assertBelowTheBar(app.staticTexts["Version 1.32"], in: app, within: headOfThePageAboveTheReleases)
         XCTAssertTrue(app.buttons["Show more"].isHittable, "The preview isn't on screen")
     }
 }

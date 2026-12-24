@@ -53,7 +53,13 @@ enum RecompilationRoutes {
 }
 
 #if DEBUG
-private let longTextPause = Duration.seconds(5)
+@MainActor
+private func waitForTheEndOfTheLongText() async {
+    let settleTime = Duration.seconds(1)
+    let pauseBetweenLooks = Duration.milliseconds(100)
+    while !DebugOpen.scrolledThroughToEnd, !Task.isCancelled { try? await Task.sleep(for: pauseBetweenLooks) }
+    try? await Task.sleep(for: settleTime)
+}
 #endif
 
 private enum Layout {
@@ -258,7 +264,7 @@ struct RecompilationContent: View {
             readmeExpandedChoice = true
             guard state != .readme else { return }
             if state == .longCollapse {
-                try? await Task.sleep(for: longTextPause)
+                await waitForTheEndOfTheLongText()
                 return collapseReadme()
             }
             try? await Task.sleep(for: .milliseconds(600))
@@ -678,7 +684,7 @@ private struct ReleaseCard: View {
         if DebugOpen.take("recompilation.notes") { expanded = true }
         if DebugOpen.take("recompilation.longNotesCollapse") {
             expanded = true
-            try? await Task.sleep(for: longTextPause)
+            await waitForTheEndOfTheLongText()
             setExpanded(false)
         }
     }

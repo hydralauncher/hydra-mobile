@@ -64,6 +64,8 @@ final class ProfileUITests: HydraUITestCase {
         badges.firstMatch.waitOrFail(timeout, "The badges never showed")
         Flow.waitForThePageToSettle()
         let rightEdgeOfTheSheet = CGRect(x: 0.95, y: 0.7, width: 0.02, height: 0.15)
+        let dimmestShareOfTheSheet = 0.8
+        let fewestScreenshots = 30
         let sheetAtRest = Flow.brightness(XCUIScreen.main.screenshot(), in: rightEdgeOfTheSheet)
         var backButtonHeights: Set<CGFloat> = []
         var darkest = Double.infinity
@@ -88,8 +90,8 @@ final class ProfileUITests: HydraUITestCase {
             watched += shots.count + closing.count
             darkest = min(darkest, (shots + closing).map { Flow.brightness($0, in: rightEdgeOfTheSheet) }.min() ?? 0)
         }
-        XCTAssertGreaterThan(watched, 30, "Too few screenshots to see a flash")
-        XCTAssertGreaterThan(darkest, sheetAtRest * 0.8, "The sheet left the screen between the list and a badge")
+        XCTAssertGreaterThan(watched, fewestScreenshots, "Too few screenshots to see a flash")
+        XCTAssertGreaterThan(darkest, sheetAtRest * dimmestShareOfTheSheet, "The sheet left the screen between the list and a badge")
         XCTAssertEqual(backButtonHeights.count, 1, "Badges opened at different heights: \(backButtonHeights)")
     }
 

@@ -43,6 +43,8 @@ public enum DebugOpen {
     }
 
     @MainActor private static var ledger = DebugOpenLedger()
+
+    @MainActor public static var scrolledThroughToEnd = false
 }
 
 /// The parsed `-HydraOpen` argument.

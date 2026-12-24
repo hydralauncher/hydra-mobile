@@ -1,4 +1,5 @@
 #if DEBUG
+import HydraUI
 import UIKit
 
 /// `-HydraOpen shell.scrollToEnd` (Debug only): scrolls the screen's main scroll view to its end, to
@@ -14,16 +15,21 @@ enum DebugScroll {
     static func throughToEnd() async {
         guard let target = await longPage() else { return }
         let step: CGFloat = 900
-        while target.window != nil, target.contentOffset.y < end(of: target) - 1 {
+        let pauseBetweenSteps = Duration.milliseconds(8)
+        let rounding: CGFloat = 1
+        while target.contentOffset.y < end(of: target) - rounding {
+            guard target.window != nil else { return }
             target.contentOffset.y = min(target.contentOffset.y + step, end(of: target))
-            try? await Task.sleep(for: .milliseconds(8))
+            try? await Task.sleep(for: pauseBetweenSteps)
         }
+        DebugOpen.scrolledThroughToEnd = true
     }
 
     private static func longPage() async -> UIScrollView? {
         let screens: CGFloat = 10
+        let pauseBetweenLooks = Duration.milliseconds(500)
         while !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await Task.sleep(for: pauseBetweenLooks)
             if let page = screenScrollView(), page.contentSize.height > page.bounds.height * screens { return page }
         }
         return nil

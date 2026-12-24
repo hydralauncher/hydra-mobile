@@ -11,8 +11,8 @@ import HydraUI
 /// - Screen (`RecompilationContent`): `readme` (README expanded), `pinned` (expanded and scrolled
 ///   so its header pins), `collapse` (pinned, then Show less: the header scrolls back into view),
 ///   `releases` (Releases tab), `notes` (Releases with the latest notes expanded), `longCollapse` and
-///   `longNotesCollapse` (about forty screens of text, then Show less after 5 seconds; add
-///   `shell.scrollThroughToEnd` to be at its end by then).
+///   `longNotesCollapse` (about forty screens of text, then Show less once
+///   `shell.scrollThroughToEnd`, asked for as well, has reached the end).
 enum DebugRecompilationState: String {
     case loading, failed, notFound, noReadme, releasesFailed, releasesEmpty
     case readme, pinned, collapse, releases, notes, longCollapse, longNotesCollapse

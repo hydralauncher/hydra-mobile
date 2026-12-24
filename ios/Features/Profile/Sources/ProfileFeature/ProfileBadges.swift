@@ -64,7 +64,8 @@ struct BadgesSheet: View {
         #if DEBUG
         .task {
             guard ProfileDebug.openState == "badgeDetail", let first = badges.first else { return }
-            try? await Task.sleep(for: .milliseconds(600))
+            let timeToMeasureTheList = Duration.milliseconds(600)
+            try? await Task.sleep(for: timeToMeasureTheList)
             path = [first.name]
         }
         #endif
