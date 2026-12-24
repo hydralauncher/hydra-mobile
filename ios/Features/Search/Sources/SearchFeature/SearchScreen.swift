@@ -72,6 +72,7 @@ struct SearchContent: View {
     @State private var sheet: SearchSheet?
     @State private var surprising = false
     @State private var surpriseTask: Task<Void, Never>?
+    @State private var arrived = false
     @State private var searchFocused = false
     @State private var searchFocusedBeforeSwipe = false
 
@@ -88,6 +89,10 @@ struct SearchContent: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(InteractivePopObserver(
+            onArrive: {
+                arrived = true
+                searchFocused = true
+            },
             onStart: { searchFocusedBeforeSwipe = searchFocused },
             onCancel: { searchFocused = searchFocusedBeforeSwipe }
         ))
@@ -103,7 +108,6 @@ struct SearchContent: View {
                 )
             }
         }
-        .task { searchFocused = true }
         #if DEBUG
         .task {
             guard SearchDebug.state != nil else { return }
@@ -126,7 +130,7 @@ struct SearchContent: View {
     // MARK: Layout
 
     @ViewBuilder private var list: some View {
-        let results = model.results
+        let results = arrived ? model.results : .loading
         let entries = successEntries(results)
         if model.suggesting {
             if !model.filters.isEmpty { filterChips }
