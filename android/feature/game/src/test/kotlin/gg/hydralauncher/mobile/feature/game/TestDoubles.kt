@@ -12,6 +12,7 @@ import gg.hydralauncher.mobile.core.model.LibraryGame
 import gg.hydralauncher.mobile.core.model.ScreenshotChange
 import gg.hydralauncher.mobile.core.model.ScreenshotFeatures
 import java.lang.reflect.Proxy
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,13 +25,15 @@ internal inline fun <reified T : Any> unfaked(): T =
 
 internal class Membership(override val confirmedMembership: MutableStateFlow<Boolean?>) : CloudRepository by unfaked()
 
-internal class OneGameCatalogue(private val details: GameDetails) : CatalogueRepository by unfaked() {
+internal class OneGameCatalogue(var details: GameDetails) : CatalogueRepository by unfaked() {
     var loads = 0
         private set
+    var answer: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
     override val deletedReviews = MutableStateFlow(emptySet<String>())
     override fun gameDetails(gameId: String): Flow<GameDetails> = flow {
         loads++
+        answer.await()
         emit(details)
     }
 }
