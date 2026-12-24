@@ -53,6 +53,21 @@ final class ProfileUITests: HydraUITestCase {
     }
 
     @MainActor
+    private func swipeBack(_ app: XCUIApplication, below button: XCUIElement) {
+        let insideTheLeftEdge: CGFloat = 10
+        let clearOfTheButton: CGFloat = 200
+        let mostOfTheWidth: CGFloat = 330
+        let shortestPress: TimeInterval = 0.05
+        let start = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: insideTheLeftEdge, dy: button.frame.midY + clearOfTheButton))
+        start.press(
+            forDuration: shortestPress,
+            thenDragTo: start.withOffset(CGVector(dx: mostOfTheWidth, dy: 0)),
+            withVelocity: .slow, thenHoldForDuration: 0
+        )
+    }
+
+    @MainActor
     private func badgeBackButton(_ app: XCUIApplication) -> XCUIElement? {
         app.buttons.matching(identifier: "BackButton").allElementsBoundByIndex.first { $0.isHittable }
     }
@@ -70,7 +85,9 @@ final class ProfileUITests: HydraUITestCase {
         var backButtonHeights: Set<CGFloat> = []
         var darkest = Double.infinity
         var watched = 0
-        for index in 0..<3 {
+        let badgesToOpen = 3
+        let badgeClosedWithASwipe = 1
+        for index in 0..<badgesToOpen {
             let shots = Flow.screenshots {
                 badges.element(boundBy: index).tap()
                 Flow.waitForThePageToSettle()
@@ -78,12 +95,7 @@ final class ProfileUITests: HydraUITestCase {
             guard let back = badgeBackButton(app) else { return XCTFail("Badge \(index) didn't open") }
             backButtonHeights.insert(back.frame.minY.rounded())
             let closing = Flow.screenshots {
-                if index == 1 {
-                    let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: back.frame.midY + 200))
-                    edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 330, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0)
-                } else {
-                    back.tap()
-                }
+                if index == badgeClosedWithASwipe { swipeBack(app, below: back) } else { back.tap() }
                 Flow.waitForThePageToSettle()
             }
             XCTAssertTrue(badges.element(boundBy: index).waitUntilHittable(timeout), "Back didn't return to the badges")
