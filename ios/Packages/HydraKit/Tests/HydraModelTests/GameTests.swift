@@ -52,6 +52,10 @@ struct LibraryGameTests {
     @Test func classicsComeFromTheLaunchboxShop() {
         #expect(makeLibraryGame(id: "launchbox:1").isClassic)
         #expect(!makeLibraryGame(id: "steam:1").isClassic)
+        for (id, classic) in [("launchbox:77", true), ("launchbox", true), ("steam:launchbox", false), ("launchbox2:1", false), ("", false)] {
+            #expect(Game(id: id, title: "", coverUrl: "").isClassic == classic)
+            #expect(GameSummary(id: id, title: "", coverUrl: "").isClassic == classic)
+        }
         #expect(LibraryGame.classicsShop == "launchbox")
         #expect(LibraryGame.epicShop == "epic")
     }

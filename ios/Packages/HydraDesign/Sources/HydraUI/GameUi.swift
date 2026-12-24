@@ -70,9 +70,14 @@ private struct CoverPlaceholderIcon: View {
 }
 
 /// A classic's box art: fitted at 80% over a blurred copy of itself, as on desktop.
-private struct ClassicsCover: View {
+struct ClassicsCover: View {
     let url: String
-    @State private var image: UIImage?
+    @State private var loaded: Loaded?
+
+    struct Loaded {
+        let request: RemoteImageRequest
+        let image: UIImage
+    }
 
     private static let background = Color(hex: 0x0A0A0A)
     private static let backdropScale: CGFloat = 1.25
@@ -82,7 +87,14 @@ private struct ClassicsCover: View {
     private static let artCorner = HydraRadius.extraSmall
     private static let artBorder = Color.white.opacity(0.12)
 
+    static func image(for url: String, loaded: Loaded?) -> UIImage? {
+        guard let request = RemoteImageRequest(url) else { return nil }
+        if let loaded, loaded.request == request { return loaded.image }
+        return RemoteImageLoader.shared.cachedImage(for: request)
+    }
+
     var body: some View {
+        let image = Self.image(for: url, loaded: loaded)
         Self.background
             .overlay { CoverPlaceholderIcon() }
             .overlay {
@@ -118,12 +130,11 @@ private struct ClassicsCover: View {
     private func load() async {
         guard let request = RemoteImageRequest(url) else { return }
         if let cached = RemoteImageLoader.shared.cachedImage(for: request) {
-            image = cached
+            loaded = Loaded(request: request, image: cached)
             return
         }
-        let loaded = await RemoteImageLoader.shared.firstImage(from: [request])
-        guard !Task.isCancelled else { return }
-        withAnimation(HydraMotion.fade) { image = loaded }
+        guard let image = await RemoteImageLoader.shared.firstImage(from: [request]), !Task.isCancelled else { return }
+        withAnimation(HydraMotion.fade) { loaded = Loaded(request: request, image: image) }
     }
 }
 
@@ -205,6 +216,10 @@ extension LibraryGame {
 
     /// Every achievement unlocked.
     var isPlatinum: Bool { achievementsTotal > 0 && achievementsUnlocked >= achievementsTotal }
+}
+
+extension RecentGame {
+    public var hasClassicCover: Bool { game.isClassic && !hasCustomCover }
 }
 
 /// Library large card: hero art with the game's logo (or title) in the middle, badges on top

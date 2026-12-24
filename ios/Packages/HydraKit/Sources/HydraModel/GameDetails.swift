@@ -462,4 +462,6 @@ public struct GameSummary: Sendable, Hashable {
         self.title = title
         self.coverUrl = coverUrl
     }
+
+    public var isClassic: Bool { Game.isClassic(id: id) }
 }

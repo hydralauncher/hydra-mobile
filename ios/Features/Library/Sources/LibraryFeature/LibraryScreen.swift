@@ -370,7 +370,7 @@ private struct LibrarySuggestionList: View {
                     ForEach(suggestions.games, id: \.game.id) { entry in
                         Button { onOpenGame(entry.game.id) } label: {
                             HStack(spacing: 12) {
-                                GameCover(url: entry.game.coverUrl, width: 26, cornerRadius: 3)
+                                GameCover(url: entry.game.coverUrl, width: 26, cornerRadius: 3, classic: entry.hasClassicCover)
                                 Text(entry.game.title).font(HydraFont.body.weight(.medium)).lineLimit(1)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

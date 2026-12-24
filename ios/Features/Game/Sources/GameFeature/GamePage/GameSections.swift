@@ -357,7 +357,7 @@ struct SimilarGamesSection: View {
                             onGameClick(game.id)
                         } label: {
                             VStack(alignment: .leading, spacing: 8) {
-                                GameCover(url: game.coverUrl, width: coverWidth)
+                                GameCover(url: game.coverUrl, width: coverWidth, classic: game.isClassic)
                                 Text(game.title)
                                     .font(HydraFont.bodySmall.weight(.semibold))
                                     .foregroundStyle(HydraColors.muted)

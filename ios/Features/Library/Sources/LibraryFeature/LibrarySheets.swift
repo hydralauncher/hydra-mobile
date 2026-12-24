@@ -75,7 +75,7 @@ struct GameActionsSheet: View {
 
     private var headerRow: some View {
         HStack(spacing: 14) {
-            GameCover(url: game.game.coverUrl, width: 44)
+            GameCover(url: game.game.coverUrl, width: 44, classic: game.hasClassicCover)
             VStack(alignment: .leading, spacing: 2) {
                 Text(game.game.title)
                     .font(.system(.headline, weight: .semibold))

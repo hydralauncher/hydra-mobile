@@ -141,7 +141,7 @@ struct HiddenGamesContent: View {
         HStack(spacing: 14) {
             Button { navigate(.game(gameId: game.game.id)) } label: {
                 HStack(spacing: 14) {
-                    GameCover(url: game.game.coverUrl, width: 44, cornerRadius: HydraRadius.small)
+                    GameCover(url: game.game.coverUrl, width: 44, cornerRadius: HydraRadius.small, classic: game.hasClassicCover)
                     Text(game.game.title)
                         .font(HydraFont.bodyLarge)
                         .foregroundStyle(HydraColors.muted)

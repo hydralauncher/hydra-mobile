@@ -109,6 +109,7 @@ public struct RecentGame: Sendable, Hashable {
     public var achievementsUnlocked: Int
     public var achievementsTotal: Int
     public var isPlayingNow: Bool
+    public var hasCustomCover: Bool
 
     public init(
         game: GameSummary,
@@ -116,7 +117,8 @@ public struct RecentGame: Sendable, Hashable {
         lastPlayedAt: Int64,
         achievementsUnlocked: Int,
         achievementsTotal: Int,
-        isPlayingNow: Bool
+        isPlayingNow: Bool,
+        hasCustomCover: Bool = false
     ) {
         self.game = game
         self.playtimeMinutes = playtimeMinutes
@@ -124,6 +126,7 @@ public struct RecentGame: Sendable, Hashable {
         self.achievementsUnlocked = achievementsUnlocked
         self.achievementsTotal = achievementsTotal
         self.isPlayingNow = isPlayingNow
+        self.hasCustomCover = hasCustomCover
     }
 }
 

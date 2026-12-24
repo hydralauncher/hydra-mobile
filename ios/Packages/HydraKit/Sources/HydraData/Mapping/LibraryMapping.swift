@@ -18,7 +18,8 @@ extension UserGameDTO {
             lastPlayedAt: lastTimePlayed.map(parseInstant) ?? 0,
             achievementsUnlocked: unlockedAchievementCount ?? 0,
             achievementsTotal: achievementCount ?? 0,
-            isPlayingNow: playingNowId == Game.id(shop: shop, objectId: objectId)
+            isPlayingNow: playingNowId == Game.id(shop: shop, objectId: objectId),
+            hasCustomCover: customLibraryImageUrl != nil
         )
     }
 

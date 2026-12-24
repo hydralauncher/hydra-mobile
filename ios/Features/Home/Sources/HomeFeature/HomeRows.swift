@@ -42,7 +42,7 @@ struct RecentGameCard: View {
     var body: some View {
         Button(action: onClick) {
             VStack(alignment: .leading, spacing: 8) {
-                GameCover(url: entry.game.coverUrl, width: width, cornerRadius: HydraRadius.medium)
+                GameCover(url: entry.game.coverUrl, width: width, cornerRadius: HydraRadius.medium, classic: entry.hasClassicCover)
                     .overlay(alignment: .topLeading) {
                         PlaytimeBadge(entry: entry, short: true).padding(6)
                     }

@@ -114,5 +114,16 @@ import Testing
         #expect(recent.isPlayingNow)
         #expect(recent.game.coverUrl.hasSuffix("/5/library_600x900_2x.jpg"))
         #expect(game.toRecentGame(playingNowId: nil).isPlayingNow == false)
+        #expect(!recent.hasCustomCover)
+    }
+
+    @Test func recentGamesKnowTheirCustomCovers() throws {
+        let game = try dto(UserGameDTO.self, """
+            {"objectId":"77","shop":"launchbox","title":"Patapon","customLibraryImageUrl":"https://img/custom.png","coverImageUrl":"https://img/cover.png"}
+            """)
+        let recent = game.toRecentGame(playingNowId: nil)
+        #expect(recent.hasCustomCover)
+        #expect(recent.game.isClassic)
+        #expect(recent.game.coverUrl == "https://img/custom.png")
     }
 }

@@ -126,7 +126,7 @@ struct SearchResultRow: View {
         let large = typeSize.isAccessibilitySize
         return Button(action: onClick) {
             HStack(alignment: large ? .top : .center, spacing: 14) {
-                GameCover(url: game.coverUrl, width: coverWidth, cornerRadius: 6)
+                GameCover(url: game.coverUrl, width: coverWidth, cornerRadius: 6, classic: game.isClassic)
                 VStack(alignment: .leading, spacing: 4) {
                     let titleFont = compact ? HydraFont.titleSmall : HydraFont.bodyLarge
                     Text(highlightMatch(game.title, query: query, font: titleFont))
@@ -177,7 +177,7 @@ struct TrendingRow: View {
         let game = entry.game
         Button(action: onClick) {
             HStack(spacing: 14) {
-                GameCover(url: game.coverUrl, width: 32, cornerRadius: 4)
+                GameCover(url: game.coverUrl, width: 32, cornerRadius: 4, classic: game.isClassic)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(game.title)
                         .font(HydraFont.titleSmall)
