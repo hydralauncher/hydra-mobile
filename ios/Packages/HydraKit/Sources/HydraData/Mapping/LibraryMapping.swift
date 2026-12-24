@@ -44,7 +44,8 @@ extension UserGameDTO {
             isPinned: isPinned ?? false,
             hasSteamImport: hasActiveSteamImport ?? false,
             hasEpicImport: hasActiveEpicImport ?? false,
-            hasManuallyUpdatedPlaytime: hasManuallyUpdatedPlaytime ?? false
+            hasManuallyUpdatedPlaytime: hasManuallyUpdatedPlaytime ?? false,
+            customArtwork: LibraryArtwork(cover: customLibraryImageUrl)
         )
     }
 }

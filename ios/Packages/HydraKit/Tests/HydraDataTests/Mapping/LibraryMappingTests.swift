@@ -117,6 +117,19 @@ import Testing
         #expect(!recent.hasCustomCover)
     }
 
+    @Test func profileGamesKnowTheirCustomCovers() throws {
+        let custom = try dto(UserGameDTO.self, """
+            {"objectId":"77","shop":"launchbox","title":"Patapon","customLibraryImageUrl":"https://img/custom.png","coverImageUrl":"https://img/cover.png"}
+            """).toLibraryGame()
+        #expect(custom.customArtwork.cover == "https://img/custom.png")
+        #expect(custom.game.coverUrl == "https://img/custom.png")
+
+        let plain = try dto(UserGameDTO.self, """
+            {"objectId":"77","shop":"launchbox","title":"Patapon","coverImageUrl":"https://img/cover.png"}
+            """).toLibraryGame()
+        #expect(plain.customArtwork.cover == nil)
+    }
+
     @Test func recentGamesKnowTheirCustomCovers() throws {
         let game = try dto(UserGameDTO.self, """
             {"objectId":"77","shop":"launchbox","title":"Patapon","customLibraryImageUrl":"https://img/custom.png","coverImageUrl":"https://img/cover.png"}
