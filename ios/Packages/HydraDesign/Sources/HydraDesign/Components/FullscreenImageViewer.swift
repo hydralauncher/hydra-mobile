@@ -82,6 +82,7 @@ public struct FullscreenImageViewer: View {
             }
         }
         .accessibilityAction(.escape, onDismiss)
+        .closesOnEdgeSwipe(enabled: !zoomed, onClose: onDismiss)
     }
 }
 
@@ -133,6 +134,12 @@ public enum FullscreenViewerMath {
 
     public static func projectedEnd(translation: CGSize, velocity: CGSize) -> CGSize {
         CGSize(width: translation.width + velocity.width * projectionSeconds, height: translation.height + velocity.height * projectionSeconds)
+    }
+
+    static let edgeSwipeCloseFraction: CGFloat = 0.5
+
+    public static func edgeSwipeCloses(distance: CGFloat, velocity: CGFloat, width: CGFloat) -> Bool {
+        distance + velocity * projectionSeconds > width * edgeSwipeCloseFraction
     }
 
     public static func dismisses(drag: CGFloat, projected: CGFloat, dismissDistance: CGFloat) -> Bool {

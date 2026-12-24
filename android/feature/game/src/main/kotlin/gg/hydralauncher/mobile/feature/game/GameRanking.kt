@@ -51,7 +51,7 @@ internal fun GameRankingSection(
     onViewFull: () -> Unit,
 ) {
     Column(Modifier.padding(top = SectionGap)) {
-        SectionHeader(stringResource(R.string.game_ranking_title), count = state.periods.singleOrNull()?.label())
+        SectionHeader(stringResource(R.string.game_ranking_title), detail = state.periods.singleOrNull()?.label())
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

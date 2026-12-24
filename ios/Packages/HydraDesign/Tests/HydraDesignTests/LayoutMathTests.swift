@@ -141,6 +141,13 @@ import Testing
         #expect(FullscreenViewerMath.panBegins(zoomed: true, dx: -30, dy: 2))
     }
 
+    @Test func anEdgeSwipeClosesPastHalfwayOrWithSpeedAndNotWhenTakenBack() {
+        #expect(FullscreenViewerMath.edgeSwipeCloses(distance: 210, velocity: 0, width: 400))
+        #expect(!FullscreenViewerMath.edgeSwipeCloses(distance: 190, velocity: 0, width: 400))
+        #expect(FullscreenViewerMath.edgeSwipeCloses(distance: 60, velocity: 800, width: 400))
+        #expect(!FullscreenViewerMath.edgeSwipeCloses(distance: 300, velocity: -800, width: 400))
+    }
+
     @Test func aFlickDismissesBeforeTheDistance() {
         #expect(!FullscreenViewerMath.dismisses(drag: 40, projected: 60, dismissDistance: 110))
         #expect(FullscreenViewerMath.dismisses(drag: 120, projected: 120, dismissDistance: 110))

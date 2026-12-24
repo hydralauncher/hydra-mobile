@@ -1,6 +1,6 @@
 import XCTest
 
-/// The game page: Add to library (and its Undo), the heart, the options popover, and the reviews
+/// The game page: Add to library (and its Undo), the heart, the options sheet, and the reviews
 /// flow (all reviews, a review's thread, back). The fake details follow the fake library, as the
 /// live ones merge `library.games()`, so each edit shows on the page and in the Library tab.
 final class GameUITests: HydraUITestCase {
@@ -87,29 +87,24 @@ final class GameUITests: HydraUITestCase {
         XCTAssertTrue(app.buttons["Collection, Favorites"].exists, "Celeste was added but not favourited")
     }
 
-    /// The options button opens a popover titled with the game, which a tap outside closes with
-    /// nothing changed, and whose Remove from library removes the game (gone from the Library tab)
-    /// and offers Undo. (The page itself keeps showing the game as in the library on the fakes: see
-    /// the type's note.)
     @MainActor
-    func testOptionsPopoverDismissThenRemove() {
+    func testOptionsSheetDismissThenRemove() {
         let app = launch(route: "tab.library")
         app.libraryCard("Hades").waitOrFail(timeout).tap()
         let options = app.buttons["Game options"].waitOrFail(timeout)
         options.tap()
-        let popover = app.popovers.firstMatch
-        XCTAssertTrue(popover.waitForExistence(timeout: timeout), "Game options didn't open a popover")
-        XCTAssertTrue(popover.staticTexts["Hades"].exists, "The popover isn't titled with the game")
+        let remove = app.buttons["Remove from library"].waitOrFail(timeout, "Game options didn't open")
+        XCTAssertFalse(app.popovers.firstMatch.exists, "Game options opened a popover instead of a sheet")
+        XCTAssertGreaterThan(remove.frame.minY, app.frame.midY, "Game options aren't at the bottom of the screen")
+        XCTAssertTrue(app.staticTexts.matching(identifier: "Hades").allElementsBoundByIndex.contains { $0.isHittable && $0.frame.maxY <= remove.frame.minY }, "The sheet isn't titled with the game")
         snapshot(app, "game-options")
 
-        app.otherElements["PopoverDismissRegion"].firstMatch.tap()
-        XCTAssertTrue(popover.waitUntilGone(timeout), "The popover didn't close on a tap outside")
-        XCTAssertFalse(app.staticTexts["Removed from your library"].exists, "A tap outside the popover removed the game")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertTrue(remove.waitUntilGone(timeout), "The sheet didn't close on a tap outside")
+        XCTAssertFalse(app.staticTexts["Removed from your library"].exists, "A tap outside the sheet removed the game")
 
         options.tap()
-        XCTAssertTrue(popover.waitForExistence(timeout: timeout), "Game options didn't open again")
-
-        popover.buttons["Remove from library"].tap()
+        remove.waitOrFail(timeout, "Game options didn't open again").tap()
         XCTAssertTrue(app.staticTexts["Removed from your library"].waitForExistence(timeout: timeout), "No toast after removing")
         snapshot(app, "game-removed")
 
@@ -118,6 +113,15 @@ final class GameUITests: HydraUITestCase {
         XCTAssertTrue(app.libraryCard("Hades").waitUntilGone(timeout), "Hades is still in the Library tab after removing it")
         app.buttons["Undo"].tap()
         XCTAssertTrue(app.libraryCard("Hades").waitForExistence(timeout: timeout), "Undo didn't put Hades back")
+    }
+
+    @MainActor
+    func testOptionsOfflineKeepsTheGameAndSaysWhy() {
+        let app = launch(route: "game", offline: true, extra: ["-HydraGameFixture", "full"])
+        app.buttons["Game options"].waitOrFail(timeout).tap()
+        app.buttons["Remove from library"].waitOrFail(timeout, "Game options didn't open").tap()
+        XCTAssertTrue(app.staticTexts["You're offline. Try again once you're connected."].waitForExistence(timeout: timeout), "Removing offline didn't say why nothing happened")
+        XCTAssertTrue(app.buttons["Game options"].exists, "Removing offline took the game out of the library")
     }
 
     /// Long-presses a Library card until its actions sheet shows.

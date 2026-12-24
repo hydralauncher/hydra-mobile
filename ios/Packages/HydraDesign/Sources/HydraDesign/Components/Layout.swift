@@ -11,25 +11,31 @@ import SwiftUI
 public struct SectionHeader<Action: View>: View {
     private let title: String
     private let count: String?
+    private let detail: String?
     private let action: Action?
 
-    public init(_ title: String, count: String? = nil, @ViewBuilder action: () -> Action) {
+    public init(_ title: String, count: String? = nil, detail: String? = nil, @ViewBuilder action: () -> Action) {
         self.title = title
         self.count = count
+        self.detail = detail
         self.action = action()
     }
 
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title)
-                .font(HydraFont.titleMedium)
-                .foregroundStyle(HydraColors.muted)
-                .accessibilityAddTraits(.isHeader)
-            if let count {
-                Text(count)
-                    .font(HydraFont.titleSmall)
-                    .foregroundStyle(HydraColors.secondary)
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(HydraFont.titleMedium)
+                    .foregroundStyle(HydraColors.muted)
+                if let count { CountBadge(count, fill: HydraColors.indicator, ink: HydraColors.body) }
+                if let detail {
+                    Text(detail)
+                        .font(HydraFont.titleSmall)
+                        .foregroundStyle(HydraColors.secondary)
+                }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             action
         }
@@ -40,9 +46,10 @@ public struct SectionHeader<Action: View>: View {
 }
 
 extension SectionHeader where Action == EmptyView {
-    public init(_ title: String, count: String? = nil) {
+    public init(_ title: String, count: String? = nil, detail: String? = nil) {
         self.title = title
         self.count = count
+        self.detail = detail
         action = nil
     }
 }

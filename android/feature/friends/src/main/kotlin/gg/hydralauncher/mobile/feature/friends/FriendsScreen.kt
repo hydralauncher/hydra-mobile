@@ -782,12 +782,7 @@ private fun RequestsSheet(
 
 @Composable
 internal fun SectionCount(count: Int) {
-    Text(
-        text = count.toString(),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Medium,
-        color = HydraColors.Secondary,
-    )
+    CountBadge(count = count, container = HydraColors.Indicator, content = HydraColors.Body)
 }
 
 @Composable
