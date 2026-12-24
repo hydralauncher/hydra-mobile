@@ -61,7 +61,7 @@ struct CollectionOrderSheet: View {
 
     private func row(_ game: LibraryGame, index: Int) -> some View {
         HStack(spacing: 12) {
-            GameCover(url: game.game.coverUrl, width: 36)
+            GameCover(url: game.game.coverUrl, width: 36, classic: game.hasClassicCover)
             Text(game.game.title).font(HydraFont.body).foregroundStyle(HydraColors.muted).lineLimit(2)
         }
         .listRowBackground(HydraColors.surfaceLow)

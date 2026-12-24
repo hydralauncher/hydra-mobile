@@ -476,7 +476,7 @@ private struct RecentGameTile: View {
     var body: some View {
         Button(action: onClick) {
             VStack(alignment: .leading, spacing: 8) {
-                GameCover(url: recent.game.coverUrl, cornerRadius: HydraRadius.extraSmall)
+                GameCover(url: recent.game.coverUrl, cornerRadius: HydraRadius.extraSmall, classic: recent.hasClassicCover)
                     .overlay(alignment: .topLeading) {
                         Group {
                             if recent.isPlayingNow {

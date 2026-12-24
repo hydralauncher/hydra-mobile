@@ -191,6 +191,74 @@ import Testing
         #expect(try await library.removeFromLibrary(gameId: "steam:404") == false)
     }
 
+    @Test func aRemovalSendsNothingUntilItIsCommitted() async throws {
+        let library = try await libraryOfTwo()
+        let removal = try #require(library.beginRemove(gameId: "steam:1"))
+        #expect(await current(library).map(\.game.id) == ["steam:2"])
+
+        #expect(try await library.sync())
+        #expect(await current(library).map(\.game.id) == ["steam:2"])
+
+        #expect(removal.undo())
+        #expect(!removal.undo())
+        #expect(await current(library).map(\.game.id).sorted() == ["steam:1", "steam:2"])
+        #expect(await removal.commit())
+        #expect(table.sent("DELETE", "/profile/games/steam/1").isEmpty)
+    }
+
+    @Test func aCommittedRemovalCannotBeUndoneAndIsSentOnce() async throws {
+        let library = try await libraryOfTwo()
+        table["DELETE /profile/games/steam/1"] = .empty
+        let removal = try #require(library.beginRemove(gameId: "steam:1"))
+        #expect(await removal.commit())
+        #expect(await removal.commit())
+        #expect(!removal.undo())
+        #expect(table.sent("DELETE", "/profile/games/steam/1").count == 1)
+        #expect(await current(library).map(\.game.id) == ["steam:2"])
+    }
+
+    @Test func addingAGameBackUndoesItsPendingRemoval() async throws {
+        let library = try await libraryOfTwo()
+        let entry = try #require(await current(library).first { $0.game.id == "steam:1" })
+        let removal = try #require(library.beginRemove(gameId: "steam:1"))
+        #expect(try await library.addToLibrary(game: entry.game))
+        #expect(await current(library).contains(entry))
+        #expect(await removal.commit())
+        #expect(table.sent("POST", "/profile/games").isEmpty)
+        #expect(table.sent("DELETE", "/profile/games/steam/1").isEmpty)
+    }
+
+    @Test func addingAGameBackWaitsForARunningRemoval() async throws {
+        let removalTime: TimeInterval = 0.4
+        let whileRemoving: Duration = .milliseconds(150)
+        let library = try await libraryOfTwo()
+        table.on("DELETE /profile/games/steam/1") { _ in
+            Thread.sleep(forTimeInterval: removalTime)
+            return .empty
+        }
+        table["POST /profile/games"] = .empty
+        let entry = try #require(await current(library).first { $0.game.id == "steam:1" })
+        let removal = try #require(library.beginRemove(gameId: "steam:1"))
+        async let removed = removal.commit()
+        try await waitUntil { !table.sent("DELETE", "/profile/games/steam/1").isEmpty }
+        async let added = library.addToLibrary(game: entry.game)
+        try await Task.sleep(for: whileRemoving)
+        #expect(await current(library).map(\.game.id) == ["steam:2"])
+        #expect(await removed)
+        #expect(try await added)
+        #expect(table.sent("POST", "/profile/games").count == 1)
+        #expect(await current(library).map(\.game.id).sorted() == ["steam:1", "steam:2"])
+    }
+
+    private func libraryOfTwo() async throws -> NetworkLibraryRepository {
+        table["GET /profile/games"] = .json("[\(game("1")),\(game("2"))]")
+        table["GET /profile/games?shop=launchbox"] = .json("[]")
+        table["GET /profile/games/collections"] = .json("[]")
+        let library = library()
+        _ = try await firstValue(of: library.games()) { $0.count == 2 }
+        return library
+    }
+
     @Test func createdCollectionIsReturned() async throws {
         table["GET /profile/games"] = .json("[]")
         table["POST /profile/games/collections"] = .json(#"{"id":"Col00002","name":"Roguelikes","gamesCount":0}"#)

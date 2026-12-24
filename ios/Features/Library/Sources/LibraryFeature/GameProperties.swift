@@ -167,6 +167,38 @@ extension ArtworkKind {
     }
 }
 
+struct ArtworkPreview: View {
+    static let slot = CGSize(width: 98, height: 147)
+    private static let iconSide: CGFloat = 72
+
+    let kind: ArtworkKind
+    let url: String?
+    let classicCover: Bool
+    let busy: Bool
+
+    var body: some View {
+        ZStack {
+            if kind == .cover && classicCover {
+                GameCover(url: url ?? "", width: Self.slot.width, cornerRadius: HydraRadius.extraSmall, classic: true)
+            } else {
+                artwork
+            }
+            if busy { ProgressView().tint(HydraColors.muted) }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var artwork: some View {
+        let shape = RoundedRectangle(cornerRadius: kind == .icon ? HydraRadius.large : HydraRadius.extraSmall, style: .continuous)
+        let side = kind == .icon ? Self.iconSide : nil
+        return RemoteImage(url, contentMode: kind == .logo ? .fit : .fill, placeholderColor: kind == .logo ? .clear : HydraColors.surfaceHigh)
+            .aspectRatio(kind.ratio, contentMode: .fit)
+            .frame(width: side, height: side)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(HydraColors.border, lineWidth: 1))
+    }
+}
+
 @MainActor private struct ArtworkSection: View {
     let game: LibraryGame
     let model: GamePropertiesViewModel
@@ -175,15 +207,14 @@ extension ArtworkKind {
     @State private var picked: PhotosPickerItem?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private let previewWidth: CGFloat = 98
-    private let previewHeight: CGFloat = 147
-
     var body: some View {
         let custom = game.customArtwork[kind]
         let current = custom ?? game.defaultArtwork[kind]
         let canSave = model.canSaveArtwork
         let busy = model.isBusy
         let shape = RoundedRectangle(cornerRadius: HydraRadius.medium, style: .continuous)
+        let preview = ArtworkPreview(kind: kind, url: current, classicCover: game.hasClassicCover, busy: busy)
+        let slot = ArtworkPreview.slot
 
         VStack(alignment: .leading, spacing: 16) {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -201,20 +232,20 @@ extension ArtworkKind {
             Group {
                 if kind == .hero {
                     VStack(alignment: .leading, spacing: 14) {
-                        preview(current, busy: busy)
+                        preview
                         details(custom: custom != nil, canBrowse: canSave && !busy)
                     }
                 } else if typeSize.isAccessibilitySize {
                     // The text beside a 98 pt slot breaks mid-word at these sizes; stack it.
                     VStack(alignment: .leading, spacing: 14) {
-                        preview(current, busy: busy).frame(width: previewWidth, height: previewHeight)
+                        preview.frame(width: slot.width, height: slot.height)
                         details(custom: custom != nil, canBrowse: canSave && !busy)
                     }
                 } else {
                     HStack(alignment: .top, spacing: 16) {
                         // Android's fixed 98 x 147 slot for every kind but the hero, so the card
                         // keeps its size as kinds switch and the text beside it never squeezes.
-                        preview(current, busy: busy).frame(width: previewWidth, height: previewHeight)
+                        preview.frame(width: slot.width, height: slot.height)
                         details(custom: custom != nil, canBrowse: canSave && !busy)
                     }
                 }
@@ -235,19 +266,6 @@ extension ArtworkKind {
         #if DEBUG
         .task { if let debugKind = LibraryDebug.artworkKind { kind = debugKind } }
         #endif
-    }
-
-    private func preview(_ url: String?, busy: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: kind == .icon ? HydraRadius.large : HydraRadius.extraSmall, style: .continuous)
-        return ZStack {
-            RemoteImage(url, contentMode: kind == .logo ? .fit : .fill, placeholderColor: kind == .logo ? .clear : HydraColors.surfaceHigh)
-                .aspectRatio(kind == .cover ? nil : kind.ratio, contentMode: .fit)
-                .frame(width: kind == .icon ? 72 : nil, height: kind == .icon ? 72 : nil)
-                .clipShape(shape)
-                .overlay(shape.strokeBorder(HydraColors.border, lineWidth: 1))
-            if busy { ProgressView().tint(HydraColors.muted) }
-        }
-        .accessibilityHidden(true)
     }
 
     private func details(custom: Bool, canBrowse: Bool) -> some View {
@@ -398,10 +416,7 @@ func artworkUpload(_ data: Data) -> (bytes: Data, mimeType: String)? {
 
 #Preview("Properties") {
     let dependencies = HydraDependencies.fake()
-    let model = LibraryViewModel(
-        library: dependencies.library, searchHistory: dependencies.librarySearchHistory, profile: dependencies.profile,
-        networkMonitor: dependencies.networkMonitor, displayPreferences: dependencies.displayPreferences
-    )
+    let model = LibraryViewModel(dependencies: dependencies)
     NavigationStack {
         GamePropertiesPage(gameId: FakeData.libraryGames[0].game.id, model: model, nav: LibraryNav(), dependencies: dependencies)
             .task { await model.start() }

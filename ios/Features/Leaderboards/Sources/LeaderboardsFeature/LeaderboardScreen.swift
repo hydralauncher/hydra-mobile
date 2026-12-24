@@ -201,8 +201,8 @@ private struct BoardHero<Content: View>: View {
         case .allTime: friends ? String(localized: "All time among friends", bundle: #bundle) : String(localized: "All time", bundle: #bundle)
         }
         let heading = HStack(alignment: .bottom, spacing: 12) {
-            if let cover {
-                GameCover(url: cover, width: 56, cornerRadius: 4)
+            if let game, let cover {
+                GameCover(url: cover, width: 56, cornerRadius: 4, classic: Game.isClassic(id: game.id))
                     .shadow(color: .black.opacity(0.5), radius: 8, y: 8)
             }
             VStack(alignment: .leading, spacing: 2) {

@@ -117,6 +117,7 @@ struct EmptyLibrary: LibraryRepository {
     func isInLibrary(gameId: String) -> AsyncStream<Bool> { .just(false) }
     func addToLibrary(game: Game) async throws -> Bool { true }
     func removeFromLibrary(gameId: String) async throws -> Bool { false }
+    func beginRemove(gameId: String) -> (any PendingRemoval)? { nil }
     func toggleFavorite(gameId: String) async throws -> Bool { false }
     func createCollection(name: String) async throws -> CollectionResult { .failed }
     func renameCollection(collectionId: String, name: String) async throws -> CollectionResult { .failed }

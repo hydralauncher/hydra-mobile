@@ -70,6 +70,12 @@ public struct Game: Sendable, Hashable {
         return String(id[id.index(after: colon)...])
     }
 
+    public var isClassic: Bool { Self.isClassic(id: id) }
+
+    public static func isClassic(id: String) -> Bool {
+        id.prefix { $0 != ":" } == LibraryGame.classicsShop
+    }
+
     /// "Team Cherry · 2025", skipping whatever is unknown.
     public var byline: String {
         [developer, releaseYear.map(String.init)].compactMap { $0 }.joined(separator: " · ")
@@ -176,7 +182,7 @@ public struct LibraryGame: Sendable, Hashable {
     }
 
     /// LaunchBox ROMs, the desktop's "Classics".
-    public var isClassic: Bool { game.shop == Self.classicsShop }
+    public var isClassic: Bool { game.isClassic }
 
     /// Classics on PlayStation 3/4 earn trophies, not RetroAchievements.
     public var usesRetroAchievements: Bool {

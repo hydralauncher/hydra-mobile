@@ -78,7 +78,7 @@ private func makeModel(
         #expect(model.addToLibrary())
         // Still running: other taps are dropped.
         #expect(!model.addToLibrary())
-        #expect(!model.removeFromLibrary())
+        #expect(!model.toggleFavorite())
         #expect(await eventually { !model.libraryBusy })
         let games = await firstValue(library.games())
         #expect(games.contains { $0.includes(gameId: FakeData.witcher.id) })
@@ -96,6 +96,27 @@ private func makeModel(
         #expect(!games.contains { $0.includes(gameId: FakeData.witcher.id) })
     }
 
+    @Test func resettingAchievementsReloadsThePageOnce() async {
+        let library = FakeLibraryRepository()
+        let calls = Counter()
+        let callsAfterOneReload = 2
+        let timeForAnotherReload: Duration = .milliseconds(100)
+        let catalogue = OverridingCatalogue(base: FakeCatalogueRepository(), gameDetails: { _, base in
+            calls.increment()
+            return base
+        })
+        let model = makeModel(catalogue: catalogue, library: library)
+        model.start()
+        #expect(await eventually { model.uiState.details != nil })
+        #expect((try? await library.setPinned(gameId: FakeData.witcher.id, pinned: true)) == true)
+        #expect((try? await library.resetAchievements(gameId: FakeData.witcher.id)) == true)
+        #expect(await eventually { calls.value == callsAfterOneReload })
+        #expect(model.uiState.details != nil)
+        #expect((try? await library.setPinned(gameId: FakeData.witcher.id, pinned: false)) == true)
+        try? await Task.sleep(for: timeForAnotherReload)
+        #expect(calls.value == callsAfterOneReload)
+    }
+
     @Test func heartOnAGameNotInTheLibraryAddsItAsAFavorite() async {
         let library = FakeLibraryRepository(games: [])
         let model = makeModel(library: library)
@@ -105,6 +126,20 @@ private func makeModel(
         #expect(await eventually { !model.libraryBusy })
         let games = await firstValue(library.games())
         #expect(games.first { $0.includes(gameId: FakeData.witcher.id) }?.isFavorite == true)
+    }
+
+    @Test func heartOnAGameBeingRemovedKeepsItAFavorite() async throws {
+        let library = FakeLibraryRepository()
+        let model = makeModel(library: library)
+        model.start()
+        #expect(await eventually { model.uiState.details != nil })
+        let removal = try #require(library.beginRemove(gameId: FakeData.witcher.id))
+        #expect(model.addToLibrary(favorite: true))
+        #expect(await eventually { !model.libraryBusy })
+        #expect(!removal.undo())
+        let entry = await firstValue(library.games()).first { $0.includes(gameId: FakeData.witcher.id) }
+        #expect(entry?.isFavorite == true)
+        #expect(entry?.playtimeMinutes == 5_400)
     }
 
     @Test func offlineIsReadFromTheNetwork() {
@@ -291,9 +326,8 @@ private func makeModel(
         let model = makeModel(network: FakeNetworkMonitor(online: false))
         let (actions, toasts) = actions(model)
         actions.add()
-        actions.remove()
         actions.toggleFavorite()
-        #expect(toasts.shown.count == 3)
+        #expect(toasts.shown.count == 2)
         #expect(toasts.shown.allSatisfy { $0.message == "You're offline. Try again once you're connected." && $0.action == nil })
         #expect(!model.libraryBusy)
     }
@@ -316,23 +350,6 @@ private func makeModel(
         #expect(!(await inLibrary(library)))
     }
 
-    @Test func removeOffersUndo() async {
-        let library = FakeLibraryRepository(games: [])
-        let model = makeModel(library: library)
-        model.start()
-        #expect(await eventually { model.uiState.details != nil })
-        #expect(model.addToLibrary())
-        #expect(await eventually { !model.libraryBusy })
-        let (actions, toasts) = actions(model)
-        actions.remove()
-        #expect(toasts.shown.map(\.message) == ["Removed from your library"])
-        #expect(await eventually { !model.libraryBusy })
-        #expect(!(await inLibrary(library)))
-        toasts.shown.first?.action?.perform()
-        #expect(await eventually { !model.libraryBusy })
-        #expect(await inLibrary(library))
-    }
-
     private func inLibrary(_ library: FakeLibraryRepository) async -> Bool {
         await firstValue(library.games()).contains { $0.includes(gameId: FakeData.witcher.id) }
     }
@@ -350,7 +367,7 @@ private final class Counter: Sendable {
 
     var value: Int { count.update { $0 } }
 
-    func increment() -> Int { count.update { $0 += 1; return $0 } }
+    @discardableResult func increment() -> Int { count.update { $0 += 1; return $0 } }
 }
 
 @MainActor

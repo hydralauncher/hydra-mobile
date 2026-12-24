@@ -68,6 +68,7 @@ final class GameViewModel {
     @ObservationIgnored private var prefetchedSuggestion: String?
     @ObservationIgnored private var suggestionTask: Task<Void, Never>?
     @ObservationIgnored private var reviewedTask: Task<Void, Never>?
+    @ObservationIgnored private var achievementsUnlocked: Int?
     /// A library edit is running (tests wait on it).
     @ObservationIgnored private(set) var libraryBusy = false
     @ObservationIgnored private var queuedLibraryAction: (@MainActor () async -> Void)?
@@ -120,6 +121,7 @@ final class GameViewModel {
         }
         observe(networkMonitor.unmetered) { $0.unmetered = $1 }
         observe(cloud.confirmedMembership) { $0.cloudMember = $1 }
+        observe(library.games()) { $0.refreshAfterAchievementsReset($1) }
         observeDeletedReviews()
         observe(screenshotsRepository.features) { model, features in
             model.screenshotFeatures = features
@@ -158,6 +160,13 @@ final class GameViewModel {
         }
         detailsTask = task
         tasks.add(task)
+    }
+
+    private func refreshAfterAchievementsReset(_ games: [LibraryGame]) {
+        let unlocked = games.first { $0.includes(gameId: gameId) }?.achievementsUnlocked
+        defer { achievementsUnlocked = unlocked }
+        guard let unlocked, let achievementsUnlocked, unlocked < achievementsUnlocked, uiState.details != nil else { return }
+        loadDetails(quiet: true)
     }
 
     // MARK: Reviews
@@ -289,17 +298,11 @@ final class GameViewModel {
         let library = library
         let gameId = gameId
         return libraryAct {
-            if (try? await library.addToLibrary(game: game)) == true, favorite {
-                _ = try? await library.toggleFavorite(gameId: gameId)
-            }
+            guard (try? await library.addToLibrary(game: game)) == true, favorite else { return }
+            var current = library.games().makeAsyncIterator()
+            let entry = await current.next()?.first { $0.includes(gameId: gameId) }
+            if entry?.isFavorite == false { _ = try? await library.toggleFavorite(gameId: gameId) }
         }
-    }
-
-    @discardableResult
-    func removeFromLibrary() -> Bool {
-        let library = library
-        let gameId = gameId
-        return libraryAct { _ = try? await library.removeFromLibrary(gameId: gameId) }
     }
 
     @discardableResult
@@ -313,12 +316,6 @@ final class GameViewModel {
         let library = library
         let gameId = gameId
         libraryAct(queue: true) { _ = try? await library.removeFromLibrary(gameId: gameId) }
-    }
-
-    func undoRemove() {
-        guard let game = uiState.details?.game else { return }
-        let library = library
-        libraryAct(queue: true) { _ = try? await library.addToLibrary(game: game) }
     }
 
     /// One library edit at a time; an undo tapped meanwhile runs right after.

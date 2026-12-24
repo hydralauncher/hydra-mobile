@@ -1,6 +1,6 @@
 import XCTest
 
-/// The game page: Add to library (and its Undo), the heart, the options sheet, and the reviews
+/// The game page: Add to library (and its Undo), the heart, and the reviews
 /// flow (all reviews, a review's thread, back). The fake details follow the fake library, as the
 /// live ones merge `library.games()`, so each edit shows on the page and in the Library tab.
 final class GameUITests: HydraUITestCase {
@@ -85,43 +85,6 @@ final class GameUITests: HydraUITestCase {
         app.libraryCard("Celeste").waitOrFail(timeout, "The heart didn't add Celeste to the library")
         openActions(app, "Celeste")
         XCTAssertTrue(app.buttons["Collection, Favorites"].exists, "Celeste was added but not favourited")
-    }
-
-    @MainActor
-    func testOptionsSheetDismissThenRemove() {
-        let app = launch(route: "tab.library")
-        app.libraryCard("Hades").waitOrFail(timeout).tap()
-        let options = app.buttons["Game options"].waitOrFail(timeout)
-        options.tap()
-        let remove = app.buttons["Remove from library"].waitOrFail(timeout, "Game options didn't open")
-        XCTAssertFalse(app.popovers.firstMatch.exists, "Game options opened a popover instead of a sheet")
-        XCTAssertGreaterThan(remove.frame.minY, app.frame.midY, "Game options aren't at the bottom of the screen")
-        XCTAssertTrue(app.staticTexts.matching(identifier: "Hades").allElementsBoundByIndex.contains { $0.isHittable && $0.frame.maxY <= remove.frame.minY }, "The sheet isn't titled with the game")
-        snapshot(app, "game-options")
-
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
-        XCTAssertTrue(remove.waitUntilGone(timeout), "The sheet didn't close on a tap outside")
-        XCTAssertFalse(app.staticTexts["Removed from your library"].exists, "A tap outside the sheet removed the game")
-
-        options.tap()
-        remove.waitOrFail(timeout, "Game options didn't open again").tap()
-        XCTAssertTrue(app.staticTexts["Removed from your library"].waitForExistence(timeout: timeout), "No toast after removing")
-        snapshot(app, "game-removed")
-
-        // The toast holds 4 s: straight back to Library, then Undo.
-        app.backButton.tap()
-        XCTAssertTrue(app.libraryCard("Hades").waitUntilGone(timeout), "Hades is still in the Library tab after removing it")
-        app.buttons["Undo"].tap()
-        XCTAssertTrue(app.libraryCard("Hades").waitForExistence(timeout: timeout), "Undo didn't put Hades back")
-    }
-
-    @MainActor
-    func testOptionsOfflineKeepsTheGameAndSaysWhy() {
-        let app = launch(route: "game", offline: true, extra: ["-HydraGameFixture", "full"])
-        app.buttons["Game options"].waitOrFail(timeout).tap()
-        app.buttons["Remove from library"].waitOrFail(timeout, "Game options didn't open").tap()
-        XCTAssertTrue(app.staticTexts["You're offline. Try again once you're connected."].waitForExistence(timeout: timeout), "Removing offline didn't say why nothing happened")
-        XCTAssertTrue(app.buttons["Game options"].exists, "Removing offline took the game out of the library")
     }
 
     /// Long-presses a Library card until its actions sheet shows.

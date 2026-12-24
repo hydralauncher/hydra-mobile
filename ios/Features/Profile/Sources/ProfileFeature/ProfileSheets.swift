@@ -163,7 +163,7 @@ struct GameActionsSheet: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
-                GameCover(url: game.game.coverUrl, width: 48, cornerRadius: HydraRadius.extraSmall)
+                GameCover(url: game.game.coverUrl, width: 48, cornerRadius: HydraRadius.extraSmall, classic: game.hasClassicCover)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(game.game.title)
                         .font(HydraFont.titleMedium)

@@ -42,6 +42,15 @@ import HydraData
         #expect(classicsBadgeLabel(platform: nil) == nil)
     }
 
+    @Test(arguments: [("launchbox:77", false, true), ("launchbox:77", true, false), ("steam:77", false, false), ("steam:77", true, false)])
+    func recentClassicsShowTheirDefaultCoverWhole(id: String, hasCustomCover: Bool, expected: Bool) {
+        let recent = RecentGame(
+            game: GameSummary(id: id, title: "", coverUrl: ""), playtimeMinutes: 0, lastPlayedAt: 0,
+            achievementsUnlocked: 0, achievementsTotal: 0, isPlayingNow: false, hasCustomCover: hasCustomCover
+        )
+        #expect(recent.hasClassicCover == expected)
+    }
+
     @Test func steamCoversTryBothSizesThenTheHeader() {
         let base = "https://cdn.steam/apps/1145360/"
         #expect(steamCoverUrls(base + "library_600x900_2x.jpg", preferSmall: false) == [

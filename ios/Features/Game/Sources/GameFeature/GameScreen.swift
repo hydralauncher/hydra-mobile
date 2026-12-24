@@ -2,7 +2,7 @@
 //
 // `-HydraOpen <state>` opens a tap-only state once the page has loaded:
 // - `game.reviewSheet`: the review composer (signed in).
-// - `game.options`: the game options dialog (games in the library, e.g. `-HydraGameFixture full`).
+// - `game.options`: the game options sheet (games in the library, e.g. `-HydraGameFixture full`).
 // - `game.pegi`: the PEGI rating sheet.
 // - `game.fullscreen`: the full-screen media viewer.
 // - `game.requirements`: system requirements expanded (`-HydraGameFixture full`).

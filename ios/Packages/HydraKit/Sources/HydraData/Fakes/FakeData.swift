@@ -147,7 +147,8 @@ public enum FakeData {
         LibraryGame(
             game: game, playtimeMinutes: minutes, lastPlayedAt: now - day, achievementsUnlocked: unlocked,
             achievementsTotal: total, isFavorite: favorite, collectionIds: collectionIds,
-            platform: game.platform
+            platform: game.platform,
+            defaultArtwork: LibraryArtwork(cover: game.coverUrl, hero: game.heroUrl, logo: game.logoUrl, icon: game.iconUrl)
         )
     }
 
@@ -219,6 +220,25 @@ public enum FakeData {
             reviews: reviews.map { var review = $0; review.game = summary(game); return review },
             similar: games.filter { $0.id != game.id }.prefix(3).map { $0 }
         )
+    }
+
+    static func details(for game: Game, in library: [LibraryGame]) -> GameDetails {
+        let entry = library.first { $0.includes(gameId: game.id) }
+        var details = details(for: game, inLibrary: entry != nil, isFavorite: entry?.isFavorite ?? false)
+        guard let entry else { return details }
+        if entry.hasManuallyUpdatedPlaytime {
+            details.playtimeMinutes = entry.playtimeMinutes
+            details.manualPlaytime = true
+        }
+        details.game.heroUrl = entry.customArtwork.hero ?? details.game.heroUrl
+        details.game.logoUrl = entry.customArtwork.logo ?? details.game.logoUrl
+        if entry.achievementsUnlocked == 0 {
+            for index in details.achievements.indices {
+                details.achievements[index].unlockedAt = nil
+                details.achievements[index].unlockedWithoutDate = false
+            }
+        }
+        return details
     }
 
     /// Achievements as the game page lists them. `a1` and `a2` come first and are the seeded pair; the

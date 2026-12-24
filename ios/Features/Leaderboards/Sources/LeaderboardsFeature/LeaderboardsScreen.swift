@@ -177,7 +177,9 @@ struct LeaderboardsContent: View {
                     minHeight: gameRowHeight,
                     titleFont: HydraFont.titleSmall,
                     lineGap: 2,
-                    leading: { GameCover(url: game.coverUrl ?? game.heroUrl ?? "", width: 44, cornerRadius: 4) },
+                    leading: {
+                        GameCover(url: game.coverUrl ?? game.heroUrl ?? "", width: 44, cornerRadius: 4, classic: Game.isClassic(id: game.gameId))
+                    },
                     race: { RaceLine(standing: standing, metric: gamePlaytime, me: model.me, closest: game.gameId == nearest) },
                     onClick: {
                         navigate(.leaderboard(
