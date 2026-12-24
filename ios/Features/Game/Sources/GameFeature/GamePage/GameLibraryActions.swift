@@ -24,7 +24,7 @@ struct GameLibraryActions {
         }
     }
 
-    /// From the options dialog, which only a game in the library has.
+    /// From the options sheet, which only a game in the library has.
     func remove() {
         if model.isOffline {
             showOffline()

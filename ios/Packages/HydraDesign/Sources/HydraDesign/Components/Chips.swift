@@ -211,19 +211,25 @@ public struct CountBadge: View {
     static let textSize: CGFloat = 11
     static let side: CGFloat = 18
 
-    private let count: Int
+    private let text: Text
     private let fill: Color
     private let ink: Color
     @ScaledMetric(relativeTo: .caption2) private var scaledTextSize: CGFloat = 11
 
     public init(_ count: Int, fill: Color = HydraColors.error, ink: Color = .white) {
-        self.count = count
+        text = Text(count, format: .number)
+        self.fill = fill
+        self.ink = ink
+    }
+
+    public init(_ count: String, fill: Color = HydraColors.error, ink: Color = .white) {
+        text = Text(verbatim: count)
         self.fill = fill
         self.ink = ink
     }
 
     public var body: some View {
-        Text(count, format: .number)
+        text
             .font(.system(size: Self.cappedTextSize(scaledTextSize), weight: .bold))
             .monospacedDigit()
             .foregroundStyle(ink)

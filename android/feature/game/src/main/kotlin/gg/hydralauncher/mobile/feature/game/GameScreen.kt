@@ -1112,7 +1112,7 @@ private fun AchievementsSection(
     Column(Modifier.padding(top = SectionGap)) {
         SectionHeader(
             title = stringResource(R.string.game_achievements),
-            count = pluralStringResource(R.plurals.game_achievements_count, total, total),
+            detail = pluralStringResource(R.plurals.game_achievements_count, total, total),
         )
         Column(Modifier.padding(horizontal = 16.dp)) {
             val unlocked = achievements.count { it.isUnlocked }

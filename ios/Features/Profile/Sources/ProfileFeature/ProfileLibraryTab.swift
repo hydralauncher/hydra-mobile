@@ -99,22 +99,20 @@ private struct LibrarySectionTitle: View {
     let count: String?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(spacing: 8) {
             if let icon {
                 HydraIconImage(icon, size: 16)
                     .font(.footnote)
                     .foregroundStyle(HydraColors.secondary)
+                    .accessibilityHidden(true)
             }
             Text(title)
                 .font(HydraFont.titleMedium)
                 .foregroundStyle(HydraColors.muted)
-                .accessibilityAddTraits(.isHeader)
-            if let count {
-                Text(count)
-                    .font(HydraFont.titleSmall)
-                    .foregroundStyle(HydraColors.secondary)
-            }
+            if let count { CountBadge(count, fill: HydraColors.indicator, ink: HydraColors.body) }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.top, 4)

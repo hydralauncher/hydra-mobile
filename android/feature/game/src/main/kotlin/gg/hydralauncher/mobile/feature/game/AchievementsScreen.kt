@@ -90,6 +90,7 @@ import gg.hydralauncher.mobile.core.designsystem.component.HydraTopBar
 import gg.hydralauncher.mobile.core.designsystem.component.HydraTopBarButton
 import gg.hydralauncher.mobile.core.designsystem.component.HydraTopBarRow
 import gg.hydralauncher.mobile.core.designsystem.component.NetworkImage
+import gg.hydralauncher.mobile.core.designsystem.component.SectionHeader
 import gg.hydralauncher.mobile.core.designsystem.component.StatItem
 import gg.hydralauncher.mobile.core.designsystem.component.StatsCard
 import gg.hydralauncher.mobile.core.designsystem.component.StatusBadge
@@ -573,35 +574,22 @@ private fun SetHeader(group: AchievementSetGroup) {
 
 @Composable
 private fun SectionTitleRow(section: AchievementSection, onSortChange: (AchievementSort) -> Unit) {
-    Row(
-        modifier = Modifier
-            .padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)
-            .height(48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(
-                when (section.kind) {
-                    AchievementSectionKind.Unlocked -> R.string.achievements_filter_unlocked
-                    AchievementSectionKind.Locked -> R.string.achievements_filter_locked
-                    AchievementSectionKind.All -> R.string.achievements_all
-                },
-            ),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            section.achievements.size.toString(),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Medium,
-            color = HydraColors.Secondary,
-            modifier = Modifier.padding(start = 8.dp),
-        )
-        Spacer(Modifier.weight(1f))
-        if (section.achievements.size > 1) {
-            SortMenu(selected = section.sort, options = section.kind.sorts, onSelect = onSortChange)
-        }
-    }
+    SectionHeader(
+        title = stringResource(
+            when (section.kind) {
+                AchievementSectionKind.Unlocked -> R.string.achievements_filter_unlocked
+                AchievementSectionKind.Locked -> R.string.achievements_filter_locked
+                AchievementSectionKind.All -> R.string.achievements_all
+            },
+        ),
+        count = section.achievements.size.toString(),
+        modifier = Modifier.padding(top = 16.dp, end = 4.dp, bottom = 4.dp),
+        action = {
+            if (section.achievements.size > 1) {
+                SortMenu(selected = section.sort, options = section.kind.sorts, onSelect = onSortChange)
+            }
+        },
+    )
 }
 
 @Composable

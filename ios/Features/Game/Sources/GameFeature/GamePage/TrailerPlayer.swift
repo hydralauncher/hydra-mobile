@@ -11,6 +11,7 @@ struct TrailerPlayer: View {
     let url: String
     var autoplay = true
     var inline = false
+    var paused = false
     var onFirstFrame: @MainActor () -> Void = {}
     var onError: @MainActor () -> Void = {}
 
@@ -27,28 +28,34 @@ struct TrailerPlayer: View {
                 if inline {
                     PlayerLayerView(player: player, onReadyForDisplay: onFirstFrame)
                 } else {
-                    SystemPlayerView(player: player)
+                    SystemPlayerView(player: player, onRemoved: controller.release)
                 }
             }
         }
         .accessibilityLabel(String(localized: "Play trailer", bundle: #bundle))
         // Runs again when the page comes back from under a pushed screen; `load` then resumes.
         .task(id: url) {
-            controller.load(url: url, inline: inline, autoplay: autoplay, onError: onError)
+            controller.load(url: url, inline: inline, autoplay: autoplay && !paused, onError: onError)
         }
         .onAppear { onScreen = true }
         .onDisappear {
             onScreen = false
-            // Full screen goes for good when it closes; an inline preview may only be covered.
-            if inline { controller.suspend() } else { controller.release() }
+            if inline { controller.suspend() }
+        }
+        .onChange(of: paused) { _, paused in
+            if paused { controller.suspend() } else { resumeInline() }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background: controller.player?.pause()
-            case .active: if inline && autoplay && onScreen { controller.player?.play() }
+            case .active: resumeInline()
             default: break
             }
         }
+    }
+
+    private func resumeInline() {
+        if inline && autoplay && onScreen && !paused { controller.player?.play() }
     }
 }
 
@@ -62,7 +69,7 @@ final class TrailerController {
 
     func load(url: String, inline: Bool, autoplay: Bool, onError: @escaping @MainActor () -> Void) {
         if let player, let loaded, loaded.url == url, loaded.inline == inline {
-            if autoplay { player.play() }
+            if inline && autoplay { player.play() }
             return
         }
         release()
@@ -141,9 +148,13 @@ enum TrailerAudioSession {
 /// The system player, with its own controls (Android's stock Media3 controller).
 private struct SystemPlayerView: UIViewControllerRepresentable {
     let player: AVPlayer
+    let onRemoved: @MainActor () -> Void
+
+    func makeCoordinator() -> SystemPlayerCoordinator { SystemPlayerCoordinator(onRemoved: onRemoved) }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let controller = AVPlayerViewController()
+        controller.delegate = context.coordinator
         controller.player = player
         controller.videoGravity = .resizeAspect
         controller.view.backgroundColor = .black
@@ -154,8 +165,24 @@ private struct SystemPlayerView: UIViewControllerRepresentable {
         if controller.player !== player { controller.player = player }
     }
 
-    static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: ()) {
+    static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: SystemPlayerCoordinator) {
         controller.player = nil
+        coordinator.onRemoved()
+    }
+}
+
+@MainActor
+private final class SystemPlayerCoordinator: NSObject, @MainActor AVPlayerViewControllerDelegate {
+    let onRemoved: @MainActor () -> Void
+
+    init(onRemoved: @escaping @MainActor () -> Void) { self.onRemoved = onRemoved }
+
+    func playerViewController(
+        _ controller: AVPlayerViewController,
+        willEndFullScreenPresentationWithAnimationCoordinator transition: any UIViewControllerTransitionCoordinator
+    ) {
+        guard let player = controller.player, player.timeControlStatus != .paused else { return }
+        transition.animate(alongsideTransition: nil) { _ in player.play() }
     }
 }
 

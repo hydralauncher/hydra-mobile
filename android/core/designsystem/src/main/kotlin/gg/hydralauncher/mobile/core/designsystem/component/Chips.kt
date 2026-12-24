@@ -158,6 +158,16 @@ fun CountBadge(
     container: Color = HydraColors.Error,
     content: Color = Color.White,
 ) {
+    CountBadge(count.toString(), modifier, container, content)
+}
+
+@Composable
+fun CountBadge(
+    count: String,
+    modifier: Modifier = Modifier,
+    container: Color = HydraColors.Error,
+    content: Color = Color.White,
+) {
     val density = LocalDensity.current
     Box(
         modifier = modifier
@@ -167,7 +177,7 @@ fun CountBadge(
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(LARGE_TEXT_SCALE))) {
-            Text(count.toString(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = content, style = MaterialTheme.typography.labelSmall)
+            Text(count, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = content, style = MaterialTheme.typography.labelSmall)
         }
     }
 }

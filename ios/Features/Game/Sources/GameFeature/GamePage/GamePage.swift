@@ -84,6 +84,9 @@ struct GamePage: View {
         .artworkAccent(details?.game.heroUrl, into: $accent)
         .reviewActionsHost(reviewActions)
         .reviewSheet(gameTitle: details?.game.title ?? "", composer: model.composer, onSubmit: submitReview)
+        .sheet(isPresented: $optionsOpen) {
+            if let details { GameOptionsSheet(title: details.game.title, onRemove: removeFromOptions) }
+        }
         .sheet(isPresented: $pegiOpen) {
             if let pegi = details?.game.pegi { PegiSheet(rating: pegi) }
         }
@@ -342,9 +345,6 @@ struct GamePage: View {
                     Button(String(localized: "Game options", bundle: #bundle), systemImage: "ellipsis") { optionsOpen = true }
                         .labelStyle(.iconOnly)
                         .hydraIconButton(.glass, size: .regular)
-                        .confirmationDialog(details.game.title, isPresented: $optionsOpen, titleVisibility: .visible) {
-                            Button(String(localized: "Remove from library", bundle: #bundle), role: .destructive, action: library.remove)
-                        }
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -355,6 +355,11 @@ struct GamePage: View {
 
     private var library: GameLibraryActions {
         GameLibraryActions(model: model, signedIn: account.signedIn, toast: toast, promptSignIn: promptSignIn)
+    }
+
+    private func removeFromOptions() {
+        optionsOpen = false
+        library.remove()
     }
 
     private func reviewGate(_ details: GameDetails) -> ReviewGate {
@@ -418,6 +423,20 @@ struct GamePage: View {
         }
     }
     #endif
+}
+
+private struct GameOptionsSheet: View {
+    let title: String
+    let onRemove: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HydraDivider(color: HydraColors.border).padding(.bottom, 6)
+            SheetActionItem(String(localized: "Remove from library", bundle: #bundle), systemImage: "trash", destructive: true, action: onRemove)
+        }
+        .padding(.bottom, 16)
+        .fittedSheet { SheetTitle(title) }
+    }
 }
 
 // MARK: - Previews
