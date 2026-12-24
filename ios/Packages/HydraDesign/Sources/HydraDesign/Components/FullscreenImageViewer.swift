@@ -136,8 +136,10 @@ public enum FullscreenViewerMath {
         CGSize(width: translation.width + velocity.width * projectionSeconds, height: translation.height + velocity.height * projectionSeconds)
     }
 
+    static let edgeSwipeCloseFraction: CGFloat = 0.5
+
     public static func edgeSwipeCloses(distance: CGFloat, velocity: CGFloat, width: CGFloat) -> Bool {
-        distance + velocity * projectionSeconds > width / 2
+        distance + velocity * projectionSeconds > width * edgeSwipeCloseFraction
     }
 
     public static func dismisses(drag: CGFloat, projected: CGFloat, dismissDistance: CGFloat) -> Bool {

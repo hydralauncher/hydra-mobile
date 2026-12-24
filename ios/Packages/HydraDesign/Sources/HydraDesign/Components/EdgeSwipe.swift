@@ -59,6 +59,8 @@ extension View {
 }
 
 private struct EdgeSwipeToClose: ViewModifier {
+    private static let settleDuration: TimeInterval = 0.3
+
     let enabled: Bool
     let onClose: () -> Void
     @State private var distance: CGFloat = 0
@@ -71,7 +73,7 @@ private struct EdgeSwipeToClose: ViewModifier {
     }
 
     private func finish(closes: Bool, width: CGFloat) {
-        withAnimation(HydraMotion.animation(.spring(duration: 0.3), reduceMotion: reduceMotion)) {
+        withAnimation(HydraMotion.animation(.spring(duration: Self.settleDuration), reduceMotion: reduceMotion)) {
             distance = closes ? width : 0
         } completion: {
             guard closes else { return }

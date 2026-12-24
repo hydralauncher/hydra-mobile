@@ -23,6 +23,7 @@ struct MediaCarousel: View {
     private static let thumbWidth: CGFloat = 72
     private static let thumbSpacing: CGFloat = 6
     private static let stripPadding: CGFloat = 16
+    private static let onScreenFraction = 0.01
 
     private var autoplay: Bool { Self.autoplays(autoplayMode, unmetered: unmetered) }
 
@@ -77,7 +78,7 @@ struct MediaCarousel: View {
         .onScrollPhaseChange { _, phase in
             if phase == .idle { settledPage = currentPage }
         }
-        .onScrollVisibilityChange(threshold: 0.01) { scrolledOff = !$0 }
+        .onScrollVisibilityChange(threshold: Self.onScreenFraction) { scrolledOff = !$0 }
     }
 
     private var thumbnails: some View {
