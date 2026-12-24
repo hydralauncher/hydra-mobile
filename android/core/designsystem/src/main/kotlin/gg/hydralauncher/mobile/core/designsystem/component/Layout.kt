@@ -127,6 +127,7 @@ fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     count: String? = null,
+    detail: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -136,18 +137,14 @@ fun SectionHeader(
             .padding(start = 16.dp, end = if (action != null) 4.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
-        if (count != null) {
-            Text(
-                text = count,
-                style = MaterialTheme.typography.titleSmall,
-                color = HydraColors.Secondary,
-                modifier = Modifier.padding(start = 8.dp),
-            )
+        Row(
+            modifier = Modifier.semantics(mergeDescendants = true) { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (count != null) CountBadge(count, container = HydraColors.Indicator, content = HydraColors.Body)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.titleSmall, color = HydraColors.Secondary)
         }
         Box(Modifier.weight(1f))
         action?.invoke()

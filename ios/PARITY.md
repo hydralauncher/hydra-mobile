@@ -274,6 +274,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 - [x] ⚠︎ `rememberAnimationsEnabled`: false when system animation scale is 0 ("Remove animations") — decorative motion must stay still (iOS: `accessibilityReduceMotion`) — `Motion.kt:10`
 - [x] Favorite heart: fill 150 ms, pop (scale 0.82, 350 ms spring-ish), 8-dot burst (25 dp reach, ±16° jitter, up to 70 ms delay, 600 ms); animates on taps only, not on initial favorited state; `enabled=false` dims but stays tappable to explain why — `FavoriteButton.kt:46`, `FavoriteButton.kt:110`
 - [x] Fullscreen image viewer: pinch 1–5×, double-tap 2.5× toward tap, pan while zoomed, vertical drag at 1× to dismiss (threshold 280 px, backdrop fades while dragging, snaps back otherwise), close button, draws under cutout — `FullscreenImageViewer.kt:36`, `FullscreenImageViewer.kt:62`, `FullscreenImageViewer.kt:104`
+- [x] Section headers: a count that is only a number shows in `CountBadge` (Indicator background, Body text), a count in words stays grey text; title and count are read as one heading — `Layout.kt` `SectionHeader`
 - [x] Hero scroll fade: hero stays pinned, fades into background over fade distance with parallax; top-bar fill over 48 dp and title fade over 24 dp — `HeroScroll.kt:22`, `HeroScroll.kt:44`
 - [ ] Pull-to-refresh box styled `SurfaceHighest` container, `Muted` indicator — `PullToRefresh.kt:29`
   ↳ iOS: native `.refreshable` refresh control; no Material container to style (tint would have to come from the app)
@@ -556,7 +557,7 @@ Opened from the game page "See all" (`GameNavigation.kt:104`, `HydraApp.kt:323`)
 - [x] While searching, sections with no matches are omitted entirely (no header, no empty state) — `AchievementsScreen.kt:498`
 - [x] Sections (owned): "Unlocked" then "Locked" (`achievements_filter_unlocked|locked` as titles); filter Unlocked hides Locked and vice versa; unowned: one "All achievements" (`achievements_all`) section — `AchievementsViewModel.kt:238-243`, `AchievementsScreen.kt:571-578`
 - [x] ⚠︎ Empty sections are dropped only when filter == All; with filter Unlocked/Locked an empty section still shows its empty state — `AchievementsViewModel.kt:243`
-- [x] Section header: title + count (items in section), sort menu button on the right only when section has > 1 item — `AchievementsScreen.kt:582-592`
+- [x] Section header: title + count badge (items in section), read as one heading, sort menu button on the right only when section has > 1 item — `AchievementsScreen.kt:582-592`
 - [x] Empty Locked section: check-circle, "All unlocked" (`achievements_all_unlocked`), "You've unlocked every achievement in this game." (`achievements_all_unlocked_message`) — `AchievementsScreen.kt:504-509`
 - [x] Empty Unlocked section: trophy, "Nothing unlocked yet" (`achievements_none_unlocked`), "Play the game to start unlocking achievements." (`achievements_none_unlocked_message`) — `AchievementsScreen.kt:511-515`
 - [x] Sort menu: button shows sort icon + current label, a11y "Sort: {label}" (`achievements_sort_description`); dropdown lists options with check on the selected — `AchievementsScreen.kt:597-641`
@@ -676,8 +677,8 @@ Part A: everything except `chat/` (conversation row/list items, MessagesViewMode
 - [x] ⚠︎ Row keys: conversation rows `chat-<id>`, friend rows `online-<id>` / `offline-<id>`, so a friend whose first conversation moves them into Recent shows as a conversation row (preview, time, unread; opens the chat), not their old friend row — `FriendsScreen.kt:595`, `FriendsScreen.kt:619`
 - [x] ⚠︎ Conversation paging: `RECENT_END_KEY` sentinel item; when it becomes visible AND recent expanded AND firstPageLoaded AND !olderFailed AND rowCount>0, calls `loadMore` (re-fires when rowCount changes) — `FriendsScreen.kt:478`
 - [x] Sentinel shows: loadingOlder -> OlderLoading; olderFailed -> OlderFailed(retry = loadMore) (copy "Couldn't load older conversations" `messages_older_failed`, Part B component); firstPageFailed -> OlderFailed with "Couldn't load conversations" (`messages_load_failed`) and retry = loadMore — `FriendsScreen.kt:566`
-- [x] Online section: header "Online" (`friends_section_online`), green StatusDot leading, count at trailing (titleSmall, Secondary), expandable, default expanded; hidden when empty — `FriendsScreen.kt:574`
-- [x] Offline section: header "Offline" (`friends_section_offline`), Offline-colour StatusDot, count, expandable default expanded; hidden when empty — `FriendsScreen.kt:596`
+- [x] Online section: header "Online" (`friends_section_online`), green StatusDot leading, count badge at trailing, expandable, default expanded; hidden when empty — `FriendsScreen.kt:574`
+- [x] Offline section: header "Offline" (`friends_section_offline`), Offline-colour StatusDot, count badge, expandable default expanded; hidden when empty — `FriendsScreen.kt:596`
 - [x] Section expand/collapse state per section (Recent/Online/Offline) survives rotation (rememberSaveable) — `FriendsScreen.kt:464`
 - [x] ⚠︎ Online = presence Online or InGame; Offline = everything else INCLUDING unknown presence (offline-copy list) — `FriendsViewModel.kt:106`, `FriendsViewModel.kt:238`
 - [x] ⚠︎ Online sort: friends with unread messages first (ordered by that conversation's lastMessageAt desc), then InGame before Online (stable) — `FriendsViewModel.kt:94`, `FriendsViewModel.kt:108`
@@ -1114,7 +1115,7 @@ Part A: ProfileScreen, ProfileViewModel, ProfileSortSheet, ProfileFriends*, Prof
 ### Library tab
 - [x] Sort header line: sort label, plus " · " + platform label when platform != All; trailing Sort/Filter action, active state when platform filtered (opens ProfileSortSheet) — `ProfileScreen.kt:1662`
 - [x] Pinned section (pin icon, "Pinned" `profile_pinned`, count = pinned size) when pinned non-empty, cover grid — `ProfileScreen.kt:1677`
-- [x] "Library" section title with count = `state.total ?: stats.games` (if > 0) — `ProfileScreen.kt:1687`
+- [x] "Library" section title with a count badge = `state.total ?: stats.games` (if > 0) — `ProfileScreen.kt:1687`
 - [x] Grid: 3 columns on phones; wider windows `((width - 32 + 10) / (MinCoverWidth + 10))` min 3; spacing 10pt — `ProfileScreen.kt:892`
 - [x] ⚠︎ Cards: Steam/Epic import badges only on Self; achievement totals only when owner is cloud subscriber (else 0); `playingNow` for game == currentGame — `ProfileScreen.kt:1726`
 - [x] Card tap: if other user, viewer cloud active, owner cloud subscriber and game has achievements -> `AppRoute.compareAchievements(gameId:userId:)`; else `AppRoute.game(gameId:)` — `ProfileScreen.kt:317`
@@ -1337,7 +1338,7 @@ Hosted by `galleryTab` (ProfileScreen.kt:968-981); viewer/delete/report of items
 - [x] ⚠︎ Mature cover: souvenir `isAdultOnly` AND user has NOT disabled the mature-content alert (`LocalDisplayPreferences.disableMatureContentAlert`), OR screenshot `isSpoiler` -> image covered/blurred (radius 12, dim 0.45) — `ProfileGallery.kt:326-342`
 - [x] Tile a11y label = souvenir achievement name, or screenshot game title; role Button; tap -> opens viewer for that index (`viewingKey = item.key`) — `ProfileGallery.kt:330-335`, `ProfileScreen.kt:979`
 - [x] Item keys: `souvenir-<id>`, `screenshot-<id>`; tile row keys `gallery-<firstKey>` — `GalleryItem.kt:101,106`, `ProfileGallery.kt:311`
-- [x] ⚠︎ "Souvenirs" filter + `groupByGame` true: items grouped (stable by first appearance) by game id with a header per group: 20dp game icon (`gameIconUrl` or cover), game title (1 line, heading), count at the end; indices into the flat list preserved for the viewer — `ProfileGallery.kt:91,181,278-307`
+- [x] ⚠︎ "Souvenirs" filter + `groupByGame` true: items grouped (stable by first appearance) by game id with a header per group: 20dp game icon (`gameIconUrl` or cover), game title (1 line, heading), count badge at the end; indices into the flat list preserved for the viewer — `ProfileGallery.kt:91,181,278-307`
 - [x] Grouping applies only on the Souvenirs filter (All/Screenshots never grouped); `grouped` header row keys `gallery-group-<gameId>` — `ProfileGallery.kt:181`
 - [x] ⚠︎ "All" merges souvenirs + screenshots sorted by `capturedAt` descending, ties by key ascending — `ProfileGallery.kt:78-80`
 - [x] ⚠︎ "All" merge cutoff (keeps the timeline consistent while sources page independently): for each source that still has more pages (or is still loading and empty -> `Long.MAX_VALUE`), take its oldest loaded `capturedAt`; cutoff = the MAX of those; drop items older than the cutoff. No source with more -> nothing dropped — `ProfileGallery.kt:68-81`

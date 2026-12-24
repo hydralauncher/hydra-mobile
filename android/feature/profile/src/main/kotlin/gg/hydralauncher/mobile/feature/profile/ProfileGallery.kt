@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import gg.hydralauncher.mobile.core.designsystem.component.CountBadge
 import gg.hydralauncher.mobile.core.designsystem.component.EmptyState
 import gg.hydralauncher.mobile.core.designsystem.component.HydraButton
 import gg.hydralauncher.mobile.core.designsystem.component.HydraButtonStyle
@@ -334,7 +335,9 @@ private fun LazyListScope.galleryGrid(items: List<GalleryItem>, grouped: Boolean
             val game = souvenir?.game
             item(key = "gallery-group-$gameId") {
                 Row(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+                    modifier = Modifier
+                        .semantics(mergeDescendants = true) { heading() }
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -344,9 +347,9 @@ private fun LazyListScope.galleryGrid(items: List<GalleryItem>, grouped: Boolean
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    Text(group.size.toString(), style = MaterialTheme.typography.titleSmall, color = HydraColors.Secondary)
+                    CountBadge(count = group.size, container = HydraColors.Indicator, content = HydraColors.Body)
                 }
             }
             galleryRows(group, onItemClick)

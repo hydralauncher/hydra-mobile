@@ -96,7 +96,7 @@ struct AchievementsSection: View {
         let unlocked = achievements.count(where: \.isUnlocked)
         let preview = achievementsPreview(achievements, inLibrary: inLibrary, showHidden: display.showHiddenAchievementDescriptions)
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(String(localized: "Achievements", bundle: #bundle), count: String(localized: "\(total) achievements", bundle: #bundle))
+            SectionHeader(String(localized: "Achievements", bundle: #bundle), detail: String(localized: "\(total) achievements", bundle: #bundle))
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     HydraProgressBar(inLibrary && total > 0 ? Double(unlocked) / Double(total) : 0, trackColor: Color.white.opacity(0x14 / 255.0))

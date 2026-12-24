@@ -69,9 +69,7 @@ struct SectionCount: View {
     let count: Int
 
     var body: some View {
-        Text(count, format: .number)
-            .font(HydraFont.titleSmall.weight(.medium))
-            .foregroundStyle(HydraColors.secondary)
+        CountBadge(count, fill: HydraColors.indicator, ink: HydraColors.body)
     }
 }
 
