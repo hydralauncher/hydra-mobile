@@ -453,11 +453,12 @@ extension View {
     }
 
     public func fittedSheet<Header: View, Footer: View>(
+        minHeight: CGFloat = 0,
         maxContentHeight: CGFloat = .infinity,
         @ViewBuilder header: () -> Header,
         @ViewBuilder footer: () -> Footer = { EmptyView() }
     ) -> some View {
-        modifier(FittedSheet(header: header(), footer: footer(), maxContent: maxContentHeight))
+        modifier(FittedSheet(header: header(), footer: footer(), minHeight: minHeight, maxContent: maxContentHeight))
     }
 
     /// `hydraSheet` for an optional item.
@@ -482,10 +483,10 @@ struct FittedSheet<Header: View, Footer: View>: ViewModifier {
     let footer: Footer
     @State private var parts: FittedSheetParts
 
-    init(header: Header, footer: Footer, maxContent: CGFloat) {
+    init(header: Header, footer: Footer, minHeight: CGFloat, maxContent: CGFloat) {
         self.header = header
         self.footer = footer
-        _parts = State(initialValue: FittedSheetParts(maxContent: maxContent))
+        _parts = State(initialValue: FittedSheetParts(minHeight: minHeight, maxContent: maxContent))
     }
 
     func body(content: Content) -> some View {
@@ -511,13 +512,14 @@ struct FittedSheet<Header: View, Footer: View>: ViewModifier {
 }
 
 struct FittedSheetParts: Equatable {
+    var minHeight: CGFloat = 0
     var maxContent: CGFloat = .infinity
     var header: CGFloat = 0
     var content: CGFloat?
     var footer: CGFloat = 0
 
     var height: CGFloat? {
-        content.map { (header + min($0, maxContent) + footer).rounded(.up) }
+        content.map { max(minHeight, header + min($0, maxContent) + footer).rounded(.up) }
     }
 }
 
