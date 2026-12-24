@@ -329,8 +329,8 @@ Top bar (`GameTopBar`)
   ↳ iOS: the title is the bar's principal item, faded and raised by `HeroBarState`. The heart and More draw their own glass circles (`sharedBackgroundVisibility(.hidden)`) where Android has scrim circles, and keep them as the bar fills.
 - [x] Heart button: label `game_favorite_add` "Add to favorites" / `game_favorite_remove` "Remove from favorites"; disabled when signed out; tap = `toggleFavorite` if in library else `onAddAsFavorite` — `GameScreen.kt:456`
 - [x] "More" (`game_options` "Game options") button shown only when `inLibrary`; opens options sheet — `GameScreen.kt:465`
-- [x] Options sheet: title = game title, one destructive row "Remove from library" (`game_remove_from_library`) — `GameScreen.kt:1050`
-  ↳ iOS: a confirmation dialog titled with the game (a popover from More), the idiomatic one-action sheet.
+- [ ] Options sheet: the Library's game sheet, from Collection down to "Remove from library", with its dialogs and its Properties page — `GameScreen.kt:370`, `GameMenu.kt:45`
+  ↳ iOS: a bottom sheet with the game's title and only "Remove from library", removed at once with Undo; the other rows are still missing here.
 Library actions
 - [x] Add (button or heart-when-not-in-library): signed out -> sign-in snackbar `game_sign_in_to_add` "Sign in to add games to your library" (heart: `game_sign_in_to_favorite` "Sign in to favorite games"), snackbar has "Sign in" action that triggers sign-in — `GameScreen.kt:287`, `GameScreen.kt:305`, `Account.kt:49`
 - [x] ⚠︎ Offline guard: offline -> snackbar `game_offline` "You're offline. Try again once you're connected." and NO action; applies to add, remove, favorite toggle — `GameScreen.kt:290`, `GameViewModel.kt:169`
