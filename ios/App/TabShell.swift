@@ -23,7 +23,8 @@ import SettingsFeature
 ///
 /// Debug states (`-HydraOpen`): `shell.toast` shows a toast with an action; `shell.toastOverSheet`
 /// opens a sheet, then shows that toast over it; `shell.scrollToEnd` scrolls the screen to its end
-/// (with `-HydraOffline YES`, to see the last row rest on the banner).
+/// (with `-HydraOffline YES`, to see the last row rest on the banner); `shell.scrollThroughToEnd`
+/// waits for a page of ten screens or more and goes there through all of it, as quick swipes do.
 struct TabShell: View {
     let dependencies: HydraDependencies
     let model: AppShellModel
@@ -191,6 +192,7 @@ struct TabShell: View {
                     DebugScroll.toEnd()
                 }
             }
+            if DebugOpen.take("shell.scrollThroughToEnd") { await DebugScroll.throughToEnd() }
         }
         .sheet(isPresented: $debugSheet) { DebugSheet() }
         #endif

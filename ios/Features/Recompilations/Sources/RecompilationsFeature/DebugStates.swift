@@ -10,13 +10,25 @@ import HydraUI
 ///   `releasesEmpty` (both open the Releases tab). Every state serves a long README and long notes for the latest release.
 /// - Screen (`RecompilationContent`): `readme` (README expanded), `pinned` (expanded and scrolled
 ///   so its header pins), `collapse` (pinned, then Show less: the header scrolls back into view),
-///   `releases` (Releases tab), `notes` (Releases with the latest notes expanded).
+///   `releases` (Releases tab), `notes` (Releases with the latest notes expanded), `longCollapse` and
+///   `longNotesCollapse` (about forty screens of text, then Show less after 5 seconds; add
+///   `shell.scrollThroughToEnd` to be at its end by then).
 enum DebugRecompilationState: String {
     case loading, failed, notFound, noReadme, releasesFailed, releasesEmpty
-    case readme, pinned, collapse, releases, notes
+    case readme, pinned, collapse, releases, notes, longCollapse, longNotesCollapse
 
     static var requested: DebugRecompilationState? {
         DebugOpen.state(in: "recompilation").flatMap(DebugRecompilationState.init(rawValue:))
+    }
+
+    private static let longReadmeCopies = 40
+    private static let longNotesCopies = 120
+
+    var readme: String { self == .longCollapse ? Self.repeated(Self.sampleReadme, Self.longReadmeCopies) : Self.sampleReadme }
+    var latestNotes: String { self == .longNotesCollapse ? Self.repeated(Self.sampleNotes, Self.longNotesCopies) : Self.sampleNotes }
+
+    private static func repeated(_ text: String, _ copies: Int) -> String {
+        Array(repeating: text, count: copies).joined(separator: "\n\n")
     }
 
     static func wrap(_ repository: any RecompilationsRepository) -> any RecompilationsRepository {
@@ -111,7 +123,7 @@ private struct DebugRecompilationsRepository: RecompilationsRepository {
     }
 
     func readme(objectId: String, slug: String, language: String) async throws -> RecompilationReadme {
-        RecompilationReadme(markdown: state == .noReadme ? nil : DebugRecompilationState.sampleReadme, translatedTo: nil)
+        RecompilationReadme(markdown: state == .noReadme ? nil : state.readme, translatedTo: nil)
     }
 
     func releases(objectId: String, slug: String) async throws -> [RecompilationRelease] {
@@ -121,7 +133,7 @@ private struct DebugRecompilationsRepository: RecompilationsRepository {
         default:
             return try await base.releases(objectId: objectId, slug: slug).map { release in
                 var release = release
-                if release.isLatest { release.notesMarkdown = DebugRecompilationState.sampleNotes }
+                if release.isLatest { release.notesMarkdown = state.latestNotes }
                 return release
             }
         }
