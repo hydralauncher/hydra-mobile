@@ -226,6 +226,20 @@ import HydraUI
         controller.release()
         #expect(controller.player == nil)
     }
+
+    @Test func aFullScreenTrailerComesBackAsItWasLeft() throws {
+        let controller = TrailerController()
+        let url = "file:///nonexistent/trailer.mp4"
+        controller.load(url: url, inline: false, autoplay: true, onError: {})
+        let player = try #require(controller.player)
+        #expect(!player.isMuted)
+        player.pause()
+        controller.load(url: url, inline: false, autoplay: true, onError: {})
+        #expect(controller.player === player)
+        #expect(player.rate == 0)
+        controller.release()
+        #expect(controller.player == nil)
+    }
 }
 
 @Suite struct MediaTitleTests {

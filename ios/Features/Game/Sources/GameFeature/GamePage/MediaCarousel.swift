@@ -17,6 +17,7 @@ struct MediaCarousel: View {
     @State private var settledPage = 0
     @State private var failedTrailers: Set<Int> = []
     @State private var fullscreen: FullscreenStart?
+    @State private var scrolledOff = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let thumbWidth: CGFloat = 72
@@ -38,9 +39,10 @@ struct MediaCarousel: View {
             pager
             if media.count > 1 { thumbnails }
         }
-        .fullScreenCover(item: $fullscreen) { start in
+        .fullScreenCover(item: $fullscreen, onDismiss: OrientationLock.reset) { start in
             FullscreenMedia(media: media, initialPage: start.page, autoplay: autoplayMode != .off)
         }
+        .onDisappear(perform: OrientationLock.reset)
         .onChange(of: openFullscreen, initial: true) { _, open in
             if open, fullscreen == nil { fullscreen = FullscreenStart(page: 0) }
         }
@@ -56,6 +58,7 @@ struct MediaCarousel: View {
                         index: index,
                         count: media.count,
                         playsInline: autoplay && fullscreen == nil && index == settledPage && !failedTrailers.contains(index),
+                        scrolledOff: scrolledOff,
                         onOpen: { fullscreen = FullscreenStart(page: index) },
                         onFailed: { failedTrailers.insert(index) }
                     )
@@ -73,6 +76,7 @@ struct MediaCarousel: View {
         .onScrollPhaseChange { _, phase in
             if phase == .idle { settledPage = currentPage }
         }
+        .onScrollVisibilityChange(threshold: 0.01) { scrolledOff = !$0 }
     }
 
     private var thumbnails: some View {
@@ -157,6 +161,7 @@ private struct MediaPage: View {
     let index: Int
     let count: Int
     let playsInline: Bool
+    let scrolledOff: Bool
     let onOpen: @MainActor () -> Void
     let onFailed: @MainActor () -> Void
     @State private var frameShown = false
@@ -170,7 +175,7 @@ private struct MediaPage: View {
                 RemoteImage(item.imageUrl, accessibilityLabel: title, placeholderColor: HydraColors.surfaceLowest)
             }
             if isVideo && playsInline {
-                TrailerPlayer(url: item.fullUrl, inline: true, onFirstFrame: { frameShown = true }, onError: onFailed)
+                TrailerPlayer(url: item.fullUrl, inline: true, paused: scrolledOff, onFirstFrame: { frameShown = true }, onError: onFailed)
                     .opacity(frameShown ? 1 : 0)
             }
             if isVideo && !playsInline {
@@ -261,7 +266,6 @@ private struct FullscreenMedia: View {
         .statusBarHidden()
         // Android unlocks rotation while the viewer is open and restores it on close.
         .onAppear { OrientationLock.allow(.allButUpsideDown) }
-        .onDisappear { OrientationLock.reset() }
     }
 }
 
