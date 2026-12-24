@@ -484,6 +484,23 @@ class AccountRepositoriesTest {
         )
     }
 
+    @Test
+    fun profileGamesKnowTheirCustomCovers() {
+        val custom = """{"objectId":"77","shop":"launchbox","title":"Patapon","customLibraryImageUrl":"https://img/custom.png","coverImageUrl":"https://img/cover.png"}"""
+        val plain = """{"objectId":"78","shop":"launchbox","title":"LocoRoco","coverImageUrl":"https://img/cover.png"}"""
+        routes["GET /users/Fr000009/library"] = json("""{"library":[$custom,$plain],"pinnedGames":[$custom],"totalCount":2}""")
+        val account = AccountRepository(api, SignedIn, offline, network, scope)
+        val profiles = NetworkProfileRepository(api, account, FixedFriends(), SignedIn, offline, OkHttpClient())
+
+        val library = eventually {
+            profiles.libraryPage("Fr000009", ProfileLibrarySort.Playtime, ProfileLibraryPlatform.Classics, skip = 0, take = 5)
+        }
+
+        assertEquals(listOf("https://img/custom.png", null), library.games.map { it.customArtwork.cover })
+        assertEquals(listOf("https://img/custom.png", "https://img/cover.png"), library.games.map { it.game.coverUrl })
+        assertEquals("https://img/custom.png", library.pinned.single().customArtwork.cover)
+    }
+
     /** An API on a port nobody listens on: every call fails like it does offline. */
     private val unreachableApi by lazy {
         val gone = MockWebServer().apply { start() }

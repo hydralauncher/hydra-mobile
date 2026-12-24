@@ -1,25 +1,13 @@
 package gg.hydralauncher.mobile.feature.game
 
 import androidx.lifecycle.SavedStateHandle
-import gg.hydralauncher.mobile.core.data.repository.CatalogueRepository
-import gg.hydralauncher.mobile.core.data.repository.CloudRepository
-import gg.hydralauncher.mobile.core.data.repository.DisplayPreferencesRepository
-import gg.hydralauncher.mobile.core.data.repository.LibraryRepository
-import gg.hydralauncher.mobile.core.data.repository.NetworkMonitor
-import gg.hydralauncher.mobile.core.data.repository.ScreenshotsRepository
 import gg.hydralauncher.mobile.core.model.Achievement
-import gg.hydralauncher.mobile.core.model.DisplayPreferences
 import gg.hydralauncher.mobile.core.model.Game
 import gg.hydralauncher.mobile.core.model.GameDetails
 import gg.hydralauncher.mobile.core.model.ReviewSummary
-import gg.hydralauncher.mobile.core.model.ScreenshotChange
-import gg.hydralauncher.mobile.core.model.ScreenshotFeatures
-import java.lang.reflect.Proxy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -112,7 +100,7 @@ class CloudNoteTest {
 
     private fun screens(inLibrary: Boolean = true, total: Int = 2, unlocked: Int = 1): Screens {
         val catalogue = OneGameCatalogue(details(inLibrary, total, unlocked))
-        val library = unfaked<LibraryRepository>()
+        val library = Library()
         val cloud = Membership(membership)
         return Screens(
             AchievementsViewModel(savedState(), catalogue, library, DefaultPreferences(), cloud),
@@ -138,30 +126,4 @@ class CloudNoteTest {
     private companion object {
         const val GAME_ID = "steam:1"
     }
-}
-
-private inline fun <reified T : Any> unfaked(): T =
-    Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
-        error("${method.name} isn't faked")
-    } as T
-
-private class Membership(override val confirmedMembership: MutableStateFlow<Boolean?>) : CloudRepository by unfaked()
-
-private class OneGameCatalogue(private val details: GameDetails) : CatalogueRepository by unfaked() {
-    override val deletedReviews = MutableStateFlow(emptySet<String>())
-    override fun gameDetails(gameId: String) = flowOf(details)
-}
-
-private class DefaultPreferences : DisplayPreferencesRepository by unfaked() {
-    override val preferences = MutableStateFlow(DisplayPreferences())
-}
-
-private class NoScreenshots : ScreenshotsRepository by unfaked() {
-    override val features = MutableStateFlow(ScreenshotFeatures(enabled = false, comments = false))
-    override val changes = MutableSharedFlow<ScreenshotChange>()
-}
-
-private class Online : NetworkMonitor by unfaked() {
-    override val isOnline = MutableStateFlow(true)
-    override val unmetered = MutableStateFlow(true)
 }
