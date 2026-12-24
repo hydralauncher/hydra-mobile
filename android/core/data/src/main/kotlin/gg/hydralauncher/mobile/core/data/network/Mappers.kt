@@ -323,6 +323,7 @@ internal fun UserGameDto.toLibraryGame() = LibraryGame(
     hasSteamImport = hasActiveSteamImport,
     hasEpicImport = hasActiveEpicImport,
     hasManuallyUpdatedPlaytime = hasManuallyUpdatedPlaytime,
+    customArtwork = LibraryArtwork(cover = customLibraryImageUrl),
 )
 
 /**
