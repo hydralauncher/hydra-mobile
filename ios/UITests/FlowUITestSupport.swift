@@ -120,6 +120,33 @@ enum Flow {
         return total == 0 ? 0 : Double(ink) / Double(total)
     }
 
+    static func screenshots(during steps: () -> Void) -> [XCUIScreenshot] {
+        let interval: TimeInterval = 0.1
+        var shots: [XCUIScreenshot] = []
+        let timer = Timer(timeInterval: interval, repeats: true) { _ in
+            MainActor.assumeIsolated { shots.append(XCUIScreen.main.screenshot()) }
+        }
+        RunLoop.current.add(timer, forMode: .common)
+        steps()
+        timer.invalidate()
+        return shots
+    }
+
+    static func brightness(_ screenshot: XCUIScreenshot, in area: CGRect) -> Double {
+        guard let image = screenshot.image.cgImage else { return 0 }
+        let width = CGFloat(image.width), height = CGFloat(image.height)
+        let pixels = CGRect(x: area.minX * width, y: area.minY * height, width: area.width * width, height: area.height * height)
+        guard let crop = image.cropping(to: pixels) else { return 0 }
+        var average: UInt8 = 0
+        let context = CGContext(
+            data: &average, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        )
+        context?.interpolationQuality = .medium
+        context?.draw(crop, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Double(average)
+    }
+
     /// Text dumped to the result bundle next to the screenshots, for diagnosing a failure.
     static func attachTree(_ app: XCUIApplication, _ name: String, to test: XCTestCase) {
         let attachment = XCTAttachment(string: app.debugDescription)

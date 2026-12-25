@@ -7,6 +7,8 @@ import HydraUI
 /// Badges shown on the profile before the rest collapse into "+N".
 private let stripMax = 6
 
+private let heightThatFitsABadge: CGFloat = 440
+
 /// The profile's first badges under the name. The whole row is one button that opens the full
 /// list, since single 32 pt icons are too small to tell apart as targets.
 struct BadgeStrip: View {
@@ -44,46 +46,47 @@ struct BadgeStrip: View {
     }
 }
 
-/// All of a profile's badges. Tapping one pushes its detail, the art zooming out of its row;
+/// All of a profile's badges. Tapping one pushes its detail;
 /// back (the button or the edge swipe) reverses it.
 struct BadgesSheet: View {
     let badges: [Badge]
-    @Namespace private var art
     @State private var path: [String] = []
 
     var body: some View {
         NavigationStack(path: $path) {
-            BadgeList(badges: badges, art: art)
+            BadgeList(badges: badges)
                 .navigationDestination(for: String.self) { name in
                     if let badge = badges.first(where: { $0.name == name }) {
                         BadgeDetail(badge: badge)
-                            .navigationTransition(.zoom(sourceID: name, in: art))
-                            .presentationDetents([.medium, .large])
                     }
                 }
         }
         #if DEBUG
-        .task { if ProfileDebug.openState == "badgeDetail", let first = badges.first { path = [first.name] } }
+        .task {
+            guard ProfileDebug.openState == "badgeDetail", let first = badges.first else { return }
+            let timeToMeasureTheList = Duration.milliseconds(600)
+            try? await Task.sleep(for: timeToMeasureTheList)
+            path = [first.name]
+        }
         #endif
     }
 }
 
 private struct BadgeList: View {
     let badges: [Badge]
-    let art: Namespace.ID
 
     var body: some View {
         LazyVStack(spacing: 0) {
             ForEach(badges, id: \.name) { badge in
                 NavigationLink(value: badge.name) {
-                    BadgeRow(badge: badge, art: art)
+                    BadgeRow(badge: badge)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(.top, 8)
         .padding(.bottom, 16)
-        .fittedSheet {
+        .fittedSheet(minHeight: heightThatFitsABadge) {
             HStack(spacing: 8) {
                 Text("Badges", bundle: #bundle)
                     .font(HydraFont.sheetTitle)
@@ -97,13 +100,15 @@ private struct BadgeList: View {
         }
         // The detail's back button reads "All badges"; the list draws its own title.
         .navigationTitle(String(localized: "All badges", bundle: #bundle))
-        .toolbarVisibility(.hidden, for: .navigationBar)
+        .toolbar { ToolbarItem(placement: .principal) { Color.clear } }
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .ignoresSafeArea(.container, edges: .top)
     }
 }
 
 private struct BadgeRow: View {
     let badge: Badge
-    let art: Namespace.ID
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: HydraRadius.medium, style: .continuous)
@@ -113,7 +118,6 @@ private struct BadgeRow: View {
                 .frame(width: 48, height: 48)
                 .background(HydraColors.background, in: shape)
                 .overlay(shape.strokeBorder(HydraColors.divider, lineWidth: 1))
-                .matchedTransitionSource(id: badge.name, in: art)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(badge.title)

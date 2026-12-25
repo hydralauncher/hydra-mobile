@@ -53,6 +53,61 @@ final class ProfileUITests: HydraUITestCase {
     }
 
     @MainActor
+    private func swipeBack(_ app: XCUIApplication, below button: XCUIElement) {
+        let insideTheLeftEdge: CGFloat = 10
+        let clearOfTheButton: CGFloat = 200
+        let mostOfTheWidth: CGFloat = 330
+        let shortestPress: TimeInterval = 0.05
+        let start = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: insideTheLeftEdge, dy: button.frame.midY + clearOfTheButton))
+        start.press(
+            forDuration: shortestPress,
+            thenDragTo: start.withOffset(CGVector(dx: mostOfTheWidth, dy: 0)),
+            withVelocity: .slow, thenHoldForDuration: 0
+        )
+    }
+
+    @MainActor
+    private func badgeBackButton(_ app: XCUIApplication) -> XCUIElement? {
+        app.buttons.matching(identifier: "BackButton").allElementsBoundByIndex.first { $0.isHittable }
+    }
+
+    @MainActor
+    func testBadgesSheetStaysOnScreenBetweenTheListAndABadge() {
+        let app = launch(route: "myProfile", open: "profile.badges")
+        let badges = app.buttons.matching(Flow.predicate("label CONTAINS %@", "Awarded for being part of Hydra"))
+        badges.firstMatch.waitOrFail(timeout, "The badges never showed")
+        Flow.waitForThePageToSettle()
+        let rightEdgeOfTheSheet = CGRect(x: 0.95, y: 0.7, width: 0.02, height: 0.15)
+        let dimmestShareOfTheSheet = 0.8
+        let fewestScreenshots = 30
+        let sheetAtRest = Flow.brightness(XCUIScreen.main.screenshot(), in: rightEdgeOfTheSheet)
+        var backButtonHeights: Set<CGFloat> = []
+        var darkest = Double.infinity
+        var watched = 0
+        let badgesToOpen = 3
+        let badgeClosedWithASwipe = 1
+        for index in 0..<badgesToOpen {
+            let shots = Flow.screenshots {
+                badges.element(boundBy: index).tap()
+                Flow.waitForThePageToSettle()
+            }
+            guard let back = badgeBackButton(app) else { return XCTFail("Badge \(index) didn't open") }
+            backButtonHeights.insert(back.frame.minY.rounded())
+            let closing = Flow.screenshots {
+                if index == badgeClosedWithASwipe { swipeBack(app, below: back) } else { back.tap() }
+                Flow.waitForThePageToSettle()
+            }
+            XCTAssertTrue(badges.element(boundBy: index).waitUntilHittable(timeout), "Back didn't return to the badges")
+            watched += shots.count + closing.count
+            darkest = min(darkest, (shots + closing).map { Flow.brightness($0, in: rightEdgeOfTheSheet) }.min() ?? 0)
+        }
+        XCTAssertGreaterThan(watched, fewestScreenshots, "Too few screenshots to see a flash")
+        XCTAssertGreaterThan(darkest, sheetAtRest * dimmestShareOfTheSheet, "The sheet left the screen between the list and a badge")
+        XCTAssertEqual(backButtonHeights.count, 1, "Badges opened at different heights: \(backButtonHeights)")
+    }
+
+    @MainActor
     func testSwipeLeftOverTheLibraryMovesToReviews() {
         // `profile.library` scrolls the tabs up under the bar, so the games fill the screen.
         let app = launch(route: "myProfile", open: "profile.library")

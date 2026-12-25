@@ -19,4 +19,10 @@ import Testing
         #expect(FittedSheetParts(maxContent: 480, header: 92, content: 900, footer: 0).height == 572)
         #expect(FittedSheetParts(maxContent: 480, header: 92, content: 160, footer: 0).height == 252)
     }
+
+    @Test func shortContentStillGetsTheMinimumHeight() {
+        #expect(FittedSheetParts(minHeight: 440, header: 96, content: 80).height == 440)
+        #expect(FittedSheetParts(minHeight: 440, header: 96, content: 600).height == 696)
+        #expect(FittedSheetParts(minHeight: 440, header: 96, content: nil).height == nil)
+    }
 }
