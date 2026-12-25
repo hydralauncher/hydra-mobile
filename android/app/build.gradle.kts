@@ -129,6 +129,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.installations)
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.crashlytics.ndk)
     implementation(libs.posthog.android)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

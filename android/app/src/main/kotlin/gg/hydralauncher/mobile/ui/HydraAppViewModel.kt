@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import gg.hydralauncher.mobile.analytics.Analytics
+import gg.hydralauncher.mobile.analytics.CrashReports
 import gg.hydralauncher.mobile.core.data.repository.ChatRepository
 import gg.hydralauncher.mobile.core.data.repository.CloudRepository
 import gg.hydralauncher.mobile.core.data.repository.DisplayPreferencesRepository
@@ -59,6 +60,7 @@ class HydraAppViewModel @Inject constructor(
     private val pushPreferences: PushPreferences,
     private val pushNotifier: PushNotifier,
     private val analytics: Analytics,
+    private val crashReports: CrashReports,
 ) : ViewModel() {
 
     init {
@@ -120,12 +122,15 @@ class HydraAppViewModel @Inject constructor(
         viewModelScope.launch {
             launchState.collect { state ->
                 if (state != LaunchState.Loading) analytics.started()
-                if (state == LaunchState.Onboarding) analytics.screen(ONBOARDING_SCREEN)
+                if (state == LaunchState.Onboarding) showScreen(ONBOARDING_SCREEN)
             }
         }
     }
 
-    fun showScreen(name: String) = analytics.screen(name)
+    fun showScreen(name: String) {
+        analytics.screen(name)
+        crashReports.screen(name)
+    }
 
     /** Drives the offline banner; a blip while switching networks doesn't show it. */
     @OptIn(FlowPreview::class)
