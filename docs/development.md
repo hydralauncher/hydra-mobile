@@ -91,6 +91,12 @@ Only main builds the real app, against production. Every other branch builds Hyd
 
 Settings > App > About Hydra shows the version and the build. Every build of the same app shares one signing key, so a newer one installs over an older one without losing data. Never replace that key: installed apps couldn't update.
 
+### iOS builds
+
+Each TestFlight run saves what the compiler made and starts from what the last one saved, so only the modules that changed, and the ones that use them, compile again. A change to a feature is quick; a change to `HydraModel`, `HydraData` or `HydraDesign` still compiles most of the app.
+
+The app is the same with or without that cache. If a build fails with it, the run tries once more without it. To start clean, delete the caches that begin with `testflight-build-` under Actions > Caches.
+
 ## Releases
 
 Each app has its own version, in `android/VERSION` and `ios/VERSION`. Changing one doesn't build or release the other app, and the two numbers don't have to match.
