@@ -156,6 +156,12 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
           echo "CRASHLYTICS_ENABLED=true" >> "$GITHUB_ENV"
 
+      # Gradle and R8 use several GB of memory. In 2 MB pages instead of 4 KB ones, a build takes
+      # some 10 seconds less.
+      - name: Huge memory pages
+        continue-on-error: true
+        run: echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
+
       - name: Build
         working-directory: android
         env:
