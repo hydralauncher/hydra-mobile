@@ -64,7 +64,7 @@ The workflows only build and release. There are no automated tests.
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `release-apk.yml` | pushes that touch `android/` or the workflow, on demand | a signed Android APK; on main, also the Play release |
+| `release-apk.yml` | pushes that touch `android/` (Markdown files don't count) or the workflow, on demand | a signed Android APK; on main, also the Play release |
 | `release-play.yml` | on demand, main only | sends the build on internal testing to production on Google Play, with release notes |
 | `release-testflight.yml` | pushes to main that touch `ios/` or the workflow, on demand | a TestFlight build |
 | `analytics-control.yml` | on demand, main only | changes the share of devices that send usage data |

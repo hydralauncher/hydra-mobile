@@ -7,6 +7,7 @@ on:
     branches: ["**"]
     paths:
       - "android/**"
+      - "!android/**/*.md"
       - .github/workflows/release-apk.yml
   workflow_dispatch:
 
