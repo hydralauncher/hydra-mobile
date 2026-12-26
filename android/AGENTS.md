@@ -44,6 +44,8 @@ feature/settings       Account, privacy, content, classics, app info
 
 Feature modules depend on `core/*` only, never on each other. Each exposes its route and a `NavGraphBuilder` extension from its `navigation` package, and `app` wires them together. Onboarding is the exception: it sits outside the NavHost, and `app` shows `OnboardingRoute` instead of the tabs until it's done. To see it again, clear the app's data.
 
+Only `app` applies the Hilt Gradle plugin. The plugin rewrites `@AndroidEntryPoint` classes, and they all live in `app`. The other modules need just `hilt-android` and the KSP compiler.
+
 ## Data layer
 
 - Repository interfaces live in `core/data/repository/Repositories.kt`, their implementations are `Network<X>Repository`, and `core/data/di/DataModule.kt` binds them.
