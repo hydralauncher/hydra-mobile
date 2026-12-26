@@ -73,7 +73,7 @@ struct GameRankingSection: View {
     }
 }
 
-/// Which rows the card shows, and the message under them. Kept apart from the view for tests.
+/// Which rows the card shows, and the message under them.
 struct RankingRowsLayout: Equatable {
     static let cardRows = 5
 

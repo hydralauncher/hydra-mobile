@@ -1,6 +1,6 @@
 # Development
 
-Notes for the team working on Hydra Mobile: how to build, test and release the two apps. [AGENTS.md](../AGENTS.md) has the rules for changing them, [android/AGENTS.md](../android/AGENTS.md) and [ios/AGENTS.md](../ios/AGENTS.md) the conventions of each one.
+Notes for the team working on Hydra Mobile: how to build and release the two apps. [AGENTS.md](../AGENTS.md) has the rules for changing them, [android/AGENTS.md](../android/AGENTS.md) and [ios/AGENTS.md](../ios/AGENTS.md) the conventions of each one.
 
 ## Environments
 
@@ -20,7 +20,6 @@ You need JDK 17 or later (Android Studio's bundled one works) and the Android SD
 ```sh
 cd android
 ./gradlew :app:assembleDebug           # APK in app/build/outputs/apk/debug
-./gradlew testDebugUnitTest            # every module's unit tests
 ./gradlew :feature:library:lintDebug   # lint one module, missing translations included
 ```
 
@@ -35,7 +34,7 @@ Push and Crashlytics need `android/app/google-services.json` (gitignored) from t
 You need a Mac with Xcode 27. Open `ios/Hydra.xcodeproj`, or build from the command line:
 
 ```sh
-(cd ios/Packages/HydraKit && swift test)   # models, network and data, on the Mac itself
+(cd ios/Packages/HydraKit && swift build)   # models, network and data, on the Mac itself
 xcodebuild -project ios/Hydra.xcodeproj -scheme Hydra -destination 'generic/platform=iOS Simulator' build
 ```
 
@@ -59,15 +58,15 @@ Debug builds started with `-HydraFakes YES` run on fake data, signed in, without
 | Rankings | `/leaderboards/*`. The tab shows while `/features` lists `GLOBAL_LEADERBOARDS` |
 | Recent searches | On the device |
 
-Both apps test their decoding and mapping against the same JSON files: `android/core/*/src/test/resources`, copied to `ios/Packages/HydraKit/Tests/*/Fixtures`. They are anonymised captures of real responses, except `answers.json`, which follows the API's reply format with the IDs of `reviews.json`.
-
 ## CI
+
+The workflows only build and release. There are no automated tests.
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `release-apk.yml` | pushes that touch `android/` or the workflow, on demand | unit tests and a signed Android APK; on main, also the Play release |
+| `release-apk.yml` | pushes that touch `android/` (Markdown files don't count) or the workflow, on demand | a signed Android APK; on main, also the Play release |
 | `release-play.yml` | on demand, main only | sends the build on internal testing to production on Google Play, with release notes |
-| `release-testflight.yml` | pushes to main that touch `ios/` or the workflow, on demand | HydraKit tests and a TestFlight build |
+| `release-testflight.yml` | pushes to main that touch `ios/` or the workflow, on demand | a TestFlight build |
 | `analytics-control.yml` | on demand, main only | changes the share of devices that send usage data |
 
 Don't rename `release-apk.yml` or `release-testflight.yml`. Their run numbers are the Android `versionCode` and the iOS build number, and a renamed workflow starts again at 1, which the stores refuse.
@@ -78,6 +77,10 @@ CI gets every key and credential from repository secrets, which are managed outs
 
 Each run keeps two artifacts for 7 days: `hydra-mobile-<versionName>.apk`, unzipped so it installs straight from the phone, and `hydra-mobile-<versionName>-mapping`, the R8 mapping that makes crash stack traces readable.
 
+CI runs Gradle on JDK 25, because it builds faster than on 17. The app still targets Java 17, and a build on JDK 17 makes the same code.
+
+A branch's first build starts from main's cache, and later ones from the branch's own. The first build after a change to the build scripts takes longer, because Gradle has to work out the tasks again.
+
 Only main builds the real app, against production. Every other branch builds Hydra Staging.
 
 | Build | `versionName` | `versionCode` |
@@ -87,6 +90,12 @@ Only main builds the real app, against production. Every other branch builds Hyd
 | local | `0.1.9-local` | `1` |
 
 Settings > App > About Hydra shows the version and the build. Every build of the same app shares one signing key, so a newer one installs over an older one without losing data. Never replace that key: installed apps couldn't update.
+
+### iOS builds
+
+Each TestFlight run saves what the compiler made and starts from what the last one saved, so only the modules that changed, and the ones that use them, compile again. A change to a feature is quick; a change to `HydraModel`, `HydraData` or `HydraDesign` still compiles most of the app.
+
+The app is the same with or without that cache. If a build fails with it, the run tries once more without it. To start clean, delete the caches that begin with `testflight-build-` under Actions > Caches.
 
 ## Releases
 

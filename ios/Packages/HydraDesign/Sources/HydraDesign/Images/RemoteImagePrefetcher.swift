@@ -27,7 +27,7 @@ public final class RemoteImagePrefetcher: Sendable {
     /// - Parameters:
     ///   - settle: how long an update must stand before it's fetched. The library arrives in a
     ///     burst of updates on launch; this waits for it to settle (Android's debounce).
-    ///   - clock: what `settle` is measured on (tests move it by hand).
+    ///   - clock: what `settle` is measured on.
     ///   - isUnmetered: whether downloading is allowed now.
     public init(
         loader: RemoteImageLoader = .shared,

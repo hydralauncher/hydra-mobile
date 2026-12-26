@@ -3,7 +3,7 @@ import HydraNetwork
 import HydraShared
 
 /// Everything the UI needs from the data layer, built once by the app (`HydraDependencies.live`)
-/// and handed to each feature's entry view. Previews and tests build one from fakes.
+/// and handed to each feature's entry view. Previews build one from fakes.
 public final class HydraDependencies: Sendable {
     public let environment: HydraEnvironment
     /// The Hydra API, signed and refreshed by the session. Exposed for the data layer: repositories

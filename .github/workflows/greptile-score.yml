@@ -18,14 +18,18 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: greptile-score-${{ github.event.issue.number || inputs.pr }}
-
 jobs:
   report:
     name: Report Greptile score
     if: github.event_name == 'workflow_dispatch' || (github.event.issue.pull_request && github.event.comment.user.login == 'greptile-apps[bot]')
-    runs-on: ubuntu-latest
+    # One small CPU is enough for two API calls, and it starts sooner than ubuntu-latest.
+    runs-on: ubuntu-slim
+    # Greptile edits its comment two or three times in a few seconds. Only the newest run matters,
+    # because each one reads the comments again. This is on the job, not the workflow, so a run that
+    # is skipped for somebody else's comment can't cancel Greptile's.
+    concurrency:
+      group: greptile-score-${{ github.event.issue.number || inputs.pr }}
+      cancel-in-progress: true
     permissions:
       issues: read
       pull-requests: read

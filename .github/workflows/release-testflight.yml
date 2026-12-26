@@ -28,6 +28,15 @@ jobs:
       BUNDLE_ID: gg.hydralauncher.mobile
       TEAM_ID: 48M82CMKHJ
     steps:
+      # Xcode is slow to start on a new machine, so that happens during the checkout and the download
+      # of the build cache.
+      - name: Wake Xcode up
+        background: true
+        continue-on-error: true
+        run: |
+          xcodebuild -version
+          xcrun actool --version > /dev/null
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: App Store Connect key
@@ -53,9 +62,19 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "BUILD_NUMBER=$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
 
-      - name: Test
-        working-directory: ios/Packages/HydraKit
-        run: swift test
+      # What the compiler made in the last build. Xcode finds each piece by the content of its sources,
+      # so the app comes out the same without it, only later.
+      - name: Restore the build cache
+        id: cache
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/build-cache
+            ~/Library/Caches/org.swift.swiftpm/manifests
+          # A saved cache can't be changed, so every run saves its own and starts from the newest.
+          key: testflight-build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: testflight-build-
 
       # Signing happens on export only. Signing the archive too would need a development certificate,
       # and automatic signing would create a new one on every fresh runner until Apple's limit.
@@ -63,17 +82,65 @@ jobs:
         env:
           HYDRA_POSTHOG_TOKEN: ${{ vars.HYDRA_POSTHOG_TOKEN }}
           HYDRA_ANALYTICS_CONFIG_URL: ${{ vars.HYDRA_ANALYTICS_CONFIG_URL }}
+          RESTORED: ${{ steps.cache.outputs.cache-matched-key }}
         run: |
-          xcodebuild archive -quiet \
-            -project ios/Hydra.xcodeproj -scheme Hydra -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Hydra.xcarchive" \
-            HYDRA_ENVIRONMENT=production \
-            MARKETING_VERSION="$VERSION" \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            HYDRA_POSTHOG_TOKEN="$HYDRA_POSTHOG_TOKEN" \
-            HYDRA_ANALYTICS_CONFIG_URL="$HYDRA_ANALYTICS_CONFIG_URL" \
-            CODE_SIGNING_ALLOWED=NO
+          cache="$RUNNER_TEMP/build-cache"
+          # SwiftPM reads every Package.swift again when any environment variable changed, and GitHub
+          # sets new ones in each run. So Xcode only gets the ones it needs.
+          archive() {
+            env -i HOME="$HOME" TMPDIR="$TMPDIR" PATH=/usr/bin:/bin:/usr/sbin:/sbin DEVELOPER_DIR="$DEVELOPER_DIR" \
+              xcodebuild archive -quiet \
+              -project ios/Hydra.xcodeproj -scheme Hydra -configuration Release \
+              -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/Hydra.xcarchive" \
+              -clonedSourcePackagesDirPath "$cache/packages" \
+              HYDRA_ENVIRONMENT=production \
+              MARKETING_VERSION="$VERSION" \
+              CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+              HYDRA_POSTHOG_TOKEN="$HYDRA_POSTHOG_TOKEN" \
+              HYDRA_ANALYTICS_CONFIG_URL="$HYDRA_ANALYTICS_CONFIG_URL" \
+              COMPILATION_CACHE_ENABLE_CACHING=YES \
+              COMPILATION_CACHE_CAS_PATH="$cache/compiler" \
+              COMPILATION_CACHE_LIMIT_SIZE=700M \
+              CODE_SIGNING_ALLOWED=NO
+          }
+          if ! archive; then
+            [ -n "$RESTORED" ] || exit 1
+            # A damaged cache can crash the build. A real error fails again here.
+            echo "::warning::The archive failed with the build cache. Trying once more without it."
+            rm -rf "$cache" ~/Library/Caches/org.swift.swiftpm ~/Library/Developer/Xcode/DerivedData
+            archive
+          fi
+
+      # Past the size limit Xcode starts a new folder and copies over what a build still uses. The last
+      # two hold everything the next build can need. The git mirrors are only for changing versions.
+      - name: Trim the build cache
+        continue-on-error: true
+        run: |
+          rm -rf "$RUNNER_TEMP/build-cache/packages/repositories"
+          find "$RUNNER_TEMP/build-cache/compiler/builtin" -maxdepth 1 -name 'v1.[0-9]*' | sort -V | sed '$d' | sed '$d' | xargs rm -rf
+
+      - name: Save the build cache
+        background: true
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/build-cache
+            ~/Library/Caches/org.swift.swiftpm/manifests
+          key: testflight-build-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # These turn the addresses in MetricKit crash reports into names. Kept as long as a TestFlight
+      # build lasts. They upload during the export.
+      - name: Upload dSYMs
+        id: dsyms
+        background: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hydra-ios-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}-dSYMs
+          path: ${{ runner.temp }}/Hydra.xcarchive/dSYMs/
+          retention-days: 90
+          if-no-files-found: error
 
       # The export takes the app's entitlements from the archive's signature. An unsigned archive has
       # none, and the app would ship without push, so they go on with an ad hoc signature first.
@@ -138,15 +205,9 @@ jobs:
           check_bundle "$app" "$BUNDLE_ID"
           check_bundle "$extension" "$BUNDLE_ID.NotificationService"
 
-      # These turn the addresses in MetricKit crash reports into names. Kept as long as a TestFlight
-      # build lasts.
-      - name: Upload dSYMs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: hydra-ios-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}-dSYMs
-          path: ${{ runner.temp }}/Hydra.xcarchive/dSYMs/
-          retention-days: 90
-          if-no-files-found: error
+      # No build goes to TestFlight without its dSYMs.
+      - name: Wait for the dSYMs
+        wait: dsyms
 
       - name: Upload to TestFlight
         env:

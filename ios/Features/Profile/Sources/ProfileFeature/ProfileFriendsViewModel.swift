@@ -55,7 +55,6 @@ final class ProfileFriendsViewModel {
     @ObservationIgnored private let friendsRepository: any FriendsRepository
     @ObservationIgnored private var loadRunning = false
     @ObservationIgnored private var started = false
-    @ObservationIgnored private var pending: [Task<Void, Never>] = []
 
     init(userId: String, displayName: String, total: Int, profile: any ProfileRepository, friends: any FriendsRepository) {
         self.userId = userId
@@ -76,14 +75,14 @@ final class ProfileFriendsViewModel {
         if !started {
             started = true
             load()
-            track(Task {
+            Task {
                 do {
                     try await self.friendsRepository.refresh()
                 } catch is CancellationError {
                     return
                 } catch {}
                 self.listsLoaded = true
-            })
+            }
         }
         await withDiscardingTaskGroup { group in
             group.addTask { await self.observeMe() }
@@ -97,7 +96,7 @@ final class ProfileFriendsViewModel {
         loadRunning = true
         state.loading = true
         state.failed = false
-        track(Task {
+        Task {
             defer { self.loadRunning = false }
             var skip: Int? = self.state.friends.count
             while let current = skip {
@@ -115,18 +114,18 @@ final class ProfileFriendsViewModel {
                 skip = page.nextSkip
             }
             self.state.loading = false
-        })
+        }
     }
 
     func sendRequest(_ friend: Friend) {
         let id = friend.user.id
         guard let unaddable, !unaddable.contains(id) else { return }
         sending.insert(id)
-        track(Task {
+        Task {
             let sent = (try? await self.friendsRepository.sendRequest(userId: id)) ?? false
             if !sent { self.sending.remove(id) }
             self.events.append(sent ? .requestSent : .requestFailed)
-        })
+        }
     }
 
     /// Takes the feedback not shown yet.
@@ -147,21 +146,5 @@ final class ProfileFriendsViewModel {
 
     private func observeRequests() async {
         for await requests in friendsRepository.requests() { requestIds = Set(requests.map(\.user.id)) }
-    }
-
-    private func track(_ task: Task<Void, Never>) {
-        pending.append(task)
-        Task {
-            await task.value
-            self.pending.removeAll { $0 == task }
-        }
-    }
-
-    /// Waits for the loads and requests started so far.
-    func settle() async {
-        while let task = pending.first {
-            await task.value
-            pending.removeAll { $0 == task }
-        }
     }
 }

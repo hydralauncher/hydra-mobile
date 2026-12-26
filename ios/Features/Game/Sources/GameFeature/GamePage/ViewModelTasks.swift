@@ -17,11 +17,6 @@ final class ViewModelTasks: Sendable {
         }
     }
 
-    /// Waits for every task added so far; tests use it with streams that finish.
-    func settle() async {
-        for task in tasks.withLock({ $0 }) { await task.value }
-    }
-
     deinit {
         tasks.withLock { tasks in tasks.forEach { $0.cancel() } }
     }

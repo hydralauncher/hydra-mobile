@@ -183,8 +183,6 @@ final class ProfileViewModel {
     @ObservationIgnored private var souvenirJob: Task<Void, Never>?
     @ObservationIgnored private var screenshotJob: Task<Void, Never>?
     @ObservationIgnored private var screenshotGamesJob: Task<Void, Never>?
-    /// One-off work started so far, for tests to wait on.
-    @ObservationIgnored private var pending: [Task<Void, Never>] = []
     /// The profile stream and screenshot changes, followed for as long as the model lives (Android's
     /// view-model scope): a screenshot deleted on a pushed screen still leaves this grid.
     private let lifetime = LifetimeTasks()
@@ -855,18 +853,7 @@ final class ProfileViewModel {
 
     @discardableResult
     private func run(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
-        pending.removeAll { $0.isCancelled }
-        let task = Task { @MainActor in await work() }
-        pending.append(task)
-        return task
-    }
-
-    /// Waits for the page loads and actions started so far, and those they start.
-    func settle() async {
-        while !pending.isEmpty {
-            let task = pending.removeFirst()
-            await task.value
-        }
+        Task { @MainActor in await work() }
     }
 }
 

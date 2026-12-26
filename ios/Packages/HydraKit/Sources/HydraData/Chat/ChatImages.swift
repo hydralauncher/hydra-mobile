@@ -90,7 +90,7 @@ final class ImageIOChatImagePreparer: ChatImagePreparer {
     private let directory: URL
     private let stillMaxBytes: Int64
 
-    /// `stillMaxBytes` is the API's limit; tests lower it to reach the smaller qualities.
+    /// `stillMaxBytes` is the API's limit.
     init(
         directory: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appending(path: "chat-images", directoryHint: .isDirectory),

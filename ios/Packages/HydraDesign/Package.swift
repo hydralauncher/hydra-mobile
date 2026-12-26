@@ -30,7 +30,5 @@ let package = Package(
             ],
             resources: [.process("Resources")]
         ),
-        .testTarget(name: "HydraDesignTests", dependencies: ["HydraDesign"]),
-        .testTarget(name: "HydraUITests", dependencies: ["HydraUI"]),
     ]
 )

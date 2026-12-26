@@ -99,7 +99,7 @@ public struct HydraTabRow: View {
     }
 }
 
-/// Which shape a `HydraTabRow` takes, kept pure for tests.
+/// Which shape a `HydraTabRow` takes.
 public enum HydraTabRowLayout {
     /// Segmented unless the row must scroll or a tab trails an icon (segments can't show both,
     /// and can't report a re-tap).

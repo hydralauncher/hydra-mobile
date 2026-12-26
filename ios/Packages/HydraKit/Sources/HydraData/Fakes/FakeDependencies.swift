@@ -49,8 +49,7 @@ public final class FakeNetworkMonitor: NetworkMonitor {
 
 extension HydraDependencies {
     /// The inbox of a fake run. `-HydraGift YES` (Debug only) adds a cloud gift, so the gift prompt
-    /// opens over the tabs on launch. It's opt-in: the prompt would cover every other screenshot and
-    /// UI test.
+    /// opens over the tabs on launch. It's opt-in: the prompt would cover every other screenshot.
     private static func seededNotifications() -> [HydraNotification] {
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "HydraGift") { return FakeData.notifications + [FakeData.giftNotification] }
@@ -58,8 +57,8 @@ extension HydraDependencies {
         return FakeData.notifications
     }
 
-    /// Every repository backed by in-memory fakes with `FakeData`: for SwiftUI previews, view-model
-    /// tests, and running the app with `-HydraFakes YES` to see screens without a server.
+    /// Every repository backed by in-memory fakes with `FakeData`: for SwiftUI previews, and
+    /// running the app with `-HydraFakes YES` to see screens without a server.
     public static func fake(signedIn: Bool = true, online: Bool = true, onboarded: Bool = true) -> HydraDependencies {
         let preferences = InMemoryKeyValueStore()
         preferences.set(onboarded, forKey: "hydra_app.onboarding_completed")

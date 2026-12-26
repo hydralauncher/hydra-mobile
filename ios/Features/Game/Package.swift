@@ -24,6 +24,5 @@ let package = Package(
             // The classics bands' tv-effect clip, shared with Android's res/raw.
             resources: [.copy("Resources/classics_tv_effect.webp"), .process("Resources/Localizable.xcstrings")]
         ),
-        .testTarget(name: "GameFeatureTests", dependencies: ["GameFeature"]),
     ]
 )

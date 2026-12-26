@@ -12,7 +12,7 @@ import SwiftUI
 /// .onChange(of: model.savedState) { _, state in saved = state }
 /// ```
 ///
-/// Nil before anything was saved, and outside a tab stack (previews, tests). Each screen in a
+/// Nil before anything was saved, and outside a tab stack (previews). Each screen in a
 /// stack has its own, the same route pushed twice included; popping a screen forgets its values.
 /// Save raw values (enum `rawValue`s, ids), so a renamed case falls back to its default instead
 /// of failing the decode.

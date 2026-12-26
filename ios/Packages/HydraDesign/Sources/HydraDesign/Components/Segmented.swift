@@ -113,7 +113,7 @@ public struct SideBySideOrStacked: Layout {
     }
 }
 
-/// The arithmetic behind `SideBySideOrStacked`, kept pure for tests.
+/// The arithmetic behind `SideBySideOrStacked`.
 public enum SideBySideOrStackedMath {
     /// Each child's width when `count` children share `available` with `spacing` between them.
     public static func share(available: CGFloat, count: Int, spacing: CGFloat) -> CGFloat {

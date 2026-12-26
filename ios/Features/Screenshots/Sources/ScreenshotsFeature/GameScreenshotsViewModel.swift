@@ -80,7 +80,6 @@ final class GameScreenshotsViewModel {
     private var changesTask: Task<Void, Never>?
     private var communityTask: Task<Void, Never>?
     private var mineTask: Task<Void, Never>?
-    private var pending: [Task<Void, Never>] = []
     private let liking: ActionCooldown<String>
     private var started = false
 
@@ -105,8 +104,8 @@ final class GameScreenshotsViewModel {
         await observeFeatures()
     }
 
-    /// Starts the first load and the edit feed, once. `start()` calls it; tests call it alone.
-    func begin() {
+    /// Starts the first load and the edit feed, once. `start()` calls it.
+    private func begin() {
         guard !started else { return }
         started = true
         followChanges()
@@ -130,12 +129,6 @@ final class GameScreenshotsViewModel {
 
     private func observeFeatures() async {
         for await next in repository.features { features = next }
-    }
-
-    /// Waits for every load, like and delete started so far (tests).
-    func settle() async {
-        for task in [communityTask, mineTask].compactMap({ $0 }) + pending { await task.value }
-        pending.removeAll()
     }
 
     func selectTab(_ tab: GameScreenshotsTab) {
@@ -260,8 +253,7 @@ final class GameScreenshotsViewModel {
     }
 
     private func run(_ work: @escaping @MainActor () async -> Void) {
-        pending.removeAll { $0.isCancelled }
-        pending.append(Task { await work() })
+        Task { await work() }
     }
 }
 

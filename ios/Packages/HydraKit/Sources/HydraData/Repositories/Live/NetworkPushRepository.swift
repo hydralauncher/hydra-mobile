@@ -33,7 +33,7 @@ public final class NetworkPushRepository: PushRepository {
     private let observation: Task<Void, Never>
 
     /// Follows the session and the feature flags for as long as the app runs, like Android's `@Singleton`.
-    /// `locale` is the device's (`DeviceLocale.current`); tests pass their own.
+    /// `locale` is the device's (`DeviceLocale.current`).
     public init(
         api: HydraAPI,
         session: any SessionRepository,

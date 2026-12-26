@@ -25,7 +25,7 @@ extension NetworkChatRepository {
         }
     }
 
-    /// One realtime event; internal so tests can feed the socket's frames in.
+    /// One realtime event.
     func handle(_ envelope: RealtimeEnvelopeDTO) async throws {
         switch envelope.event {
         case "notification":

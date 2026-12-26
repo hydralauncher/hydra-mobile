@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 import HydraModel
 
-// The desktop library's filters and sorts (pages/library), kept free of SwiftUI so they can be
-// unit tested: category, collection, consoles and search all narrow the list together.
+// The desktop library's filters and sorts (pages/library), kept free of SwiftUI:
+// category, collection, consoles and search all narrow the list together.
 
 enum LibraryCategory: String, CaseIterable, Sendable {
     case all, pc, classics

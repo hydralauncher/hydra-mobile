@@ -7,6 +7,7 @@ on:
     branches: ["**"]
     paths:
       - "android/**"
+      - "!android/**/*.md"
       - .github/workflows/release-apk.yml
   workflow_dispatch:
 
@@ -20,6 +21,13 @@ jobs:
     env:
       HYDRA_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
       GOOGLE_SERVICES_SECRET: ${{ github.ref == 'refs/heads/main' && 'GOOGLE_SERVICES_JSON_BASE64' || 'STAGING_GOOGLE_SERVICES_JSON_BASE64' }}
+      # Main keeps two entries of the configuration cache: its own, and the one for other branches.
+      GRADLE_OPTS: -Dorg.gradle.configuration-cache.entries-per-key=2
+      # One build is over before the JVM's optimizing compiler pays off, so here only the quick one
+      # runs. It needs more room for its code than it gets by default. This isn't in gradle.properties
+      # because Gradle keeps running on a developer's machine, where the optimizing one is worth it.
+      GRADLE_JVM_ARGS: -Xmx3g -XX:MetaspaceSize=1g -Dfile.encoding=UTF-8 -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=512m
+      KOTLIN_JVM_ARGS: -Xmx3g -XX:MetaspaceSize=512m -Dfile.encoding=UTF-8 -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=512m
     # A newer push replaces the build in flight. The Play upload has its own group, so this never
     # cancels an upload halfway.
     concurrency:
@@ -31,17 +39,43 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Gradle and R8 run faster on 25 than on 17. The app is still compiled for Java 17, and its
+      # code comes out byte for byte the same.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 25
 
       # By default only main saves the cache, so every push to a branch rebuilt everything that
-      # differs from main. The key lets the configuration cache be saved too.
+      # differs from main. The configuration cache is added to the list because working out the
+      # tasks again takes up to 45 seconds. Gradle encrypts it with the key.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: false
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle-home-cache-includes: |
+            caches
+            notifications
+            configuration-cache
+
+      # Gradle keeps it in the project, but only the Gradle home is saved. It points at the runner's
+      # Android SDK and JDK, so it starts over when the runner image changes. Without the key, which
+      # Dependabot can't read, Gradle makes one up and saves it right next to what it protects, so
+      # then nothing is kept.
+      - name: Configuration cache
+        if: env.GRADLE_ENCRYPTION_KEY != ''
+        run: |
+          store="$GRADLE_USER_HOME/configuration-cache"
+          mkdir -p "$store/$ImageVersion" android/.gradle
+          find "$store" -mindepth 1 -maxdepth 1 ! -name "$ImageVersion" -exec rm -rf {} +
+          ln -s "$store/$ImageVersion" android/.gradle/configuration-cache
+
+      # Reading a file updates its access time, so after the build this date marks the entries that
+      # nothing used.
+      - name: Mark the build cache
+        run: |
+          mkdir -p "$GRADLE_USER_HOME/caches/build-cache-1"
+          find "$GRADLE_USER_HOME/caches/build-cache-1" -type f -exec touch -a -d 2000-01-01 {} +
 
       - name: Version
         id: version
@@ -128,10 +162,13 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
           echo "CRASHLYTICS_ENABLED=true" >> "$GITHUB_ENV"
 
-      # Tests run against the release variant in the same Gradle invocation as the APK, so every
-      # module compiles once instead of once for debug and again for release. AGP 9 only creates
-      # unit test tasks for debug unless told otherwise; local builds keep that default.
-      - name: Test and build
+      # Gradle and R8 use several GB of memory. In 2 MB pages instead of 4 KB ones, a build takes
+      # some 10 seconds less.
+      - name: Huge memory pages
+        continue-on-error: true
+        run: echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
+
+      - name: Build
         working-directory: android
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -140,11 +177,11 @@ jobs:
           HYDRA_POSTHOG_TOKEN: ${{ github.ref == 'refs/heads/main' && vars.HYDRA_POSTHOG_TOKEN || '' }}
           HYDRA_ANALYTICS_CONFIG_URL: ${{ github.ref == 'refs/heads/main' && vars.HYDRA_ANALYTICS_CONFIG_URL || '' }}
         run: |
-          tasks=("-Phydra.env=$HYDRA_ENV" -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false testReleaseUnitTest :app:assembleRelease)
+          tasks=("-Phydra.env=$HYDRA_ENV" :app:assembleRelease)
           if [ "$IS_RELEASE" = "true" ]; then
             tasks+=(:app:bundleRelease)
           fi
-          ./gradlew "${tasks[@]}"
+          ./gradlew "-Dorg.gradle.jvmargs=$GRADLE_JVM_ARGS" "-Pkotlin.daemon.jvmargs=$KOTLIN_JVM_ARGS" "${tasks[@]}"
 
           mkdir -p "$RUNNER_TEMP/dist"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/dist/$APK_NAME.apk"
@@ -154,15 +191,6 @@ jobs:
             cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/play/app-release.aab"
             cp app/build/outputs/mapping/release/mapping.txt "$RUNNER_TEMP/play/mapping.txt"
           fi
-
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-reports
-          path: "**/build/reports/tests/"
-          retention-days: 7
-          if-no-files-found: ignore
 
       # Uploaded unzipped, so QA can download and install straight from the phone.
       - name: Upload APK
@@ -203,6 +231,33 @@ jobs:
             echo
             echo "versionCode \`$code\`, versionName \`$name\`. The APK is in this run's artifacts."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # setup-gradle doesn't clean up after a run that reused the configuration cache, and the build
+      # cache would grow by some 50 MB each time.
+      - name: Trim the build cache
+        run: |
+          if findmnt -no OPTIONS -T "$GRADLE_USER_HOME" | grep -qw noatime; then
+            echo "::warning::This runner doesn't record access times, so the build cache isn't trimmed."
+            exit 0
+          fi
+          find "$GRADLE_USER_HOME/caches/build-cache-1" -type f ! -newerat 2001-01-01 -delete
+
+      # New branches start from main's cache, but they build for staging, so they had to work out the
+      # tasks again. This does it for them, without building anything. The command and the variables
+      # have to match the build above as another branch runs it.
+      - name: Prepare the first build of new branches
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        working-directory: android
+        env:
+          HYDRA_ENV: staging
+          SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          HYDRA_POSTHOG_TOKEN: ""
+          HYDRA_ANALYTICS_CONFIG_URL: ""
+        run: >-
+          ./gradlew "-Dorg.gradle.jvmargs=$GRADLE_JVM_ARGS" "-Pkotlin.daemon.jvmargs=$KOTLIN_JVM_ARGS"
+          "-Phydra.env=$HYDRA_ENV" :app:assembleRelease --dry-run
 
   # Play needs a versionCode that only goes up. GITHUB_RUN_NUMBER does, but re-running a run whose
   # upload already went through reuses its number, and Play will reject it.

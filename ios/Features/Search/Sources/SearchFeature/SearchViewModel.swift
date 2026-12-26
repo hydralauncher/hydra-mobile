@@ -15,7 +15,7 @@ enum SearchResults: Equatable {
     case success(entries: [CatalogueEntry], total: Int, hasMore: Bool = false, loadMoreFailed: Bool = false)
 }
 
-/// The slice of `CatalogueRepository` that search uses; tests stand in for it.
+/// The slice of `CatalogueRepository` that search uses.
 protocol CatalogueSearching: Sendable {
     func searchPage(query: String, mode: CatalogueMode, filters: CatalogueFilters, skip: Int) async throws -> CatalogueSearchPage
     func filterOptions(mode: CatalogueMode, filter: CatalogueFilter) async throws -> [CatalogueFilterOption]

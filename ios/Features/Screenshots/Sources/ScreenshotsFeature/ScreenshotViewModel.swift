@@ -101,7 +101,6 @@ final class ScreenshotViewModel {
     private let screenshotId: String
     private let repository: any ScreenshotsRepository
     private var commentsTask: Task<Void, Never>?
-    private var pending: [Task<Void, Never>] = []
     private let liking: ActionCooldown<String>
     private let voting: ActionCooldown<String>
     private var started = false
@@ -152,18 +151,11 @@ final class ScreenshotViewModel {
         }
     }
 
-    /// Starts the first load, once. `start()` calls it; tests call it alone.
-    func begin() {
+    /// Starts the first load, once. `start()` calls it.
+    private func begin() {
         guard !started else { return }
         started = true
         refresh(quietly: current != nil)
-    }
-
-    /// Waits for everything started so far (tests).
-    func settle() async {
-        for task in pending { await task.value }
-        pending.removeAll()
-        await commentsTask?.value
     }
 
     func refresh() { refresh(quietly: false) }
@@ -412,8 +404,7 @@ final class ScreenshotViewModel {
     }
 
     private func run(_ work: @escaping @MainActor () async -> Void) {
-        pending.removeAll { $0.isCancelled }
-        pending.append(Task { await work() })
+        Task { await work() }
     }
 
     private static func reportEvent(_ result: ScreenshotReportResult) -> ScreenshotEvent {

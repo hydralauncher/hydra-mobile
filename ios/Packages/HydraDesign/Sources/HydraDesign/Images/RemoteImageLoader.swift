@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 import UIKit
 
-/// Downloads bytes for the loader. `URLSession` in the app; fakes in tests.
+/// Downloads bytes for the loader.
 public protocol RemoteImageFetching: Sendable {
     func data(from url: URL) async throws -> (Data, URLResponse)
 }
@@ -50,9 +50,6 @@ public struct RemoteImageRetry: Sendable {
         try? await Task.sleep(for: .seconds(2))
         await NetworkPath.shared.waitUntilOnline(timeout: .seconds(30), poll: .seconds(2))
     }
-
-    /// Retry at once (tests).
-    public static let immediate = RemoteImageRetry {}
 }
 
 /// Hydra's image pipeline (Coil's role on Android): memory cache → disk cache → network, with

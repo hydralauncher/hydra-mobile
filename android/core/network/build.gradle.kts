@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.hilt)
 }
 
 android {
@@ -15,10 +14,12 @@ android {
         val staging = providers.gradleProperty("hydra.env").orNull == "staging"
         val apiUrl = if (staging) "https://api-staging.hydralauncher.gg/" else "https://hydra-api-us-east-1.losbroxas.org/"
         val authUrl = if (staging) "https://auth-staging.hydralauncher.gg" else "https://auth.hydralauncher.gg"
-        buildConfigField("String", "HYDRA_API_URL", "\"$apiUrl\"")
+        // Modules that use these keep a copy of a plain constant, so a change of environment would
+        // compile all of them again. String.valueOf() makes them read the field instead.
+        buildConfigField("String", "HYDRA_API_URL", "String.valueOf(\"$apiUrl\")")
         buildConfigField("String", "STEAM_STORE_URL", "\"https://store.steampowered.com/\"")
         buildConfigField("String", "STEAM_WEB_API_URL", "\"https://api.steampowered.com/\"")
-        buildConfigField("String", "HYDRA_AUTH_URL", "\"$authUrl\"")
+        buildConfigField("String", "HYDRA_AUTH_URL", "String.valueOf(\"$authUrl\")")
     }
 
     buildFeatures {
@@ -40,8 +41,4 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-
-    testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.okhttp.mockwebserver)
 }

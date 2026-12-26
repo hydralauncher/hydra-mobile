@@ -27,7 +27,7 @@ ios/
   App/                   @main, RootView, TabShell, RouteDestination, AppModel, ToastHost
   NotificationService/   Notification Service Extension: the friend's avatar on chat pushes. Links
                          HydraShared only and has no session; iOS gives it about 24 MB of memory
-  Packages/HydraKit/     UI-free, builds on macOS too (swift test on the host)
+  Packages/HydraKit/     UI-free, builds on macOS too (swift build on the host)
     HydraShared                              what the app and the extension share: push keys, avatar
                                              rules, environment
     HydraModel           ← core/model        domain types
@@ -63,7 +63,7 @@ maps routes to screens in `App/RouteDestination.swift`.
 | `LoadState` | `LoadState<Value>` (`.loading`, `.loaded`, `.failed`) |
 | `@Inject constructor(a, b)` | `init(a:b:)`; wire it in `HydraDependencies.live` |
 | `@Serializable data class FooDto` + `@SerialName` | `public struct FooDTO: Decodable, Sendable` + `CodingKeys` |
-| DataStore preferences | `UserDefaults(suiteName: "gg.hydralauncher.mobile")` behind a small protocol so tests can fake it |
+| DataStore preferences | `UserDefaults(suiteName: "gg.hydralauncher.mobile")` behind a small protocol, in memory for fake runs |
 | Keystore-encrypted session | Keychain (`kSecClassGenericPassword`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`) |
 | `ConnectivityManager` | `NWPathMonitor` |
 | OkHttp WebSocket | `URLSessionWebSocketTask` |
@@ -111,7 +111,7 @@ A new or changed string goes into its target's catalog in all four languages in 
 Copy that exists on Android takes Android's translations; copy that is new to iOS needs all three
 written and called out in the pull request for a native speaker to check.
 
-To test a string in another language, resolve a `LocalizedStringResource` with its `locale` set
+To check a string in another language, resolve a `LocalizedStringResource` with its `locale` set
 (`String(localized:locale:)` only changes number formatting, not the language).
 
 ## Network layer
@@ -126,7 +126,6 @@ To test a string in another language, resolve a `LocalizedStringResource` with i
 - `Dto?` return → `client.decodeIfPresent(...)`; `Unit`/`Response<Unit>` → `try await client.send(...)`.
 - DTO fields the API may omit or send as `null` are optional, even where Kotlin gives a default; the
   mapper applies the default (`dto.count ?? 0`). Dates stay `String` and mappers parse with `HydraDates.parse`.
-- Decoding tests use the JSON fixtures in `Tests/*/Fixtures` (copied from Android) via `fixture("user")`.
 
 ## Data layer
 
@@ -135,9 +134,7 @@ To test a string in another language, resolve a `LocalizedStringResource` with i
 - Implementations: `final class Network<X>Repository: <X>Repository` (or `actor` when it holds mutable
   state). Everything is `Sendable`; protect mutable state with an actor or `Mutex` (`Synchronization`).
 - Mappers (`Mappers.kt`) become `extension FooDTO { func toModel() -> Foo }` or static functions in
-  `HydraData/Mapping/<Domain>Mapping.swift`, and are unit-tested like the Kotlin ones.
-- Port every Kotlin test in `../android/core/data/src/test` for the code you port (Swift Testing: `import Testing`,
-  `@Test`, `#expect`). Fake the network with `StubURLProtocol`-style sessions or fake protocols.
+  `HydraData/Mapping/<Domain>Mapping.swift`.
 
 ## UI layer
 
@@ -192,18 +189,21 @@ final class LibraryViewModel {
   with SwiftUI springs; respect `accessibilityReduceMotion`.
 - Each screen file ends with `#Preview`s for its main states, using fake data.
 
-## Building and testing
+## Building and checking
+
+There are no tests, and new ones aren't wanted (see the root [AGENTS.md](../AGENTS.md)). Build the app and
+look at the screens you changed.
 
 In the commands below, `<dd>` is a DerivedData folder of your own, so parallel builds don't collide,
 and `<sim>` is the name of your simulator.
 
 ```sh
 # HydraKit: fast, on the host
-cd ios/Packages/HydraKit && swift build && swift test
+cd ios/Packages/HydraKit && swift build
 
 # HydraDesign / a feature package, for the simulator
 cd ios/Packages/HydraDesign && xcodebuild -scheme HydraDesign-Package -destination 'generic/platform=iOS Simulator' -derivedDataPath <dd> build
-cd ios/Features/Library && xcodebuild -scheme LibraryFeature -destination 'platform=iOS Simulator,name=<sim>' -derivedDataPath <dd> test
+cd ios/Features/Library && xcodebuild -scheme LibraryFeature -destination 'generic/platform=iOS Simulator' -derivedDataPath <dd> build
 
 # The whole app
 xcodebuild -project ios/Hydra.xcodeproj -scheme Hydra -destination 'generic/platform=iOS Simulator' -derivedDataPath <dd> build
@@ -238,7 +238,7 @@ data finish without a value), or `-HydraHang <area>[,<area>]` to make them never
 loading states: `-HydraFail library,friends`, `-HydraHang notifications`. Areas: `library`, `hiddenGames` (only the
 library's hidden games), `catalogue`, `friends`, `chat`, `officialChat`, `profile`, `recompilations`, `cloud`,
 `leaderboards`, `screenshots`, `notifications`, `settings`, or `all`. HydraKit reads both itself (`FakeFaults`,
-Debug only), and tests pass a `FakeFaults` to a fake's `init`. Add `-HydraGift YES` to put a cloud gift in the fake inbox, so
+Debug only). Add `-HydraGift YES` to put a cloud gift in the fake inbox, so
 the gift prompt opens over the tabs on launch.
 
 Screenshots from the command line can't tap, so a state behind a tap (a sheet, a dialog, a menu,
@@ -254,12 +254,11 @@ only, and opens that state once per launch:
 ```
 
 `DebugOpen.contains(_:)` checks without consuming, and `DebugOpen.state(in: "search")` returns the
-first state for a feature. Real taps, swipes and long-presses are covered by the XCUITests in
-`ios/UITests/` (`HydraUITestCase.launch(route:open:signedOut:offline:extra:)`).
+first state for a feature. Try taps, swipes and long-presses by hand.
 
 List the states your feature supports in a comment at the top of its entry screen.
 
-Previews and view-model tests use the same fakes (`FakeLibraryRepository()`, `HydraDependencies.fake()`).
+Previews use the same fakes (`FakeLibraryRepository()`, `HydraDependencies.fake()`).
 Look at what you built, next to the Android screen's code, and fix what's off before you open a pull
 request.
 
@@ -267,7 +266,6 @@ request.
 
 1. Everything in the matching Kotlin files is here: no stubs, no `fatalError`, no `TODO`, no screens
    or states left out.
-2. Builds with **zero warnings** (strict concurrency included) and all tests pass.
-3. Tests: every Kotlin test for the code is ported, plus tests for mappers and view-model logic.
-4. `PARITY.md` has a line for each behaviour you added or changed.
-5. The pull request says what differs from Android and why, and what you couldn't verify.
+2. Builds with **zero warnings** (strict concurrency included).
+3. `PARITY.md` has a line for each behaviour you added or changed.
+4. The pull request says what differs from Android and why, and what you couldn't verify.

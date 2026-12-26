@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 
 /// Small values that outlive the process: Android's SharedPreferences / DataStore. `UserDefaults`
-/// in the app (`UserDefaultsKeyValueStore`), memory in tests and previews (`InMemoryKeyValueStore`).
+/// in the app (`UserDefaultsKeyValueStore`), memory in previews and fake runs (`InMemoryKeyValueStore`).
 /// Keys are namespaced by the Android preferences file they came from: `hydra_display.library_sort`.
 public protocol KeyValueStore: Sendable {
     func string(forKey key: String) -> String?
@@ -73,7 +73,7 @@ public final class UserDefaultsKeyValueStore: KeyValueStore, @unchecked Sendable
     }
 }
 
-/// Preferences that last as long as the object: for tests and previews.
+/// Preferences that last as long as the object: for previews and fake runs.
 public final class InMemoryKeyValueStore: KeyValueStore {
     private enum Value: Sendable {
         case string(String), bool(Bool), int64(Int64), strings([String])

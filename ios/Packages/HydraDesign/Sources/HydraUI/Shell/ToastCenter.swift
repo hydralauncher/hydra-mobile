@@ -26,7 +26,7 @@ public final class ToastCenter {
 
     /// - Parameters:
     ///   - hold: how long each toast stays.
-    ///   - announce: reads each message to VoiceOver; tests record it instead.
+    ///   - announce: reads each message to VoiceOver.
     public init(
         hold: Duration = ToastCenter.hold,
         announce: @escaping @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }

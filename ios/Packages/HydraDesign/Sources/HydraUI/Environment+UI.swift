@@ -2,8 +2,8 @@ import SwiftUI
 import HydraModel
 
 // App-wide values the shared composites read, Android's composition locals in core/ui. The app
-// shell provides them (see the TabShell requests in the core/ui port report); previews and tests
-// get the defaults below.
+// shell provides them (see the TabShell requests in the core/ui port report); previews get
+// the defaults below.
 
 extension EnvironmentValues {
     /// Android's `LocalDisplayPreferences`: how this device shows things (mature-content alert,

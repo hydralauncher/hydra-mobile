@@ -1,8 +1,8 @@
 import Foundation
 import HydraModel
 
-/// Seeded sample data shared by the fake repositories, for previews and view-model tests.
-/// Ids, dates and counts are fixed so tests can assert on them.
+/// Seeded sample data shared by the fake repositories, for previews and fake runs.
+/// Ids, dates and counts are fixed, so a screen looks the same every time.
 public enum FakeData {
     /// A fixed "now" (2025-12-15 12:00 UTC) in milliseconds, so sample timestamps never drift.
     public static let now: Int64 = 1_765_800_000_000
@@ -359,16 +359,14 @@ public enum FakeData {
 
     public static let marinaGame = CurrentGame(game: summary(eldenRing), sessionMinutes: 95, iconUrl: eldenRing.coverUrl)
 
-    /// `friends` plus an in-game friend at the end. Kept apart from `friends` because Home and Friends
-    /// tests count who is online and who is playing; `HydraDependencies.fake()` (the app and previews)
-    /// uses this one.
+    /// `friends` plus an in-game friend at the end. `HydraDependencies.fake()` uses this one.
     public static let friendsWithInGame = friends + [Friend(user: marina, presence: .inGame, currentGame: marinaGame)]
 
     public static let friendRequests = [
         FriendRequest(id: "fr-1", user: stranger, direction: .received, createdAt: now - day),
     ]
 
-    /// `friendRequests` plus one you sent. Kept apart for the same reason as `friendsWithInGame`.
+    /// `friendRequests` plus one you sent.
     public static let friendRequestsWithSent = friendRequests + [
         FriendRequest(id: "fr-2", user: theo, direction: .sent, createdAt: now - 2 * day),
     ]

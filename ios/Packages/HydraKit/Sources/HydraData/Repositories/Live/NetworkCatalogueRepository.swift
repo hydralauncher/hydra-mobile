@@ -31,7 +31,6 @@ public final class NetworkCatalogueRepository: CatalogueRepository, Sendable {
 
     /// `language` is the device's language code (`pt`); `steamMetadataLanguage` is the one Steam metadata is asked in
     /// (`NetworkCatalogueRepository.steamMetadataLanguage(for:)`).
-    /// `locale` and `now` are for tests, which can't swap the device locale or the clock like Android's do.
     public init(
         api: HydraAPI,
         steam: SteamStoreAPI,

@@ -173,7 +173,7 @@ private struct RefreshSpinnerRaiser: UIViewRepresentable {
     }
 }
 
-/// The math behind `heroScrollFade` and `heroStretch`, kept pure for tests.
+/// The math behind `heroScrollFade` and `heroStretch`.
 public enum HeroScrollMath {
     /// The scale, from the bottom edge, at which a hero `height` tall also covers `pull` above it.
     public static func stretch(pull: CGFloat, height: CGFloat) -> CGFloat {

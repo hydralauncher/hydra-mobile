@@ -17,7 +17,7 @@ public final class AccountRepository: Sendable {
     private let languageSynced = Mutex(false)
 
     /// Follows the session for as long as the app runs, like Android's `@Singleton`.
-    /// `locale` is the device's (`DeviceLocale.current`); tests pass their own.
+    /// `locale` is the device's (`DeviceLocale.current`).
     public init(
         api: HydraAPI,
         session: any SessionRepository,

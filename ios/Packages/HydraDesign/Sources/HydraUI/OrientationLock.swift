@@ -34,9 +34,8 @@ public enum OrientationLock {
         idiom == .pad ? .all : mask
     }
 
-    /// Asks the active scenes to re-read the supported orientations. Replaced in tests, which have
-    /// no scenes.
-    static var apply: @MainActor (UIInterfaceOrientationMask) -> Void = { mask in
+    /// Asks the active scenes to re-read the supported orientations.
+    private static let apply: @MainActor (UIInterfaceOrientationMask) -> Void = { mask in
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
             guard scene.traitCollection.userInterfaceIdiom != .pad else { continue }

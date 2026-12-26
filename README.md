@@ -75,7 +75,7 @@ iOS, on a Mac with Xcode 27:
 open ios/Hydra.xcodeproj
 ```
 
-[docs/development.md](docs/development.md) covers the environments, tests, CI and releases.
+[docs/development.md](docs/development.md) covers the environments, CI and releases.
 
 ## Contributing
 

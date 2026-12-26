@@ -34,7 +34,7 @@ struct CropGestureStep: Equatable {
     }
 }
 
-/// The crop stage's arithmetic, kept pure for tests. Offsets are the image's top-left corner
+/// The crop stage's arithmetic. Offsets are the image's top-left corner
 /// relative to the frame's, so they're never positive; scales are points per image pixel.
 enum CropMath {
     static let maxZoom: CGFloat = 5

@@ -252,11 +252,6 @@ final class ReviewsViewModel {
         }
     }
 
-    /// Waits for the page in flight, for tests.
-    func settle() async {
-        await pageTask?.value
-    }
-
     // MARK: Review actions
 
     func voteReview(_ review: Review, _ vote: Vote) async -> Bool {
