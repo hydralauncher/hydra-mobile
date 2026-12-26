@@ -31,10 +31,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Gradle and R8 run faster on 25 than on 17. The app is still compiled for Java 17, and its
+      # code comes out byte for byte the same.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 25
 
       # By default only main saves the cache, so every push to a branch rebuilt everything that
       # differs from main. The key lets the configuration cache be saved too.

@@ -77,6 +77,8 @@ CI gets every key and credential from repository secrets, which are managed outs
 
 Each run keeps two artifacts for 7 days: `hydra-mobile-<versionName>.apk`, unzipped so it installs straight from the phone, and `hydra-mobile-<versionName>-mapping`, the R8 mapping that makes crash stack traces readable.
 
+CI runs Gradle on JDK 25, because it builds faster than on 17. The app still targets Java 17, and a build on JDK 17 makes the same code.
+
 Only main builds the real app, against production. Every other branch builds Hydra Staging.
 
 | Build | `versionName` | `versionCode` |
