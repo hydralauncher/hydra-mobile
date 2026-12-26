@@ -23,6 +23,11 @@ jobs:
       GOOGLE_SERVICES_SECRET: ${{ github.ref == 'refs/heads/main' && 'GOOGLE_SERVICES_JSON_BASE64' || 'STAGING_GOOGLE_SERVICES_JSON_BASE64' }}
       # Main keeps two entries of the configuration cache: its own, and the one for other branches.
       GRADLE_OPTS: -Dorg.gradle.configuration-cache.entries-per-key=2
+      # One build is over before the JVM's optimizing compiler pays off, so here only the quick one
+      # runs. It needs more room for its code than it gets by default. This isn't in gradle.properties
+      # because Gradle keeps running on a developer's machine, where the optimizing one is worth it.
+      GRADLE_JVM_ARGS: -Xmx3g -XX:MetaspaceSize=1g -Dfile.encoding=UTF-8 -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=512m
+      KOTLIN_JVM_ARGS: -Xmx3g -XX:MetaspaceSize=512m -Dfile.encoding=UTF-8 -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=512m
     # A newer push replaces the build in flight. The Play upload has its own group, so this never
     # cancels an upload halfway.
     concurrency:
@@ -176,7 +181,7 @@ jobs:
           if [ "$IS_RELEASE" = "true" ]; then
             tasks+=(:app:bundleRelease)
           fi
-          ./gradlew "${tasks[@]}"
+          ./gradlew "-Dorg.gradle.jvmargs=$GRADLE_JVM_ARGS" "-Pkotlin.daemon.jvmargs=$KOTLIN_JVM_ARGS" "${tasks[@]}"
 
           mkdir -p "$RUNNER_TEMP/dist"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/dist/$APK_NAME.apk"
@@ -250,7 +255,9 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           HYDRA_POSTHOG_TOKEN: ""
           HYDRA_ANALYTICS_CONFIG_URL: ""
-        run: ./gradlew "-Phydra.env=$HYDRA_ENV" :app:assembleRelease --dry-run
+        run: >-
+          ./gradlew "-Dorg.gradle.jvmargs=$GRADLE_JVM_ARGS" "-Pkotlin.daemon.jvmargs=$KOTLIN_JVM_ARGS"
+          "-Phydra.env=$HYDRA_ENV" :app:assembleRelease --dry-run
 
   # Play needs a versionCode that only goes up. GITHUB_RUN_NUMBER does, but re-running a run whose
   # upload already went through reuses its number, and Play will reject it.
