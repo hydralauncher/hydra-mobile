@@ -28,6 +28,15 @@ jobs:
       BUNDLE_ID: gg.hydralauncher.mobile
       TEAM_ID: 48M82CMKHJ
     steps:
+      # Xcode is slow to start on a new machine, so that happens during the checkout and the download
+      # of the build cache.
+      - name: Wake Xcode up
+        background: true
+        continue-on-error: true
+        run: |
+          xcodebuild -version
+          xcrun actool --version > /dev/null
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: App Store Connect key
@@ -121,6 +130,18 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm/manifests
           key: testflight-build-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # These turn the addresses in MetricKit crash reports into names. Kept as long as a TestFlight
+      # build lasts. They upload during the export.
+      - name: Upload dSYMs
+        id: dsyms
+        background: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hydra-ios-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}-dSYMs
+          path: ${{ runner.temp }}/Hydra.xcarchive/dSYMs/
+          retention-days: 90
+          if-no-files-found: error
+
       # The export takes the app's entitlements from the archive's signature. An unsigned archive has
       # none, and the app would ship without push, so they go on with an ad hoc signature first.
       - name: Add the entitlements
@@ -184,15 +205,9 @@ jobs:
           check_bundle "$app" "$BUNDLE_ID"
           check_bundle "$extension" "$BUNDLE_ID.NotificationService"
 
-      # These turn the addresses in MetricKit crash reports into names. Kept as long as a TestFlight
-      # build lasts.
-      - name: Upload dSYMs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: hydra-ios-${{ env.VERSION }}-${{ env.BUILD_NUMBER }}-dSYMs
-          path: ${{ runner.temp }}/Hydra.xcarchive/dSYMs/
-          retention-days: 90
-          if-no-files-found: error
+      # No build goes to TestFlight without its dSYMs.
+      - name: Wait for the dSYMs
+        wait: dsyms
 
       - name: Upload to TestFlight
         env:
