@@ -79,6 +79,8 @@ Each run keeps two artifacts for 7 days: `hydra-mobile-<versionName>.apk`, unzip
 
 CI runs Gradle on JDK 25, because it builds faster than on 17. The app still targets Java 17, and a build on JDK 17 makes the same code.
 
+A branch's first build starts from main's cache, and later ones from the branch's own. The first build after a change to the build scripts takes longer, because Gradle has to work out the tasks again.
+
 Only main builds the real app, against production. Every other branch builds Hydra Staging.
 
 | Build | `versionName` | `versionCode` |
