@@ -120,8 +120,8 @@ enum GameDebugFixture: String, CaseIterable {
     }
 }
 
-/// A catalogue that forwards to `base` except where a closure says otherwise: the screenshot
-/// fixtures, and tests that need a failure or a fixed answer.
+/// A catalogue that forwards to `base` except where a closure says otherwise, for the
+/// screenshot fixtures.
 final class OverridingCatalogue: CatalogueRepository {
     typealias DetailsOverride = @Sendable (_ gameId: String, _ base: AsyncThrowingStream<GameDetails, any Error>) -> AsyncThrowingStream<GameDetails, any Error>
 

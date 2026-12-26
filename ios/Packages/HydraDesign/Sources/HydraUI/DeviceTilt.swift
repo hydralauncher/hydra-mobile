@@ -49,7 +49,7 @@ public final class DeviceTilt {
     }
 }
 
-/// The smoothing behind `DeviceTilt`, kept pure for tests.
+/// The smoothing behind `DeviceTilt`.
 public struct TiltFilter: Equatable {
     /// Tilt that reaches full strength (±1) at this many radians away from the resting angle.
     public static let maxTiltRadians = 0.35

@@ -4,7 +4,7 @@ import Synchronization
 import HydraData
 import HydraModel
 
-// Richer sample data than `FakeData` for the subpages' previews, tests and `-HydraOpen
+// Richer sample data than `FakeData` for the subpages' previews and `-HydraOpen
 // subpages.fixtures` screenshots: achievement sets, spoilers, souvenirs, a ready comparison and a
 // long review thread. Debug only.
 
@@ -143,20 +143,14 @@ final class FixtureCatalogueRepository: CatalogueRepository {
 
     typealias Details = Answer<GameDetails>
 
-    /// The calls the screens make, by name, for tests that check what loads again.
-    enum Call: Hashable, Sendable {
-        case gameDetails, compareAchievements, review, reviewPage
-    }
-
     private let base: FakeCatalogueRepository
-    private let answers: Mutex<Answers>
-    private let callCounts = Mutex<[Call: Int]>([:])
+    private let answers: Answers
 
     private struct Answers: Sendable {
-        var details: Details
-        var comparison: Answer<HydraModel.ComparisonResult>
-        var thread: Answer<Void>
-        var reviewPages: Answer<Void>
+        let details: Details
+        let comparison: Answer<HydraModel.ComparisonResult>
+        let thread: Answer<Void>
+        let reviewPages: Answer<Void>
     }
 
     /// `thread` gates `review` and `replyPage` (`.never` keeps the thread loading), `reviewPages`
@@ -170,38 +164,12 @@ final class FixtureCatalogueRepository: CatalogueRepository {
         replies: [String: [ReviewReply]] = ["rv-1": SubpageFixtures.replies]
     ) {
         base = FakeCatalogueRepository(games: FakeData.games, reviews: reviews, replies: replies)
-        answers = Mutex(Answers(details: details, comparison: comparison, thread: thread, reviewPages: reviewPages))
-    }
-
-    /// What `gameDetails` answers from now on (a screen coming back follows the stream again).
-    func answerDetails(_ details: Details) {
-        answers.withLock { $0.details = details }
-    }
-
-    /// What `compareAchievements` answers from now on.
-    func answerComparison(_ comparison: Answer<HydraModel.ComparisonResult>) {
-        answers.withLock { $0.comparison = comparison }
-    }
-
-    /// What `review` and `replyPage` wait on from now on.
-    func answerThread(_ thread: Answer<Void>) {
-        answers.withLock { $0.thread = thread }
-    }
-
-    /// How many times `call` was made.
-    func count(_ call: Call) -> Int {
-        callCounts.withLock { $0[call] ?? 0 }
-    }
-
-    private func record(_ call: Call) {
-        callCounts.withLock { $0[call, default: 0] += 1 }
+        answers = Answers(details: details, comparison: comparison, thread: thread, reviewPages: reviewPages)
     }
 
     func gameDetails(gameId: String) -> AsyncThrowingStream<GameDetails, any Error> {
-        record(.gameDetails)
-        let details = answers.withLock { $0.details }
-        return AsyncThrowingStream { continuation in
-            switch details {
+        AsyncThrowingStream { [answers] continuation in
+            switch answers.details {
             case let .value(value):
                 continuation.yield(value)
                 continuation.finish()
@@ -214,8 +182,7 @@ final class FixtureCatalogueRepository: CatalogueRepository {
     }
 
     func compareAchievements(gameId: String, userId: String) async throws -> HydraModel.ComparisonResult {
-        record(.compareAchievements)
-        return try await answers.withLock { $0.comparison }.resolve()
+        try await answers.comparison.resolve()
     }
 
     func featured() -> AsyncThrowingStream<Game?, any Error> { base.featured() }
@@ -227,8 +194,7 @@ final class FixtureCatalogueRepository: CatalogueRepository {
     func surpriseGameId() async throws -> String? { try await base.surpriseGameId() }
     func cardStats(gameId: String) async throws -> GameStats? { try await base.cardStats(gameId: gameId) }
     func reviewPage(gameId: String, sort: ReviewSort, skip: Int, take: Int, recompilationSlug: String?) async throws -> ReviewPage {
-        record(.reviewPage)
-        try await answers.withLock { $0.reviewPages }.resolve()
+        try await answers.reviewPages.resolve()
         return try await base.reviewPage(gameId: gameId, sort: sort, skip: skip, take: take, recompilationSlug: recompilationSlug)
     }
     func hasReviewed(gameId: String, recompilationSlug: String?) async throws -> Bool? { try await base.hasReviewed(gameId: gameId, recompilationSlug: recompilationSlug) }
@@ -238,13 +204,12 @@ final class FixtureCatalogueRepository: CatalogueRepository {
     var reviewUpdates: AsyncStream<[String: Review]> { base.reviewUpdates }
     var currentReviewUpdates: [String: Review] { base.currentReviewUpdates }
     func review(gameId: String, reviewId: String, recompilationSlug: String?) async throws -> Review {
-        record(.review)
-        try await answers.withLock { $0.thread }.resolve()
+        try await answers.thread.resolve()
         return try await base.review(gameId: gameId, reviewId: reviewId, recompilationSlug: recompilationSlug)
     }
     func rememberReviews(reviews: [Review]) { base.rememberReviews(reviews: reviews) }
     func replyPage(gameId: String, reviewId: String, skip: Int, take: Int) async throws -> ReplyPage {
-        try await answers.withLock { $0.thread }.resolve()
+        try await answers.thread.resolve()
         return try await base.replyPage(gameId: gameId, reviewId: reviewId, skip: skip, take: take)
     }
     func voteReview(gameId: String, reviewId: String, vote: Vote) async throws -> Bool { try await base.voteReview(gameId: gameId, reviewId: reviewId, vote: vote) }

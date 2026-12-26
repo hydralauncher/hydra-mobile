@@ -18,6 +18,6 @@ public struct ScreenAction: Sendable {
 }
 
 extension EnvironmentValues {
-    /// Does nothing until the app provides it (previews, tests).
+    /// Does nothing until the app provides it (previews).
     @Entry public var screen = ScreenAction { _ in }
 }

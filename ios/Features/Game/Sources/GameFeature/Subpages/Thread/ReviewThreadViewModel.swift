@@ -214,11 +214,6 @@ final class ReviewThreadViewModel {
         }
     }
 
-    /// Waits for the page in flight, for tests.
-    func settle() async {
-        await pageTask?.value
-    }
-
     // MARK: Votes
 
     /// Casts `vote` on the review, or takes it back when it's already yours.

@@ -9,7 +9,7 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
-/** Shared Retrofit construction, also used by tests against MockWebServer. */
+/** Shared Retrofit construction. */
 fun hydraRetrofit(client: OkHttpClient, baseUrl: String): Retrofit = Retrofit.Builder()
     .baseUrl(baseUrl)
     .client(client)

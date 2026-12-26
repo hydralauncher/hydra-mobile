@@ -26,9 +26,6 @@ final class HiddenGamesViewModel {
         if let state { uiState = state }
     }
 
-    /// Tests put the model in a state the fake repository can't produce.
-    func pinForTest(_ state: HiddenGamesUiState) { uiState = state }
-
     /// Whether a load has finished; the list loads once, as Android's view model does in `init`,
     /// not each time the screen comes back from a game page.
     private var loaded = false

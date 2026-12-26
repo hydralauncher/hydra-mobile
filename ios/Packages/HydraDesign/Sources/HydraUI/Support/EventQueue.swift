@@ -43,9 +43,6 @@ public final class EventQueue<Event: Sendable> {
         return stream
     }
 
-    /// Whether events are waiting for a listener. For tests.
-    public var hasPending: Bool { !pending.isEmpty }
-
     private func stopListening(_ id: UUID) {
         if listener?.id == id { listener = nil }
     }

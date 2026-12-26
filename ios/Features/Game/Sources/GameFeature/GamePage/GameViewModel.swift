@@ -69,8 +69,8 @@ final class GameViewModel {
     @ObservationIgnored private var suggestionTask: Task<Void, Never>?
     @ObservationIgnored private var reviewedTask: Task<Void, Never>?
     @ObservationIgnored private var achievementsUnlocked: Int?
-    /// A library edit is running (tests wait on it).
-    @ObservationIgnored private(set) var libraryBusy = false
+    /// A library edit is running.
+    @ObservationIgnored private var libraryBusy = false
     @ObservationIgnored private var queuedLibraryAction: (@MainActor () async -> Void)?
 
     init(

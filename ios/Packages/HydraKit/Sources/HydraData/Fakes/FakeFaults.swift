@@ -10,7 +10,6 @@ import Foundation
 ///
 /// An area is a name from `Area` (`all` for every one). `hiddenGames` is only the library's hidden
 /// games, so `-HydraFail hiddenGames` leaves the rest of the library working. Release builds ignore both.
-/// The fakes take a `FakeFaults` so tests can switch an area without launch arguments.
 public struct FakeFaults: Sendable, Equatable {
     public enum Area: String, Sendable, CaseIterable {
         case library, hiddenGames, catalogue, friends, chat, officialChat, profile

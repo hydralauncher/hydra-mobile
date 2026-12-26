@@ -597,8 +597,8 @@ internal class NetworkChatRepository @Inject constructor(
         scope.launch { offline.write(Shelf.Account, TRUSTED_HOSTS_KEY, HOSTS, hosts.toList()) }
     }
 
-    /** One realtime event; internal so tests can feed the socket's frames in. */
-    internal suspend fun handle(envelope: RealtimeEnvelopeDto) {
+    /** One realtime event. */
+    private suspend fun handle(envelope: RealtimeEnvelopeDto) {
         when (envelope.event) {
             "notification" -> {
                 notificationSignalFlow.tryEmit(Unit)

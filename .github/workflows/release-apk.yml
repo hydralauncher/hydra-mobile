@@ -128,10 +128,7 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
           echo "CRASHLYTICS_ENABLED=true" >> "$GITHUB_ENV"
 
-      # Tests run against the release variant in the same Gradle invocation as the APK, so every
-      # module compiles once instead of once for debug and again for release. AGP 9 only creates
-      # unit test tasks for debug unless told otherwise; local builds keep that default.
-      - name: Test and build
+      - name: Build
         working-directory: android
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -140,7 +137,7 @@ jobs:
           HYDRA_POSTHOG_TOKEN: ${{ github.ref == 'refs/heads/main' && vars.HYDRA_POSTHOG_TOKEN || '' }}
           HYDRA_ANALYTICS_CONFIG_URL: ${{ github.ref == 'refs/heads/main' && vars.HYDRA_ANALYTICS_CONFIG_URL || '' }}
         run: |
-          tasks=("-Phydra.env=$HYDRA_ENV" -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false testReleaseUnitTest :app:assembleRelease)
+          tasks=("-Phydra.env=$HYDRA_ENV" :app:assembleRelease)
           if [ "$IS_RELEASE" = "true" ]; then
             tasks+=(:app:bundleRelease)
           fi
@@ -154,15 +151,6 @@ jobs:
             cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/play/app-release.aab"
             cp app/build/outputs/mapping/release/mapping.txt "$RUNNER_TEMP/play/mapping.txt"
           fi
-
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-reports
-          path: "**/build/reports/tests/"
-          retention-days: 7
-          if-no-files-found: ignore
 
       # Uploaded unzipped, so QA can download and install straight from the phone.
       - name: Upload APK

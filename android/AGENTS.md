@@ -67,14 +67,13 @@ All text is in string resources, in four languages: `values`, `values-pt-rBR`, `
 
 The English text in `values` is also the iOS text. When you change it, change it there too.
 
-## Building and testing
+## Building
 
 ```sh
 ./gradlew :app:assembleDebug
-./gradlew testDebugUnitTest
 ./gradlew :app:assembleDebug -Phydra.env=staging
 ```
 
-Unit tests cover mappers, repositories and rules, with plain JUnit and the JSON fixtures in `src/test/resources`. iOS has copies of those fixtures and tests, so update both.
+There are no tests, and new ones aren't wanted (see the root [AGENTS.md](../AGENTS.md)). Build the app and use the screens you changed.
 
 R8 shrinks release builds. If you add something it can't see (reflection, a class named only in a string), check a release build too: `./gradlew :app:assembleRelease`.

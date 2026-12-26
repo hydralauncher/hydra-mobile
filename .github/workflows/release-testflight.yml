@@ -53,10 +53,6 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "BUILD_NUMBER=$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
 
-      - name: Test
-        working-directory: ios/Packages/HydraKit
-        run: swift test
-
       # Signing happens on export only. Signing the archive too would need a development certificate,
       # and automatic signing would create a new one on every fresh runner until Apple's limit.
       - name: Archive

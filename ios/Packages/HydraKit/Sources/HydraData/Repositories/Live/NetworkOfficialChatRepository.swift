@@ -7,7 +7,7 @@ import Synchronization
 /// foreground and online, as often as the API's `nextPollSeconds` allows (at least a minute apart).
 ///
 /// Port of Android's `NetworkOfficialChatRepository`. `language` is the device's language tag
-/// (Kotlin's `Locale.getDefault().toLanguageTag()`). `now` and `sleep` are injectable for tests.
+/// (Kotlin's `Locale.getDefault().toLanguageTag()`).
 final class NetworkOfficialChatRepository: OfficialChatRepository {
     static let pageSize = 30
     static let minPollSeconds = 60

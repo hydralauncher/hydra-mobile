@@ -125,7 +125,7 @@ final class NetworkChatRepository: ChatRepository {
         )
     }
 
-    /// `transport` opens the realtime socket; tests pass a fake one.
+    /// `transport` opens the realtime socket.
     init(
         api: HydraAPI,
         session: any SessionRepository,

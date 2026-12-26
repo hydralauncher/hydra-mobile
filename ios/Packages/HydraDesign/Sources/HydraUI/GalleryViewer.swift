@@ -96,7 +96,7 @@ public struct GalleryViewerActions {
     }
 }
 
-/// The viewer's rules, kept pure for tests.
+/// The viewer's rules.
 enum GalleryViewerMath {
     static let maxZoom: CGFloat = 5
     static let doubleTapZoom: CGFloat = 2.5

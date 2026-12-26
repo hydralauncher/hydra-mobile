@@ -5,7 +5,7 @@ import UIKit
 import HydraData
 import HydraModel
 
-// Debug-only: scripted chat repositories for previews, view-model tests, and the screenshot
+// Debug-only: scripted chat repositories for previews and the screenshot
 // scenarios behind `-HydraChatScenario <name>` (with `-HydraFakes YES`):
 //
 //   conversation: long, images, empty, loading, error, notFriends, offline, typing, failed, noImages

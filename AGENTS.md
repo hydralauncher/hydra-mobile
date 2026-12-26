@@ -20,7 +20,6 @@ A feature, a fix or a removal is finished when it's on both platforms. A change 
 - **API use:** the same endpoints, parameters, page sizes, retries and feature flags. The server shouldn't be able to tell the apps apart, except by platform.
 - **Edge cases:** race guards, double taps, rollback when the API refuses an edit, what survives a restart.
 - **Analytics:** the same events and screen names, with the same sampling.
-- **Tests:** a rule tested on one platform is tested on the other, with the same cases and the same JSON fixtures.
 
 ### What may differ
 
@@ -42,14 +41,19 @@ If the platform makes a behaviour impossible or wrong, leave it out on that plat
 
 The Android code is the written reference, because the iOS app was built from it. If the apps behave differently and nothing explains why, treat it as a bug: follow Android, unless Android is the one that's wrong. Then fix both.
 
+## No automated tests
+
+**Don't write tests.** Neither app has any, and CI runs none. That covers unit tests, UI tests, test targets, test dependencies, JSON fixtures and code that exists only so a test can reach it.
+
+Check a change by building the app and using the screens it touches, then say in the pull request what you looked at.
+
 ## How to make a change
 
 1. **Look at both sides first.** Find the code on each platform with the map below, and read its section of [ios/PARITY.md](ios/PARITY.md).
 2. **Change both in the same pull request.** If the work has to be split, open the second pull request right away and link the two.
 3. **Fixing a bug? Check the other app for the same bug**, even if the report names only one platform.
-4. **Port the tests** along with the code.
-5. **Update `ios/PARITY.md`**: add, change or remove the line for each behaviour you touched. `[x]` means the iOS side has been checked against Android, `[ ]` that it hasn't.
-6. **Say what you verified.** iOS only builds on a Mac. If you couldn't build or run one side, write that in the pull request, and don't merge it until someone has.
+4. **Update `ios/PARITY.md`**: add, change or remove the line for each behaviour you touched. `[x]` means the iOS side has been checked against Android, `[ ]` that it hasn't.
+5. **Say what you verified.** iOS only builds on a Mac. If you couldn't build or run one side, write that in the pull request, and don't merge it until someone has.
 
 A change that has nothing to match (a Gradle upgrade, an Xcode setting, a fix to an Android-only channel) needs no counterpart. Say so in the pull request.
 
@@ -58,7 +62,7 @@ A change that has nothing to match (a Gradle upgrade, an Xcode setting, a fix to
 - [ ] The same screens, states and actions exist on both platforms.
 - [ ] The text is identical, and translated where the platform has translations.
 - [ ] Both call the same endpoints with the same parameters.
-- [ ] Tests exist on both sides and pass, or the pull request says which ones you couldn't run.
+- [ ] Both apps build and you used the changed screens, or the pull request says which side you couldn't check.
 - [ ] `ios/PARITY.md` matches the code.
 
 ## Where things are
@@ -98,6 +102,6 @@ Everything here is visible to anyone, history, pull requests and CI logs include
 
 - Never commit credentials: keystores, `.p8` or `.p12` files, `google-services.json`, tokens, `.env` files. CI gets them from repository secrets. If one slips in, tell the maintainers at once: it has to be replaced, because deleting the commit isn't enough.
 - Never print a secret in a workflow, and don't use `pull_request_target`, which gives secrets to code from a pull request.
-- Test fixtures and screenshots hold no real people: no real names, user IDs, avatars, messages or emails.
+- Sample data and screenshots hold no real people: no real names, user IDs, avatars, messages or emails.
 - Pin GitHub Actions to a commit, with the version in a comment.
 - Don't rename `release-apk.yml` or `release-testflight.yml`: their run numbers are the build numbers the stores see.

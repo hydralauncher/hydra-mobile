@@ -10,4 +10,4 @@
 - iOS:
 - `ios/PARITY.md` updated: yes / not needed
 
-## How it was tested
+## How it was checked

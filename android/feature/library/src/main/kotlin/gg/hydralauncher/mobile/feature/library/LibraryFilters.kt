@@ -8,8 +8,8 @@ import java.text.Collator
 import java.text.Normalizer
 
 /*
- * The desktop library's filters and sorts (pages/library), kept free of Android so they can be
- * unit tested: category, collection, consoles and search all narrow the list together.
+ * The desktop library's filters and sorts (pages/library), kept free of Android:
+ * category, collection, consoles and search all narrow the list together.
  */
 
 enum class LibraryCategory {

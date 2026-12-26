@@ -33,8 +33,6 @@ public final class ReviewActions {
     @ObservationIgnored private let voting: ActionCooldown<String>
     @ObservationIgnored var toast: ToastAction = ToastAction { _ in }
     @ObservationIgnored var promptSignIn: (@MainActor (String) -> Void) = { _ in }
-    /// The running work, for tests to wait on.
-    @ObservationIgnored private(set) var pending: [Task<Void, Never>] = []
 
     public init(
         onVote: @escaping VoteRequest,
@@ -100,14 +98,7 @@ public final class ReviewActions {
     }
 
     private func run(_ work: @escaping @MainActor () async -> Void) {
-        pending.removeAll { $0.isCancelled }
-        pending.append(Task { @MainActor in await work() })
-    }
-
-    /// Waits for every vote, delete and report started so far.
-    func settle() async {
-        for task in pending { await task.value }
-        pending.removeAll()
+        Task { @MainActor in await work() }
     }
 }
 

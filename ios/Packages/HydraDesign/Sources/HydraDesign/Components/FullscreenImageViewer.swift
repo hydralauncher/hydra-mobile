@@ -102,7 +102,7 @@ extension View {
     }
 }
 
-/// The viewer's gesture arithmetic, kept pure for tests.
+/// The viewer's gesture arithmetic.
 public enum FullscreenViewerMath {
     /// The black backdrop fades as the picture is dragged away, down to 30%.
     public static func backdropOpacity(dismissDrag: CGFloat, dismissDistance: CGFloat) -> Double {

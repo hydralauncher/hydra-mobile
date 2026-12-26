@@ -10,9 +10,9 @@ public protocol SessionStore: Sendable {
     func clear() throws
 }
 
-/// One secret blob that outlives the process: the Keychain in the app (`KeychainItem`), memory in
-/// tests. It plays the part of Android's prefs plus `SessionCipher`: the Keychain encrypts at rest,
-/// so no cipher of our own sits on top.
+/// One secret blob that outlives the process: the Keychain (`KeychainItem`). It plays the part of
+/// Android's prefs plus `SessionCipher`: the Keychain encrypts at rest, so no cipher of our own sits
+/// on top.
 public protocol SecureItemStorage: Sendable {
     /// The stored bytes, or nil when there are none. Throws when they exist but can't be read
     /// right now (e.g. before the first unlock after a restart).

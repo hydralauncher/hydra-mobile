@@ -1,6 +1,6 @@
 # Development
 
-Notes for the team working on Hydra Mobile: how to build, test and release the two apps. [AGENTS.md](../AGENTS.md) has the rules for changing them, [android/AGENTS.md](../android/AGENTS.md) and [ios/AGENTS.md](../ios/AGENTS.md) the conventions of each one.
+Notes for the team working on Hydra Mobile: how to build and release the two apps. [AGENTS.md](../AGENTS.md) has the rules for changing them, [android/AGENTS.md](../android/AGENTS.md) and [ios/AGENTS.md](../ios/AGENTS.md) the conventions of each one.
 
 ## Environments
 
@@ -20,7 +20,6 @@ You need JDK 17 or later (Android Studio's bundled one works) and the Android SD
 ```sh
 cd android
 ./gradlew :app:assembleDebug           # APK in app/build/outputs/apk/debug
-./gradlew testDebugUnitTest            # every module's unit tests
 ./gradlew :feature:library:lintDebug   # lint one module, missing translations included
 ```
 
@@ -35,7 +34,7 @@ Push and Crashlytics need `android/app/google-services.json` (gitignored) from t
 You need a Mac with Xcode 27. Open `ios/Hydra.xcodeproj`, or build from the command line:
 
 ```sh
-(cd ios/Packages/HydraKit && swift test)   # models, network and data, on the Mac itself
+(cd ios/Packages/HydraKit && swift build)   # models, network and data, on the Mac itself
 xcodebuild -project ios/Hydra.xcodeproj -scheme Hydra -destination 'generic/platform=iOS Simulator' build
 ```
 
@@ -59,15 +58,15 @@ Debug builds started with `-HydraFakes YES` run on fake data, signed in, without
 | Rankings | `/leaderboards/*`. The tab shows while `/features` lists `GLOBAL_LEADERBOARDS` |
 | Recent searches | On the device |
 
-Both apps test their decoding and mapping against the same JSON files: `android/core/*/src/test/resources`, copied to `ios/Packages/HydraKit/Tests/*/Fixtures`. They are anonymised captures of real responses, except `answers.json`, which follows the API's reply format with the IDs of `reviews.json`.
-
 ## CI
+
+The workflows only build and release. There are no automated tests.
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `release-apk.yml` | pushes that touch `android/` or the workflow, on demand | unit tests and a signed Android APK; on main, also the Play release |
+| `release-apk.yml` | pushes that touch `android/` or the workflow, on demand | a signed Android APK; on main, also the Play release |
 | `release-play.yml` | on demand, main only | sends the build on internal testing to production on Google Play, with release notes |
-| `release-testflight.yml` | pushes to main that touch `ios/` or the workflow, on demand | HydraKit tests and a TestFlight build |
+| `release-testflight.yml` | pushes to main that touch `ios/` or the workflow, on demand | a TestFlight build |
 | `analytics-control.yml` | on demand, main only | changes the share of devices that send usage data |
 
 Don't rename `release-apk.yml` or `release-testflight.yml`. Their run numbers are the Android `versionCode` and the iOS build number, and a renamed workflow starts again at 1, which the stores refuse.

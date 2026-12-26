@@ -22,12 +22,12 @@ protocol RealtimeSocket: Sendable {
     func close(code: Int)
 }
 
-/// Opens sockets: `URLSessionRealtimeTransport` in the app, a fake in tests.
+/// Opens sockets: `URLSessionRealtimeTransport` in the app.
 protocol RealtimeTransport: Sendable {
     func connect(_ request: URLRequest) -> any RealtimeSocket
 }
 
-/// Kotlin's `Random` as `RealtimeConnection` uses it, injectable for tests.
+/// Kotlin's `Random` as `RealtimeConnection` uses it.
 protocol RealtimeRandom: Sendable {
     /// Kotlin's `nextLong(until)`: from 0 up to, not including, `until`.
     func nextLong(_ until: Int64) -> Int64
@@ -47,7 +47,7 @@ struct SystemRealtimeRandom: RealtimeRandom {
 /// so `opens()` tells the caller to catch up each time it opens.
 ///
 /// Port of Android's `chat/RealtimeConnection.kt`. The clock, the random source and the wait
-/// between attempts are injected (Kotlin's tests get `delay` from the test dispatcher).
+/// between attempts are injected.
 final class RealtimeConnection: Sendable {
     static let pingSeconds: Int64 = 30
     static let tokenMarginMillis: Int64 = 30_000

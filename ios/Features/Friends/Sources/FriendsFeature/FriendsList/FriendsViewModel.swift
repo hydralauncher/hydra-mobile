@@ -208,9 +208,6 @@ final class FriendsViewModel {
         addFriendState = AddFriendUiState()
     }
 
-    /// Waits for the lookup in flight, for tests.
-    func settleLookup() async { await lookupTask?.value }
-
     private func act(_ success: FriendsEvent, _ action: @escaping @Sendable (any FriendsRepository) async throws -> Bool) {
         guard networkMonitor.currentIsOnline else {
             events.send(.offline)

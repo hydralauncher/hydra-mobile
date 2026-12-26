@@ -43,7 +43,7 @@ extension CatalogueSearchResultDTO {
 
 /// Merges Hydra assets (artwork) with the store's text and media: Steam's app details for Steam
 /// games, Hydra's Epic store page (`epic`) for Epic games, LaunchBox shop details (`classic`) for
-/// classics. `locale` is an addition for tests: Android's test swaps the default locale instead.
+/// classics. `locale` is the device's unless given.
 func detailedGame(
     shop: String,
     objectId: String,

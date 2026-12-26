@@ -2,7 +2,7 @@ import Foundation
 import HydraModel
 
 /// In-memory `LeaderboardsRepository` with the same five-person board for every metric.
-/// `features` is on; flip it with `setFeatures(_:)` to test the disabled states.
+/// `features` is on; flip it with `setFeatures(_:)` to see the disabled states.
 public final class FakeLeaderboardsRepository: LeaderboardsRepository {
     private let featureState: ValueBroadcast<LeaderboardFeatures>
     private let you: LeaderboardUser?
