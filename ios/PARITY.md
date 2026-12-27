@@ -194,6 +194,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 
 ### Mature content
 - [x] Mature dialog: title/message, "Continue" (`core_ui_mature_continue`) / "Go back" (`core_ui_mature_go_back`); outside-tap does NOT dismiss, back = go back — `MatureContent.kt:17`
+  ↳ iOS: an alert that closes for good once a button is tapped, so it doesn't come back over the previous screen while the page slides away; the content stays covered until it's gone, and opening the page again asks again
 - [x] Game variant: title `core_ui_mature_game_title` "This game contains inappropriate content", message `core_ui_mature_game_message` "%1$s contains content that may not be suitable for all ages. Are you sure you want to continue?" — `MatureContent.kt:46`
 - [x] ⚠︎ Mature cover: blur(radius) + black scrim of `dim`; on Android < 12 (no blur) opaque-ish 0.92 scrim instead — `MatureContent.kt:55`
 - [x] Respect `DisplayPreferences.disableMatureContentAlert` (when true no alert/cover) — `GalleryViewer.kt:151`
