@@ -1326,6 +1326,7 @@ Invoked ProfileScreen.kt:840-863; opened via `onGameLongClick` (ProfileScreen.kt
 - [x] ⚠︎ System back (gesture/button) while a detail is shown returns to the list instead of closing the sheet — `ProfileBadges.kt:151`
   ↳ iOS: the sheet's back button ("All badges") and edge swipe
 - [ ] Detail: back arrow (a11y "All badges", `profile_badges_back`) top-left; 176dp soft white radial glow (`#F0F1F7` at ~10% alpha) with 128dp art; centred title (titleLarge); centred description (bodyMedium, Body colour) if not blank; "Unlocked on <long date>" (`profile_badge_unlocked_on`, locale LONG date) in a bordered 6dp-corner chip, only if `unlockedAt > 0` — `ProfileBadges.kt:282-345`
+  ↳ iOS: the detail scrolls only when it's taller than the sheet, as with large text; otherwise it stays put
   ↳ iOS: all of it except the 176 pt radial glow, left out on purpose as decoration
 - [x] ⚠︎ Badge art loaded at ORIGINAL size, aspect-fit, no placeholder tile (transparent self-framed art) — `ProfileBadges.kt:351-362`
 - [x] Selected badge is tracked by NAME in ProfileScreen state (`viewingBadge`); if the name no longer exists, falls back to list — `ProfileBadges.kt:149`, `ProfileScreen.kt:758`
