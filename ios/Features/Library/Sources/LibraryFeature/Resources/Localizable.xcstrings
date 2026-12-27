@@ -1179,28 +1179,6 @@
         }
       }
     },
-    "Customize" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizar"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настроить"
-          }
-        }
-      }
-    },
     "Danger zone" : {
       "localizations" : {
         "es" : {

@@ -1449,7 +1449,7 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - [x] Row "Pin game"/"Unpin game" -> `togglePin`; toast "Game added to pinned"/"Game removed from pinned"/"Failed to update pin" — `LibrarySheets.kt:172`, `LibraryViewModel.kt:285`
 - [x] Row "Hide from others"/"Show to others" (EyeOff/Eye) -> `toggleHiddenFromOthers`; toast "Hidden from other people"/"Visible to other people again"/"Couldn't change that. Try again." — `LibrarySheets.kt:177`, `LibraryViewModel.kt:395`
 - [x] Row "Move to Hidden games" (Lock) -> `moveToHiddenGames`; toast "Moved to Hidden games"/failure "Couldn't change that. Try again." — `LibrarySheets.kt:184`, `LibraryViewModel.kt:404`
-- [x] Rows "Customize" (Palette) and "Properties" (Pencil, chevron) BOTH open the same Properties page — `LibrarySheets.kt:189`, `LibraryScreen.kt:222`
+- [x] Row "Properties" (Pencil, chevron) -> the Properties page — `LibrarySheets.kt:198`, `GameMenu.kt:127`
 - [x] Destructive row "Remove from library" (Trash) -> Remove confirm dialog — `LibrarySheets.kt:203`
 - [x] ⚠︎ Every action first animates the sheet away, THEN runs the follow-up (dismiss(then)); guarded against double-dismiss — `LibrarySheets.kt:89`
 - [x] If the game disappears while a sheet is open the sheet closes itself — `LibraryScreen.kt:210`
@@ -1530,7 +1530,7 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - [x] Toasts delivered via a buffered channel to the snackbar host — `LibraryScreen.kt:144`
 
 ### Game Properties page (full-screen overlay inside Library tab; no AppRoute case)
-- [x] Opened from Customize/Properties; covers tab; own back arrow (a11y "Back", `library_back`) and Android back; header "Properties" + game title (1 line); max content width 720 — `GameProperties.kt:98`, `GameProperties.kt:103`
+- [x] Opened from Properties; covers tab; own back arrow (a11y "Back", `library_back`) and Android back; header "Properties" + game title (1 line); max content width 720 — `GameProperties.kt:98`, `GameProperties.kt:103`
 - [x] Auto-closes if game no longer in library — `LibraryScreen.kt:192`
 - [x] Section "Artwork": kind chips Cover / Library Hero / Logo / Icon (horizontal scroll), default Cover — `GameProperties.kt:132`, `GameProperties.kt:184`
 - [x] Preview card: Cover 98x147 side-by-side, a classic's default cover whole over its blurred backdrop; Hero full width 1920:620; Logo 16:9 fit; Icon 72dp radius 16; spinner overlay while `busy`; shows custom artwork else default — `GameProperties.kt:198`, `GameProperties.kt:325`

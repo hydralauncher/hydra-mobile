@@ -7,7 +7,7 @@ import HydraUI
 private let chevron = Image(systemName: HydraIcon.chevronRight.symbol)
 
 /// The desktop's game context menu, minus what only works on the PC it runs on (play, shortcuts,
-/// folders, files): Collection, Pin, Hide, Customize and Properties, Remove from library.
+/// folders, files): Collection, Pin, Hide, Properties, Remove from library.
 struct GameActionsSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let game: LibraryGame
@@ -49,8 +49,6 @@ struct GameActionsSheet: View {
                 systemImage: (game.isHiddenFromOthers ? HydraIcon.eye : HydraIcon.eyeOff).symbol
             ) { dismiss(onToggleHiddenFromOthers) }
             SheetActionItem(String(localized: "Move to Hidden games", bundle: #bundle), systemImage: HydraIcon.lock.symbol) { dismiss(onMoveToHidden) }
-            // Customize and Properties open the same page, as on Android.
-            SheetActionItem(String(localized: "Customize", bundle: #bundle), systemImage: HydraIcon.palette.symbol) { dismiss(onProperties) }
             SheetActionItem(String(localized: "Properties", bundle: #bundle), systemImage: HydraIcon.pencil.symbol, action: { dismiss(onProperties) }) {
                 chevron.font(.footnote).foregroundStyle(HydraColors.secondary)
             }
