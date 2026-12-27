@@ -7,6 +7,8 @@ import HydraUI
 // Android's CompareAchievementsScreen.kt (CompareAchievementsContent and its parts).
 
 private let statusCellWidth: CGFloat = 60
+private let dateInset: CGFloat = 4
+private let smallestDateScale: CGFloat = 0.3
 private let compareIconSize: CGFloat = 44
 
 struct CompareAchievementsContent: View {
@@ -161,14 +163,15 @@ private func filterLabel(_ filter: CompareFilter, friend: String, comparing: Boo
     }
 }
 
-/// Java's `DateFormat.SHORT` in the device's locale ("12/13/25" in the US), as Android's status
-/// columns show it.
+/// Java's `DateFormat.SHORT` in the device's locale with a two-digit year ("12/13/25" in the US,
+/// "13/12/25" in Brazil), as Android's status columns show it.
 func compareShortDate(_ millis: Int64, locale: Locale = DeviceLocale.current, timeZone: TimeZone = .current) -> String {
     let formatter = DateFormatter()
     formatter.locale = locale
     formatter.timeZone = timeZone
     formatter.dateStyle = .short
     formatter.timeStyle = .none
+    formatter.dateFormat = formatter.dateFormat.replacing(/y+/, with: "yy")
     return formatter.string(from: Date(epochMillis: millis))
 }
 
@@ -408,7 +411,8 @@ private struct StatusCell: View {
                     .font(HydraFont.labelSmall.weight(.regular))
                     .foregroundStyle(HydraColors.secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(smallestDateScale)
+                    .padding(.horizontal, dateInset)
             }
             if unlock?.hardcoreAt != nil {
                 HydraTag(String(localized: "HC", bundle: #bundle))
