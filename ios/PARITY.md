@@ -675,6 +675,8 @@ Part A: everything except `chat/` (conversation row/list items, MessagesViewMode
 #### Sections, ordering, empty states
 - [x] ⚠︎ Friends who already have a conversation are removed from Online/Offline (shown only under Recent) — `FriendsScreen.kt:473`
 - [x] Recent section (header "Recent", `friends_section_recent`, expandable, default expanded): official Hydra conversation row first (if present and matches search), then conversation rows (rows are Part B); tapping a conversation row = message click `AppRoute.conversation(...)`; tapping official row = `AppRoute.officialChat` — `FriendsScreen.kt:547`
+- [x] Long-press a conversation row -> friend actions sheet without "Send message", a11y label "More options for %1$s" (`friends_more_cd`); nothing on someone who is no longer a friend, whose chat has no options either, nor on the official row — `FriendsScreen.kt:607`, `MessagesList.kt:130`
+  ↳ iOS: the system context menu with the same items (`FriendActionsMenuItems`) and the row as its preview. VoiceOver has the same items as actions on the row.
 - [x] Recent header shown only when there is the official row or any conversation after filtering — `FriendsScreen.kt:476`
 - [x] ⚠︎ Row keys: conversation rows `chat-<id>`, friend rows `online-<id>` / `offline-<id>`, so a friend whose first conversation moves them into Recent shows as a conversation row (preview, time, unread; opens the chat), not their old friend row — `FriendsScreen.kt:595`, `FriendsScreen.kt:619`
 - [x] ⚠︎ Conversation paging: `RECENT_END_KEY` sentinel item; when it becomes visible AND recent expanded AND firstPageLoaded AND !olderFailed AND rowCount>0, calls `loadMore` (re-fires when rowCount changes) — `FriendsScreen.kt:478`
