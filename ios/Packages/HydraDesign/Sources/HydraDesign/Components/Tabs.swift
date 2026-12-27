@@ -137,6 +137,7 @@ private struct CapsuleTabRow: View {
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
             .scrollEdgeEffectHidden(true, for: .top)
+            .onAppear { proxy.scrollTo(selectedIndex, anchor: .center) }
             .onChange(of: selectedIndex) { _, index in
                 withAnimation(HydraMotion.animation(HydraMotion.standard, reduceMotion: reduceMotion)) {
                     proxy.scrollTo(index, anchor: .center)

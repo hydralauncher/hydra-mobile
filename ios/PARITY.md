@@ -286,7 +286,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 - [ ] `HydraTabRow` labels (`titleSmall`, in sp) grow with the font scale, on one line — `Tabs.kt:136`, `Tabs.kt:170`
   ↳ iOS: the system segmented control's titles keep one size, so up to the largest standard size (`HydraTabRowLayout.segmentedLargestSize`, xxxLarge) the native control stays, and at the accessibility sizes the row draws as capsule tabs, whose labels grow and scroll sideways rather than truncate
 - [x] Tabs with a `count` show it as a `CountBadge` beside the label — `Tabs.kt`
-  ↳ iOS: the segmented control can't draw a badge, so rows with counts (achievements, notifications, a recompilation's Overview and Releases) are capsule tabs at every text size. The last two stay capsules while their count is hidden at 0 or still loading, so the row doesn't change shape
+  ↳ iOS: the segmented control can't draw a badge, so rows with counts (achievements, notifications, a recompilation's Overview and Releases) are capsule tabs at every text size. The last two stay capsules while their count is hidden at 0 or still loading, so the row doesn't change shape. The selected tab is scrolled into view when the row appears, as Android's scrollable row does
 - [x] `FlowRow` measures each child with the row's width, so a long label wraps and its row grows (sort & filter chips, game tags) — `SortFilter.kt:108`
   ↳ iOS: `FlowLayout` measures a child wider than the row again at the row's width, so its wrapped height counts
 - [ ] Icons are sized in dp, so they keep their size at any font scale — `HydraIcons.kt`
