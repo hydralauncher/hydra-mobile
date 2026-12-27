@@ -168,6 +168,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 - [x] ⚠︎ Navigation runs only after nav is settled (waits frames); chat → `AppRoute.conversation(friendId:displayName:avatarURL:isCloudSubscriber:)`, official → `.officialChat`, notification → same target as tapping it in the list via `openNotificationTarget`, falling back to `.notifications` when it has no target; then target consumed — `PushEffects.kt:43`
 - [x] ⚠︎ Intent ignored when re-launched from history (don't replay old push); handled on cold start only when no saved state, and on `onNewIntent` — `MainActivity.kt:32`, `MainActivity.kt:45`
 - [x] Push pushes on top of current stack (no reset to tabs) — `PushEffects.kt:47`
+  ↳ iOS: the same friend's chat already on top stays the only one, also when the push knows the friend by another name, picture or Cloud state (`AppRoute.isSameChat`).
 - [x] Notification permission prompt: asked at most once ever (`permissionAsked` pref), only when push is available and not already granted, API 33+ — `PushEffects.kt:68`, `HydraAppViewModel.kt:163`
 
 ### Image cache / prefetch

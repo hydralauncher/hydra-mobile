@@ -94,7 +94,7 @@ public struct TabNavigation: Sendable {
     /// double tap, Android's `navigateOnce`), and when it's the chat already on top (Android opens
     /// chats with `launchSingleTop`).
     public mutating func push(_ route: AppRoute, on tab: AppTab, now: ContinuousClock.Instant = .now) {
-        if route.launchesSingleTop, path(tab).last == route { return }
+        if let top = path(tab).last, route.isSameChat(as: top) { return }
         guard settle.shouldPush(at: now) else { return }
         paths[tab, default: []].append(route)
     }
@@ -134,7 +134,7 @@ public struct TabNavigation: Sendable {
     /// chat already on top isn't opened twice.
     public mutating func open(_ route: AppRoute, on tab: AppTab) {
         self.tab = tab
-        if route.launchesSingleTop, path(tab).last == route { return }
+        if let top = path(tab).last, route.isSameChat(as: top) { return }
         paths[tab, default: []].append(route)
     }
 
@@ -153,9 +153,10 @@ public struct TabNavigation: Sendable {
 
 extension AppRoute {
     /// Android opens these with `launchSingleTop`: the same one on top isn't pushed again.
-    public var launchesSingleTop: Bool {
-        switch self {
-        case .conversation, .officialChat: true
+    func isSameChat(as other: AppRoute) -> Bool {
+        switch (self, other) {
+        case let (.conversation(friendId, _, _, _), .conversation(otherFriendId, _, _, _)): friendId == otherFriendId
+        case (.officialChat, .officialChat): true
         default: false
         }
     }
