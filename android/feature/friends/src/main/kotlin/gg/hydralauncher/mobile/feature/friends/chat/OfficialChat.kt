@@ -29,10 +29,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -128,13 +126,7 @@ internal fun OfficialChatScreen(
     LaunchedEffect(atBottom, visible, thread.latestSeq, thread.load) {
         if (atBottom && visible && thread.load == ChatThread.Load.Loaded) viewModel.markRead()
     }
-    val currentThread by rememberUpdatedState(thread)
-    val rowCount by rememberUpdatedState(rows.size)
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
-            if (last >= rowCount - 6 && currentThread.hasMoreBefore && !currentThread.loadingOlder) viewModel.loadOlder()
-        }
-    }
+    LoadOlderMessages(listState, thread, rows.size, viewModel::loadOlder)
 
     Column(
         modifier = Modifier
