@@ -7,7 +7,7 @@ import HydraUI
 /// Entry point the app target routes to. Keep this initializer's signature: `ios/App` calls it.
 ///
 /// Debug states (`-HydraOpen library.<state>`, see `LibraryDebug.swift`): `sortFilter`,
-/// `sortFilterCustom` (a custom collection selected: Custom sort, Reorder), `gameActions`,
+/// `sortFilterCustom` (a custom collection selected: Custom sort, Reorder),
 /// `gameCollection`, `collectionOptions`, `reorder`, `createCollection`, `renameCollection`,
 /// `deleteCollection`, `resetOrder`, `removeGame`, `removed` (the Undo toast), `properties`,
 /// `properties.<cover|hero|logo|icon>`, `updatePlaytime`, `resetPlaytime`, `resetAchievements`,
@@ -53,11 +53,10 @@ struct LibraryRoot: View {
     let model: LibraryViewModel
     let nav: LibraryNav
     let dependencies: HydraDependencies
-    @Environment(\.navigate) private var navigate
 
     var body: some View {
         LibraryContent(model: model, nav: nav)
-            .gameMenuHost(model: model, nav: nav, dependencies: dependencies, onOpenGame: { navigate(.game(gameId: $0)) })
+            .gameMenuHost(model: model, nav: nav, dependencies: dependencies)
     }
 }
 
@@ -251,13 +250,16 @@ struct LibraryContent: View {
     @ViewBuilder
     private func card(_ entry: LibraryGame, mode: LibraryViewMode) -> some View {
         let open: @MainActor @Sendable () -> Void = { [navigate] in navigate(.game(gameId: entry.game.id)) }
-        let actions: @MainActor @Sendable () -> Void = { [nav] in nav.sheet = .gameActions(entry.game.id) }
-        Group {
-            if mode == .large {
-                LibraryGameLargeCard(entry: entry, onClick: open, onLongClick: actions, height: gridWidth >= 900 ? 300 : 188)
-            } else {
-                LibraryGameCard(entry: entry, onClick: open, onLongClick: actions)
+        HeldWhileMenuIsOpen(value: GameMenuInfo(entry, in: model)) { info in
+            Group {
+                if mode == .large {
+                    LibraryGameLargeCard(entry: entry, onClick: open, height: gridWidth >= 900 ? 300 : 188)
+                } else {
+                    LibraryGameCard(entry: entry, onClick: open, onLongClick: nil)
+                }
             }
+            .contextMenu { GameMenuItems(info: info, model: model, nav: nav) }
+            .accessibilityActions { GameMenuItems(info: info, model: model, nav: nav, showsMembership: false) }
         }
         // VoiceOver can't pull to refresh, so each card offers the sync as an action too.
         .accessibilityAction(named: Text("Sync library", bundle: #bundle)) { Task { await model.sync() } }

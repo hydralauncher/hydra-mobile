@@ -56,7 +56,6 @@ enum LibraryDebug {
         case "sortFilterCustom":
             model.onCollectionSelect(.custom(id: collection, name: model.uiState.collections[0].name))
             nav.sheet = .sortFilter
-        case "gameActions": nav.sheet = .gameActions(game)
         case "gameCollection": nav.sheet = .gameCollection(game)
         case "collectionOptions": nav.sheet = .collectionOptions(collection)
         case "reorder": nav.sheet = .reorderCollection(collection)

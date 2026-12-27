@@ -27,7 +27,6 @@ struct GamePage: View {
     @State private var scroll = ScrollPosition(edge: .top)
 
     @Environment(\.navigate) private var navigate
-    @Environment(\.openGameMenu) private var openGameMenu
     @Environment(\.stack) private var stack
     @Environment(\.account) private var account
     @Environment(\.toast) private var toast
@@ -339,9 +338,7 @@ struct GamePage: View {
             .sharedBackgroundVisibility(.hidden)
             if details.inLibrary {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(String(localized: "Game options", bundle: #bundle), systemImage: "ellipsis") { openGameMenu() }
-                        .labelStyle(.iconOnly)
-                        .hydraIconButton(.glass, size: .regular)
+                    GameOptionsMenu()
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -399,7 +396,6 @@ struct GamePage: View {
         for state in DebugOpen.states {
             switch state {
             case "game.reviewSheet": model.openReview(score: 4)
-            case "game.options": openGameMenu()
             case "game.pegi": pegiOpen = true
             case "game.fullscreen": debugOpen.fullscreen = true
             case "game.about": debugOpen.about = true
@@ -415,6 +411,17 @@ struct GamePage: View {
         }
     }
     #endif
+}
+
+private struct GameOptionsMenu: View {
+    @Environment(\.gameMenu) private var gameMenu
+
+    var body: some View {
+        Menu(String(localized: "Game options", bundle: #bundle), systemImage: "ellipsis") { gameMenu }
+            .labelStyle(.iconOnly)
+            .hydraIconButton(.glass, size: .regular)
+            .disabled(gameMenu == nil)
+    }
 }
 
 // MARK: - Previews

@@ -333,7 +333,7 @@ Top bar (`GameTopBar`)
 - [x] Heart button: label `game_favorite_add` "Add to favorites" / `game_favorite_remove` "Remove from favorites"; disabled when signed out; tap = `toggleFavorite` if in library else `onAddAsFavorite` — `GameScreen.kt:456`
 - [x] "More" (`game_options` "Game options") button shown only when `inLibrary`; opens options sheet — `GameScreen.kt:465`
 - [x] Options sheet: the Library's game sheet, from Collection down to "Remove from library", with its dialogs and its Properties page; its header doesn't open the page it's on. It opens once the library is loaded — `GameScreen.kt:370`, `GameMenu.kt:45`
-  ↳ iOS: `libraryGameMenu` (`GameMenu.swift`), which the app target puts around `GameScreen`; the page opens it with `@Environment(\.openGameMenu)`. Its `LibraryViewModel` starts on the first tap and makes no request of its own.
+  ↳ iOS: a system `Menu` that opens from the button (`GameMenuItems` in `GameMenu.swift`), the same content as the long press on a Library card. `libraryGameMenu`, which the app target puts around `GameScreen`, hands it to the page through `@Environment(\.gameMenu)`. Its `LibraryViewModel` starts with the page, listens to the library already in memory, makes no request and skips the grid's sorting. The button shows once the library says the game is yours, as on Android, and stays disabled until the menu has the game too, so the menu never opens empty.
 - [x] What the options change shows on the page at once: favourite, playtime and "Set manually", custom hero and logo, your unlocks after a reset of the achievements, and "Add to library" in place of the options once the game is removed or hidden — `NetworkCatalogueRepository.kt:390`, `GameViewModel.kt:159`
 Library actions
 - [x] Add (button or heart-when-not-in-library): signed out -> sign-in snackbar `game_sign_in_to_add` "Sign in to add games to your library" (heart: `game_sign_in_to_favorite` "Sign in to favorite games"), snackbar has "Sign in" action that triggers sign-in — `GameScreen.kt:287`, `GameScreen.kt:305`, `Account.kt:49`
@@ -1395,6 +1395,7 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - [x] Large card height 188 (300 when width >= 900) — `LibraryScreen.kt:487`
 - [x] Compact + Grid use `LibraryGameCard`; Large uses `LibraryGameLargeCard`; items animate placement only (no fade) — `LibraryScreen.kt:527`
 - [x] Card tap -> `AppRoute.game(gameId:)`; long-press -> Game actions sheet — `LibraryScreen.kt:532`
+  ↳ iOS: the system context menu with the card as its preview; a tap on the lifted card closes the menu.
 - [x] Games keyed by game id; the repository leaves out games in `pendingRemovals` (optimistic remove), so every screen does — `NetworkLibraryRepository.kt:173`, `NetworkLibraryRepository.kt:472`
 - [ ] Android back closes search if open — `LibraryScreen.kt:418` (iOS: no back handler; search dismiss via close button/cancel)
   ↳ iOS: iOS has no hardware back. The X beside the search field closes the search.
@@ -1442,16 +1443,21 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - [x] Clear filters resets query, category=All, consoles, sources, collection=All (sort/view/favoritesFirst untouched) — `LibraryViewModel.kt:238`
 
 ### Game actions sheet (long-press a card)
+  ↳ iOS: system menus instead of the bottom sheet, which stays Android's: `.contextMenu` on a Library card and `Menu` behind "Game options" on the game page. Both show `GameMenuItems`: the same six items in the same order, with "Remove from library" destructive in its own section. An open menu keeps its content (`HeldWhileMenuIsOpen`): what changes meanwhile shows once it closes, so it never changes size under the finger. VoiceOver has the same items as actions on the card.
 - [x] Header row (tap opens game, a11y "Open game page for %1$s"): 44dp cover, title (2 lines), meta line, chevron -> dismiss sheet then `AppRoute.game(gameId:)` — `LibrarySheets.kt:123`
+  ↳ iOS: the title and the meta line are the menu's section header, without the cover, and don't open the game: a tap on the Library card does.
 - [x] Meta: "Not played yet" if 0 min and never played; else "%1$s played" (+ " · Last played %1$s" via `formatRelativeTime(inSentence = true)`: relative words lowercased under a week, dates kept as formatted) — `LibrarySheets.kt:267`
 - [x] ⚠︎ If game in BOTH Steam and Epic: "IN YOUR STORES" overline + two tiles (Steam, Epic) showing each store's playtime — `LibrarySheets.kt:146`
+  ↳ iOS: a line in the same header, "Steam 50h · Epic 10h", without the overline: a system menu has no tiles.
 - [x] Row "Collection" (Folder) with trailing summary of memberships ("Favorites, <names>" joined by ", ", max 160dp, 1 line) + chevron -> Game collection sheet — `LibrarySheets.kt:151`
+  ↳ iOS: the summary is the item's subtitle.
 - [x] Row "Pin game"/"Unpin game" -> `togglePin`; toast "Game added to pinned"/"Game removed from pinned"/"Failed to update pin" — `LibrarySheets.kt:172`, `LibraryViewModel.kt:285`
 - [x] Row "Hide from others"/"Show to others" (EyeOff/Eye) -> `toggleHiddenFromOthers`; toast "Hidden from other people"/"Visible to other people again"/"Couldn't change that. Try again." — `LibrarySheets.kt:177`, `LibraryViewModel.kt:395`
 - [x] Row "Move to Hidden games" (Lock) -> `moveToHiddenGames`; toast "Moved to Hidden games"/failure "Couldn't change that. Try again." — `LibrarySheets.kt:184`, `LibraryViewModel.kt:404`
 - [x] Row "Properties" (Pencil, chevron) -> the Properties page — `LibrarySheets.kt:198`, `GameMenu.kt:127`
 - [x] Destructive row "Remove from library" (Trash) -> Remove confirm dialog — `LibrarySheets.kt:203`
 - [x] ⚠︎ Every action first animates the sheet away, THEN runs the follow-up (dismiss(then)); guarded against double-dismiss — `LibrarySheets.kt:89`
+  ↳ iOS: the system closes the menu; its actions run at once.
 - [x] If the game disappears while a sheet is open the sheet closes itself — `LibraryScreen.kt:210`
 
 ### Game collection sheet

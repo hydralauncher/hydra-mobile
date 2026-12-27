@@ -86,6 +86,7 @@ final class LibraryViewModel {
     private let profile: any ProfileRepository
     private let networkMonitor: any NetworkMonitor
     private let displayPreferences: any DisplayPreferencesRepository
+    private let showsGrid: Bool
 
     // What the screen is built from. Android keeps the filters in a `SavedStateHandle`; here they
     // live as long as this view model does.
@@ -126,26 +127,29 @@ final class LibraryViewModel {
         searchHistory: any LibrarySearchHistoryRepository,
         profile: any ProfileRepository,
         networkMonitor: any NetworkMonitor,
-        displayPreferences: any DisplayPreferencesRepository
+        displayPreferences: any DisplayPreferencesRepository,
+        showsGrid: Bool = true
     ) {
         self.library = library
         self.searchHistory = searchHistory
         self.profile = profile
         self.networkMonitor = networkMonitor
         self.displayPreferences = displayPreferences
+        self.showsGrid = showsGrid
         let preferences = displayPreferences.currentPreferences
         sort = preferences.librarySort.flatMap(LibrarySort.init(rawValue:)) ?? .titleAsc
         viewMode = preferences.libraryView.flatMap(LibraryViewMode.init(rawValue:)) ?? .compact
         favoritesFirst = preferences.libraryFavoritesFirst
     }
 
-    convenience init(dependencies: HydraDependencies, library: (any LibraryRepository)? = nil) {
+    convenience init(dependencies: HydraDependencies, library: (any LibraryRepository)? = nil, showsGrid: Bool = true) {
         self.init(
             library: library ?? dependencies.library,
             searchHistory: dependencies.librarySearchHistory,
             profile: dependencies.profile,
             networkMonitor: dependencies.networkMonitor,
-            displayPreferences: dependencies.displayPreferences
+            displayPreferences: dependencies.displayPreferences,
+            showsGrid: showsGrid
         )
     }
 
@@ -557,7 +561,7 @@ final class LibraryViewModel {
             favoritesFirst: favoritesFirst,
             collectionFilter: collection,
             viewMode: viewMode,
-            games: games.filterAndSort(LibraryFilters(
+            games: !showsGrid ? [] : games.filterAndSort(LibraryFilters(
                 query: query,
                 category: category,
                 consoles: activeConsoles,
