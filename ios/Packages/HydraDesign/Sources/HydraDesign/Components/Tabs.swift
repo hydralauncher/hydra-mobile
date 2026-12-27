@@ -24,25 +24,20 @@ public struct HydraTab: Hashable, Sendable {
         self.accessibilityLabel = accessibilityLabel
     }
 
-    /// The segment title when the row draws as a segmented control, which can't hold a badge:
-    /// "Unlocked 12".
-    public var segmentTitle: String {
+    /// What VoiceOver reads for the tab: "Unlocked 12".
+    public var spokenLabel: String {
+        if let accessibilityLabel { return accessibilityLabel }
         guard let count else { return label }
         return "\(label) \(count.formatted(.number))"
-    }
-
-    /// What VoiceOver reads for the tab.
-    public var spokenLabel: String {
-        accessibilityLabel ?? segmentTitle
     }
 }
 
 /// Android's `HydraTabRow`, shaped for iOS:
 ///
-/// - When the tabs fit side by side, none carries an icon, and the text is at its default size or
-///   smaller, it's the system segmented control ("Controls" artboard: "Rankings · By game · Your
-///   stats"); counts ride in the title.
-/// - Otherwise (`scrollable`, long labels, a sort arrow, or larger text) it's a horizontally
+/// - When the tabs fit side by side, none carries an icon or a count, and the text is at its default
+///   size or smaller, it's the system segmented control ("Controls" artboard: "Rankings · By game ·
+///   Your stats").
+/// - Otherwise (`scrollable`, long labels, a count, a sort arrow, or larger text) it's a horizontally
 ///   scrolling row of capsule tabs: content, not glass. Re-tapping the selected capsule calls
 ///   `onSelect` again, which sort tabs use to flip direction, as on Android.
 ///
@@ -86,7 +81,7 @@ public struct HydraTabRow: View {
     private var segmented: some View {
         Picker("", selection: Binding(get: { selectedIndex }, set: { select($0) })) {
             ForEach(tabs.indices, id: \.self) { index in
-                Text(tabs[index].segmentTitle)
+                Text(tabs[index].label)
                     .accessibilityLabel(tabs[index].spokenLabel)
                     .tag(index)
             }
@@ -101,10 +96,10 @@ public struct HydraTabRow: View {
 
 /// Which shape a `HydraTabRow` takes.
 public enum HydraTabRowLayout {
-    /// Segmented unless the row must scroll or a tab trails an icon (segments can't show both,
-    /// and can't report a re-tap).
+    /// Segmented unless the row must scroll, a tab trails an icon (segments can't show both, and
+    /// can't report a re-tap) or a tab has a count (segments can't draw its badge).
     public static func prefersSegmented(_ tabs: [HydraTab], scrollable: Bool) -> Bool {
-        !scrollable && !tabs.isEmpty && tabs.allSatisfy { $0.systemImage == nil }
+        !scrollable && !tabs.isEmpty && tabs.allSatisfy { $0.systemImage == nil && $0.count == nil }
     }
 
     /// `prefersSegmented(_:scrollable:)` at a text size: the segmented control's titles don't grow,
@@ -141,6 +136,7 @@ private struct CapsuleTabRow: View {
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            .scrollEdgeEffectHidden(true, for: .top)
             .onChange(of: selectedIndex) { _, index in
                 withAnimation(HydraMotion.animation(HydraMotion.standard, reduceMotion: reduceMotion)) {
                     proxy.scrollTo(index, anchor: .center)

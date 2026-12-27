@@ -285,6 +285,8 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
   ↳ iOS: `HydraHaptics` (HydraDesign) queues cues that `hydraHapticsHost()` on the root view plays with `sensoryFeedback`, so the System Haptics setting governs them as Android's touch feedback setting does. Android's composed patterns map to the system impacts, `.selection`, `.success` and `.error`; celebrate plays three rising impacts. Pull-to-refresh keeps the system refresh control's own haptic instead of Android's threshold tick. Radio rows, the composer shake, long presses and the gallery's like keep their local `sensoryFeedback`.
 - [ ] `HydraTabRow` labels (`titleSmall`, in sp) grow with the font scale, on one line — `Tabs.kt:136`, `Tabs.kt:170`
   ↳ iOS: the system segmented control's titles keep one size, so up to the largest standard size (`HydraTabRowLayout.segmentedLargestSize`, xxxLarge) the native control stays, and at the accessibility sizes the row draws as capsule tabs, whose labels grow and scroll sideways rather than truncate
+- [x] Tabs with a `count` show it as a `CountBadge` beside the label — `Tabs.kt`
+  ↳ iOS: the segmented control can't draw a badge, so rows with counts (achievements, notifications, a recompilation's Overview and Releases) are capsule tabs at every text size. The last two stay capsules while their count is hidden at 0 or still loading, so the row doesn't change shape
 - [x] `FlowRow` measures each child with the row's width, so a long label wraps and its row grows (sort & filter chips, game tags) — `SortFilter.kt:108`
   ↳ iOS: `FlowLayout` measures a child wider than the row again at the row's width, so its wrapped height counts
 - [ ] Icons are sized in dp, so they keep their size at any font scale — `HydraIcons.kt`
@@ -1104,7 +1106,7 @@ Part A: ProfileScreen, ProfileViewModel, ProfileSortSheet, ProfileFriends*, Prof
 
 ### Tabs
 - [x] Tabs Library / Reviews (count if reviews > 0) / Gallery (count = souvenirs.total + screenshots.total if screenshots enabled, shown if > 0); fit-content tab row, 24pt top padding — `ProfileScreen.kt:1624`, `ProfileScreen.kt:1620`
-  ↳ iOS: `HydraTabRow(fitContent: true)`, Android's `FittedTabRow`: text tabs with a 2pt underline on the selected one, count badges, a 48pt row scrolling sideways from 8pt in, 8pt apart, and a border-coloured divider. When the labels overflow (the largest text sizes) the row scrolls the selected tab into view, which Android's `FittedTabRow` doesn't. The other `HydraTabRow`s keep the segmented control
+  ↳ iOS: `HydraTabRow(fitContent: true)`, Android's `FittedTabRow`: text tabs with a 2pt underline on the selected one, count badges, a 48pt row scrolling sideways from 8pt in, 8pt apart, and a border-coloured divider. When the labels overflow (the largest text sizes) the row scrolls the selected tab into view, which Android's `FittedTabRow` doesn't. The other `HydraTabRow`s are the segmented control, or capsule tabs when they show counts
 - [x] Default tab Library; Gallery when souvenirId given — `ProfileScreen.kt:416`
 - [x] ⚠︎ Switching tab while tabs are stuck scrolls so list's tab row lands right under the bar (up to 3 attempts across frames) — `ProfileScreen.kt:431`, `ProfileScreen.kt:436`, `ProfileScreen.kt:186`
   ↳ iOS: `ScrollViewReader.scrollTo` a marker at the row's top, up to 3 tries a frame apart; runs once per switch, not again when a pushed screen comes back

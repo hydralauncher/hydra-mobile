@@ -139,9 +139,9 @@ struct RecompilationContent: View {
                 HydraTab(String(localized: "Releases", bundle: #bundle), count: state.releases.value.map(\.count).flatMap { $0 > 0 ? $0 : nil }),
             ],
             selectedIndex: state.tab.rawValue,
+            scrollable: true,
             onSelect: { model.selectTab(RecompilationTab(rawValue: $0) ?? .overview) }
         )
-        .padding(.horizontal, 16)
     }
 
     // MARK: Overview
