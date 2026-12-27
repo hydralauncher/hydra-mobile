@@ -74,8 +74,8 @@ struct ChatList<Row: View>: View {
             if settled && phase != .interacting && new.height != old.height {
                 keepBottomEdge(in: new)
             } else {
-                if !settled && new.belowBottomEdge >= 1 { scrollToNewest() }
                 kept.viewport = new
+                if awayFromNewest { scrollToNewestAfterLayout() }
                 if edges != new.edges { edges = new.edges }
             }
         }
@@ -93,6 +93,17 @@ struct ChatList<Row: View>: View {
         }
     }
 
+    private var awayFromNewest: Bool { !settled && (kept.viewport?.belowBottomEdge ?? 0) >= 1 }
+
+    private func scrollToNewestAfterLayout() {
+        guard !kept.scrollScheduled else { return }
+        kept.scrollScheduled = true
+        Task {
+            kept.scrollScheduled = false
+            if awayFromNewest { scrollToNewest() }
+        }
+    }
+
     private func scrollToNewest() {
         if let newest = rows.last { position.scrollTo(id: newest.id, anchor: .bottom) }
     }
@@ -105,6 +116,7 @@ struct ChatList<Row: View>: View {
 
 private final class KeptViewport {
     var viewport: Viewport?
+    var scrollScheduled = false
 }
 
 private struct Viewport: Equatable {
