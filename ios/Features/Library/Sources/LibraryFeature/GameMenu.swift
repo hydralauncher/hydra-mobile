@@ -156,10 +156,10 @@ struct GameMenuItems: View {
                 Label(String(localized: "Collection", bundle: #bundle), hydraIcon: .folder)
                 if showsMembership && !info.membership.isEmpty { Text(info.membership) }
             }
-            Button { model.togglePin(id) } label: {
+            Button { if model.gameFor(id)?.isPinned == game.isPinned { model.togglePin(id) } } label: {
                 Label(game.isPinned ? String(localized: "Unpin game", bundle: #bundle) : String(localized: "Pin game", bundle: #bundle), hydraIcon: .pin)
             }
-            Button { model.toggleHiddenFromOthers(id) } label: {
+            Button { if model.gameFor(id)?.isHiddenFromOthers == game.isHiddenFromOthers { model.toggleHiddenFromOthers(id) } } label: {
                 Label(
                     game.isHiddenFromOthers ? String(localized: "Show to others", bundle: #bundle) : String(localized: "Hide from others", bundle: #bundle),
                     hydraIcon: game.isHiddenFromOthers ? .eye : .eyeOff
