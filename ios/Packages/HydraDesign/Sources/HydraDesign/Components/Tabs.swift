@@ -126,11 +126,16 @@ private struct CapsuleTabRow: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(tabs.indices, id: \.self) { index in
-                        CapsuleTab(tab: tabs[index], isSelected: index == selectedIndex, selection: selection) {
+                        CapsuleTab(tab: tabs[index], isSelected: index == selectedIndex, pillID: index, selection: selection) {
                             onSelect(index)
                         }
                         .id(index)
                     }
+                }
+                .background {
+                    Capsule()
+                        .fill(HydraColors.muted)
+                        .matchedGeometryEffect(id: selectedIndex, in: selection, isSource: false)
                 }
                 .padding(.horizontal, 16)
             }
@@ -139,12 +144,12 @@ private struct CapsuleTabRow: View {
             .scrollEdgeEffectHidden(true, for: .top)
             .onAppear { proxy.scrollTo(selectedIndex, anchor: .center) }
             .onChange(of: selectedIndex) { _, index in
-                withAnimation(HydraMotion.animation(HydraMotion.standard, reduceMotion: reduceMotion)) {
+                withAnimation(HydraMotion.animation(HydraMotion.quick, reduceMotion: reduceMotion)) {
                     proxy.scrollTo(index, anchor: .center)
                 }
             }
         }
-        .animation(HydraMotion.animation(HydraMotion.standard, reduceMotion: reduceMotion), value: selectedIndex)
+        .animation(HydraMotion.animation(HydraMotion.quick, reduceMotion: reduceMotion), value: selectedIndex)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
     }
@@ -219,6 +224,7 @@ private struct FittedTab: View {
 private struct CapsuleTab: View {
     let tab: HydraTab
     let isSelected: Bool
+    let pillID: Int
     let selection: Namespace.ID
     let action: () -> Void
 
@@ -249,12 +255,11 @@ private struct CapsuleTab: View {
             .padding(.horizontal, 14)
             .frame(minHeight: height)
             .background {
-                if isSelected {
-                    Capsule().fill(HydraColors.muted).matchedGeometryEffect(id: "selection", in: selection)
-                } else {
-                    Capsule().strokeBorder(HydraColors.border, lineWidth: 1)
-                }
+                Capsule()
+                    .strokeBorder(HydraColors.border, lineWidth: 1)
+                    .opacity(isSelected ? 0 : 1)
             }
+            .matchedGeometryEffect(id: pillID, in: selection)
             .frame(minHeight: hitHeight)
             .contentShape(.rect)
         }

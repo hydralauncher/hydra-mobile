@@ -9,7 +9,7 @@ import HydraUI
 /// - Data: `loading` (details never arrive), `failed`, `notFound`, `noReadme`, `releasesFailed`,
 ///   `releasesEmpty` (both open the Releases tab). Every state serves a long README and long notes for the latest release.
 /// - Screen (`RecompilationContent`): `readme` (README expanded), `pinned` (expanded and scrolled
-///   so its header pins), `collapse` (pinned, then Show less: the header scrolls back into view),
+///   so its bar shows), `collapse` (pinned, then Show less: the header scrolls back into view),
 ///   `releases` (Releases tab), `notes` (Releases with the latest notes expanded), `longCollapse` and
 ///   `longNotesCollapse` (about forty screens of text, then Show less once
 ///   `shell.scrollThroughToEnd`, asked for as well, has reached the end).
