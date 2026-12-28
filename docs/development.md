@@ -107,7 +107,7 @@ If a merge lands while a release is still uploading, its APK is also named like 
 
 **Android, to everyone.** Once the build on internal testing is good, run [Release to Google Play](https://github.com/hydralauncher/hydra-mobile/actions/workflows/release-play.yml) from the Actions tab. Nothing is rebuilt: production gets the build that was tested, and Google reviews it before people do.
 
-The run waits until chubbygrannychaser, Moyasee or zamitto approves it: open the run, then **Review deployments**. One approval is enough, and they can approve their own runs. The reviewers belong to the `play-production` environment, which is managed outside this repository.
+The run waits until chubbygrannychaser, zamitto, Moyasee or Hachi-R approves it: open the run, then **Review deployments**. One approval is enough, and they can approve their own runs. The reviewers belong to the `play-production` environment, which is managed outside this repository.
 
 - `version` must be the one on internal testing.
 - The release notes are up to 500 characters per language. English is required; add the others when the app's users should read them in their own language. Type `\n` for a new line.
