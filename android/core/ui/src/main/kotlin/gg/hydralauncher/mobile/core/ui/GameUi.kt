@@ -60,6 +60,7 @@ import gg.hydralauncher.mobile.core.designsystem.component.NetworkImage
 import gg.hydralauncher.mobile.core.designsystem.icon.HydraIcons
 import gg.hydralauncher.mobile.core.designsystem.theme.HydraColors
 import gg.hydralauncher.mobile.core.model.LibraryGame
+import kotlin.math.roundToInt
 
 /** 2:3 cover art with Hydra's hairline border. */
 @Composable
@@ -471,7 +472,7 @@ private fun AchievementProgress(entry: LibraryGame, compact: Boolean, modifier: 
                 val tint = if (platinum) HydraColors.Platinum else HydraColors.Warning
                 Icon(HydraIcons.Trophy, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize + 1.dp))
             } else {
-                Text("${(entry.achievementProgress * 100).toInt()}%", style = textStyle, color = HydraColors.Body)
+                Text("${achievementPercent(entry.achievementsUnlocked, entry.achievementsTotal)}%", style = textStyle, color = HydraColors.Body)
             }
         }
         val barHeight = if (compact) 3.dp else 4.dp
@@ -487,6 +488,12 @@ private fun AchievementProgress(entry: LibraryGame, compact: Boolean, modifier: 
             HydraProgressBar(progress = entry.achievementProgress, height = barHeight, trackColor = Color(0x33FFFFFF))
         }
     }
+}
+
+fun achievementPercent(unlocked: Int, total: Int): Int = when {
+    total <= 0 || unlocked <= 0 -> 0
+    unlocked >= total -> 100
+    else -> (unlocked * 100f / total).roundToInt().coerceIn(1, 99)
 }
 
 /** The desktop's platinum bar: teal into cyan, with a pale sheen at the end. */

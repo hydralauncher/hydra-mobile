@@ -99,7 +99,8 @@ struct CompareAchievementsContent: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
 
-            FilterChips(state: state, onFilterChange: model.setFilter)
+            FilterTabs(state: state, onFilterChange: model.setFilter)
+                .padding(.top, 12)
 
             HStack(spacing: 0) {
                 SubpageSortMenu(selected: state.sort, options: CompareSort.allCases, label: compareSortLabel, onSelect: model.setSort)
@@ -208,7 +209,7 @@ private struct PlayerCard: View {
                             .foregroundStyle(HydraColors.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(verbatim: "\(Int(progress * 100))%")
+                    Text(verbatim: "\(achievementPercent(unlocked: player.unlocked, total: player.total))%")
                         .font(HydraFont.titleSmall)
                         .foregroundStyle(HydraColors.muted)
                 }
@@ -271,24 +272,20 @@ private struct PointsCell: View {
     }
 }
 
-private struct FilterChips: View {
+private struct FilterTabs: View {
     let state: CompareReady
     let onFilterChange: @MainActor (CompareFilter) -> Void
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(state.filters, id: \.filter) { option in
-                    let label = filterLabel(option.filter, friend: state.comparison.target.name, comparing: state.comparing)
-                    HydraChip(label, isSelected: option.filter == state.filter, count: option.count) {
-                        onFilterChange(option.filter)
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
+        HydraTabRow(
+            tabs: state.filters.map { option in
+                HydraTab(filterLabel(option.filter, friend: state.comparison.target.name, comparing: state.comparing), count: option.count)
+            },
+            selectedIndex: state.filters.firstIndex { $0.filter == state.filter } ?? 0,
+            scrollable: true
+        ) { index in
+            onFilterChange(state.filters[index].filter)
         }
-        .scrollIndicators(.hidden)
-        .padding(.top, 12)
     }
 }
 

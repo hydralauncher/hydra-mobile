@@ -256,7 +256,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 - [x] Top-left: green "Playing" pill (`core_ui_library_playing`) when `playingNow`, else playtime pill; playtime short form when card < 200 dp wide; ⚠︎ manual-playtime shows warning triangle with a11y `core_ui_library_manual_playtime` "This playtime has been manually updated" instead of clock — `GameUi.kt:198`, `GameUi.kt:319`
 - [x] Playtime text: <120 min → "N minute(s)" (short "Nm"); ≥120 → "N hour(s)" floored (short "Nh") — `GameUi.kt:465`
 - [x] Top-right badges: store badge (Steam logo / Epic logo, "+" when both; a11y `core_ui_library_steam_badge`/`epic_badge`/`steam_and_epic_badge`) then console badge from `classicsBadgeLabel` (PS, PS2, PS3, PSP, GC, Wii, GB, GBC, GBA, N64, SNES, NES via regexes) only for classics — `GameUi.kt:350`, `GameUi.kt:481`
-- [x] Achievement strip when total > 0: trophy, "X / Y", "NN%" (truncated), or trophy icon once complete (gold; platinum cyan on profiles with `showPlatinum`/`isPlatinum` = total>0 and unlocked ≥ total); progress bar (platinum gradient when platinum) — `GameUi.kt:413`, `GameUi.kt:217`
+- [x] Achievement strip when total > 0: trophy, "X / Y", "NN%" (`achievementPercent`), or trophy icon once complete (gold; platinum cyan on profiles with `showPlatinum`/`isPlatinum` = total>0 and unlocked ≥ total); progress bar (platinum gradient when platinum) — `GameUi.kt:413`, `GameUi.kt:217`
 - [x] Card a11y: "%1$s, %2$s played" + ", X of Y achievements" + ", Platinum"; long-press (when provided) labelled `core_ui_library_card_actions` "Game actions" — `GameUi.kt:283`
 - [x] LibraryGameLargeCard: hero (→cover) art, centred logo (60% width, 45% height) or 2-line bold title when no logo; store, playtime, console badges top-right; default height 188 dp — `GameUi.kt:225`
 - [x] 2:3 `GameCover` with gamepad placeholder icon — `GameUi.kt:63`
@@ -532,8 +532,8 @@ Opened from the game page "See all" (`GameNavigation.kt:104`, `HydraApp.kt:323`)
 - [x] Success: hero (`SubpageHero`, game cover/title, overline "Achievements" `game_achievements`) in a scrolling list with collapsing top bar titled "Achievements" + back — `AchievementsScreen.kt:162,255,286`
 - [x] No achievements (`progress.total == 0`): trophy icon, "No achievements" (`achievements_none`), "This game doesn't have achievements." (`achievements_none_message`); nothing else below hero — `AchievementsScreen.kt:258`
 - [x] Owned game (`inLibrary`): progress summary + filter tabs; unowned: catalogue stats card + "Track your progress" card — `AchievementsScreen.kt:268-276`
-- [x] Progress ring with `percentOf`; label "N%" (`achievements_percent`) over "complete" (`achievements_complete`); a11y label "N% complete" — `AchievementsScreen.kt:338-348`
-- [x] ⚠︎ Percent rule: 0 if none unlocked, 100 only if all unlocked, otherwise rounded and clamped 1...99 (9.6% -> 10%, never 0/100 for partial) — `AchievementsScreen.kt:404-412`
+- [x] Progress ring with `achievementPercent`; label "N%" (`achievements_percent`) over "complete" (`achievements_complete`); a11y label "N% complete" — `AchievementsScreen.kt:338-348`
+- [x] ⚠︎ Percent rule, the same on game cards, this page and the comparison: 0 if none unlocked, 100 only if all unlocked, otherwise rounded and clamped 1...99 (9.6% -> 10%, never 0/100 for partial) — `GameUi.kt` (`achievementPercent`)
 - [x] Ring fraction = unlocked/total (0 when total 0) — `AchievementsViewModel.kt:85`
 - [x] "X of Y unlocked" plural (`achievements_unlocked_of`, one and other identical), plural count = total — `AchievementsScreen.kt:362`
 - [x] Points line only if `maxPoints > 0`: "{points} of {max} points" (`achievements_points_of`), earned number emphasized (semibold, muted); numbers locale-formatted with grouping — `AchievementsScreen.kt:365-371`
@@ -600,8 +600,8 @@ Opened from a profile's game list when the viewer can compare, else that tap ope
 - [x] Achievement definitions for names/icons come from the cached game details if present, otherwise a fresh `achievements` fetch (failures -> empty list); "you" name/avatar from the current account — `NetworkCatalogueRepository.kt:574-577`
 - [x] Ready: title "Compare achievements" (`compare_title`) in collapsing top bar; hero overline "Achievements · {friend name}" (`compare_overline`) — `CompareAchievementsScreen.kt:121,189`
 - [x] Hero is tappable (a11y "Open game page") -> `AppRoute.game(gameId:)`; if `game == nil` shows only the overline text, no tap — `CompareAchievementsScreen.kt:196-207`
-- [x] Player cards side by side: "You" card (only when owner exists) + friend card; avatar 32pt, name (1 line), "{unlocked} / {total}" (`compare_progress`), "N%" (truncating `toInt`, not rounded), progress bar — `CompareAchievementsScreen.kt:209-218,326-343`
-- [x] ⚠︎ Player percent = `(unlocked/total*100).toInt()` (truncation; differs from AchievementsScreen's rounding rule); 0 when total 0 — `CompareAchievementsScreen.kt:327,339`
+- [x] Player cards side by side: "You" card (only when owner exists) + friend card; avatar 32pt, name (1 line), "{unlocked} / {total}" (`compare_progress`), "N%", progress bar — `CompareAchievementsScreen.kt:209-218,326-343`
+- [x] ⚠︎ Player percent follows the achievements page's rule (`achievementPercent`) — `CompareAchievementsScreen.kt`
 - [x] Top bar button (gamepad icon, a11y "Open game page" `compare_open_game`), only in Ready -> `AppRoute.game(gameId:)`; on Android it sits on the same scrim as Back — `CompareAchievementsScreen.kt`
 - [x] Without progress of your own (`owner == nil`): caption "Comparing with your own progress needs your Hydra Cloud." (`compare_own_cloud`) under the player cards — `CompareAchievementsScreen.kt:242-248`
 - [x] ⚠︎ Your progress is always shown next to theirs, with no switch: `comparing = owner != nil` — `CompareAchievementsViewModel.kt`
@@ -609,6 +609,7 @@ Opened from a profile's game list when the viewer can compare, else that tap ope
 - [x] Search field (no launcher/mode, always inline) placeholder "Search achievements" (`achievements_search`) — `CompareAchievementsScreen.kt:254-261`
 - [x] Same fold/substring search and concealed-never-matches rule as AchievementsScreen — `CompareAchievementsViewModel.kt:177,212`
 - [x] Filter chips (horizontal scroll): label plus a count badge, its number formatted for the language; selected chip highlighted — `CompareAchievementsScreen.kt:262-275`
+  ↳ iOS: a scrolling `HydraTabRow`, the same row as the achievements page's filters, so the pill slides between them.
 - [x] ⚠︎ Chip set depends on comparing: comparing -> All, Both, Neither, You, {friend name}; not comparing -> All, {friend name}, Neither only — `CompareAchievementsViewModel.kt:170`
 - [x] Chip labels: All "All" (`compare_filter_all`), Both "Both" (`compare_filter_both`), Neither "Neither" (`compare_filter_neither`) when comparing else "Locked" (`compare_filter_locked`), Mine "You" (`compare_you`), Theirs = friend's display name — `CompareAchievementsScreen.kt:436-442`
 - [x] ⚠︎ Chip counts are computed over ALL achievements (ignoring search) with the same predicate as the filter — `CompareAchievementsViewModel.kt:186`

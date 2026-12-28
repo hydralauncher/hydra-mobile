@@ -81,6 +81,7 @@ import gg.hydralauncher.mobile.core.model.ComparedPlayer
 import gg.hydralauncher.mobile.core.model.ComparedUnlock
 import gg.hydralauncher.mobile.core.model.UserSummary
 import gg.hydralauncher.mobile.core.ui.UserAvatar
+import gg.hydralauncher.mobile.core.ui.achievementPercent
 import gg.hydralauncher.mobile.core.ui.formatPercent
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -339,7 +340,7 @@ private fun PlayerCard(player: ComparedPlayer, numbers: NumberFormat, modifier: 
                     color = HydraColors.Secondary,
                 )
             }
-            Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.titleSmall)
+            Text("${achievementPercent(player.unlocked, player.total)}%", style = MaterialTheme.typography.titleSmall)
         }
         HydraProgressBar(progress, Modifier.fillMaxWidth().padding(top = 10.dp))
     }
