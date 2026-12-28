@@ -1179,28 +1179,6 @@
         }
       }
     },
-    "Customize" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizar"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настроить"
-          }
-        }
-      }
-    },
     "Danger zone" : {
       "localizations" : {
         "es" : {
@@ -2015,28 +1993,6 @@
         }
       }
     },
-    "In your stores" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En tus tiendas"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nas suas lojas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В ваших магазинах"
-          }
-        }
-      }
-    },
     "Large" : {
       "localizations" : {
         "es" : {
@@ -2605,28 +2561,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Открыть сайт RetroAchievements"
-          }
-        }
-      }
-    },
-    "Open game page for %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir la página del juego %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir página do jogo %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть страницу игры %@"
           }
         }
       }

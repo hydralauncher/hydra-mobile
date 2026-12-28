@@ -124,7 +124,6 @@ internal fun GameMenuHost(
                 onTogglePin = { viewModel.togglePin(game.game.id) },
                 onToggleHiddenFromOthers = { viewModel.toggleHiddenFromOthers(game.game.id) },
                 onMoveToHidden = { viewModel.moveToHiddenGames(game.game.id) },
-                onCustomize = { menu.propertiesId = game.game.id },
                 onProperties = { menu.propertiesId = game.game.id },
                 onRemove = { menu.dialog = GameMenuDialog.Remove(game.game.id) },
             )

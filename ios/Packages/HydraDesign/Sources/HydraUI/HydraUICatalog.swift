@@ -106,8 +106,8 @@ private struct LibrarySample: View {
                 LibraryGameCard(entry: GamePreviews.witcher, onClick: {}, onLongClick: {})
                 LibraryGameCard(entry: GamePreviews.classic, onClick: {}, onLongClick: {}, playingNow: true)
             }
-            LibraryGameLargeCard(entry: GamePreviews.hades, onClick: {}, onLongClick: {})
-            LibraryGameLargeCard(entry: GamePreviews.classic, onClick: {}, onLongClick: {}, height: 150)
+            LibraryGameLargeCard(entry: GamePreviews.hades, onClick: {})
+            LibraryGameLargeCard(entry: GamePreviews.classic, onClick: {}, height: 150)
         }
     }
 }

@@ -7,7 +7,6 @@ import HydraUI
 /// Bottom sheets the Library tab can show; one at a time. Android's `LibrarySheet`, plus the form
 /// dialogs (name, playtime, reset achievements) that need inline validation and so can't be alerts.
 enum LibrarySheet: Identifiable, Hashable {
-    case gameActions(String)
     case gameCollection(String)
     case sortFilter
     case collectionOptions(String)
@@ -37,7 +36,6 @@ final class LibraryNav {
     var alert: LibraryAlert?
     /// The game whose Properties page is pushed.
     var properties: String?
-    var requestedMenu: String?
     private var afterSheet: (() -> Void)?
     /// A sheet is on its way out; further taps on it are ignored.
     private(set) var dismissing = false
@@ -51,12 +49,6 @@ final class LibraryNav {
         dismissing = true
         afterSheet = then
         sheet = nil
-    }
-
-    func openRequestedMenu(in model: LibraryViewModel) {
-        guard !model.uiState.isLoading, let gameId = requestedMenu else { return }
-        requestedMenu = nil
-        if model.gameFor(gameId) != nil { sheet = .gameActions(gameId) }
     }
 
     func sheetDismissed() {
@@ -76,13 +68,8 @@ extension View {
         modifier(LibraryGameMenu(gameId: gameId, dependencies: dependencies))
     }
 
-    func gameMenuHost(
-        model: LibraryViewModel,
-        nav: LibraryNav,
-        dependencies: HydraDependencies,
-        onOpenGame: ((String) -> Void)?
-    ) -> some View {
-        modifier(GameMenuHost(model: model, nav: nav, dependencies: dependencies, onOpenGame: onOpenGame))
+    func gameMenuHost(model: LibraryViewModel, nav: LibraryNav, dependencies: HydraDependencies) -> some View {
+        modifier(GameMenuHost(model: model, nav: nav, dependencies: dependencies))
     }
 }
 
@@ -91,39 +78,143 @@ private struct LibraryGameMenu: ViewModifier {
     let dependencies: HydraDependencies
     @State private var model: LibraryViewModel
     @State private var nav = LibraryNav()
-    @State private var everOpened = false
 
     init(gameId: String, dependencies: HydraDependencies) {
         self.gameId = gameId
         self.dependencies = dependencies
-        _model = State(initialValue: LibraryViewModel(dependencies: dependencies))
+        _model = State(initialValue: LibraryViewModel(dependencies: dependencies, showsGrid: false))
     }
 
     func body(content: Content) -> some View {
-        content
-            .environment(\.openGameMenu, OpenGameMenuAction { [nav, gameId] in
-                everOpened = true
-                nav.requestedMenu = gameId
-            })
-            .gameMenuHost(model: model, nav: nav, dependencies: dependencies, onOpenGame: nil)
-            .task(id: everOpened) {
-                if everOpened { await model.start() }
-            }
-            .onChange(of: nav.requestedMenu != nil && !model.uiState.isLoading) { _, ready in
-                if ready { nav.openRequestedMenu(in: model) }
-            }
+        HeldWhileMenuIsOpen(value: model.gameFor(gameId).map { GameMenuInfo($0, in: model) }) { info in
+            content.environment(\.gameMenu, info.map { AnyView(GameMenuItems(info: $0, model: model, nav: nav)) })
+        }
+        .gameMenuHost(model: model, nav: nav, dependencies: dependencies)
+        .task { await model.start() }
     }
+}
+
+struct GameMenuInfo: Equatable {
+    let game: LibraryGame
+    let membership: String
+
+    @MainActor init(_ game: LibraryGame, in model: LibraryViewModel) {
+        self.game = game
+        membership = membershipSummary(game, collections: model.uiState.collections)
+    }
+}
+
+struct HeldWhileMenuIsOpen<Value: Equatable, Content: View>: View {
+    private static var closedCheckInterval: Duration { .milliseconds(300) }
+
+    let value: Value
+    let content: (Value) -> Content
+    @State private var held: Value
+
+    init(value: Value, @ViewBuilder content: @escaping (Value) -> Content) {
+        self.value = value
+        self.content = content
+        _held = State(initialValue: value)
+    }
+
+    var body: some View {
+        content(held).task(id: value) {
+            while held != value, isMenuOpen(), !Task.isCancelled { try? await Task.sleep(for: Self.closedCheckInterval) }
+            if !Task.isCancelled { held = value }
+        }
+    }
+}
+
+@MainActor
+private func isMenuOpen() -> Bool {
+    func hasOpenMenu(_ view: UIView) -> Bool {
+        var open = false
+        for case let interaction as UIContextMenuInteraction in view.interactions {
+            interaction.updateVisibleMenu { menu in
+                open = true
+                return menu
+            }
+        }
+        return open || view.subviews.contains(where: hasOpenMenu)
+    }
+    return UIApplication.shared.connectedScenes.contains { scene in
+        (scene as? UIWindowScene)?.windows.contains(where: hasOpenMenu) ?? false
+    }
+}
+
+struct GameMenuItems: View {
+    let info: GameMenuInfo
+    let model: LibraryViewModel
+    let nav: LibraryNav
+    var showsMembership = true
+
+    var body: some View {
+        let game = info.game
+        let id = game.game.id
+        Section {
+            Button { nav.sheet = .gameCollection(id) } label: {
+                Label(String(localized: "Collection", bundle: #bundle), hydraIcon: .folder)
+                if showsMembership && !info.membership.isEmpty { Text(info.membership) }
+            }
+            Button { if model.gameFor(id)?.isPinned == game.isPinned { model.togglePin(id) } } label: {
+                Label(game.isPinned ? String(localized: "Unpin game", bundle: #bundle) : String(localized: "Pin game", bundle: #bundle), hydraIcon: .pin)
+            }
+            Button { if model.gameFor(id)?.isHiddenFromOthers == game.isHiddenFromOthers { model.toggleHiddenFromOthers(id) } } label: {
+                Label(
+                    game.isHiddenFromOthers ? String(localized: "Show to others", bundle: #bundle) : String(localized: "Hide from others", bundle: #bundle),
+                    hydraIcon: game.isHiddenFromOthers ? .eye : .eyeOff
+                )
+            }
+            Button { model.moveToHiddenGames(id) } label: {
+                Label(String(localized: "Move to Hidden games", bundle: #bundle), hydraIcon: .lock)
+            }
+            Button { nav.properties = id } label: {
+                Label(String(localized: "Properties", bundle: #bundle), hydraIcon: .pencil)
+            }
+        } header: {
+            Text(gameMenuHeader(game))
+        }
+        Section {
+            Button(role: .destructive) { nav.alert = .removeGame(id) } label: {
+                Label(String(localized: "Remove from library", bundle: #bundle), hydraIcon: .trash)
+            }
+        }
+    }
+}
+
+private func gameMenuHeader(_ game: LibraryGame) -> String {
+    var lines = [game.game.title, gameMeta(game)]
+    if game.hasSteamImport && game.hasEpicImport {
+        let steam = "\(String(localized: "Steam", bundle: #bundle)) \(formatPlaytime(game.steamPlaytimeMinutes))"
+        let epic = "\(String(localized: "Epic", bundle: #bundle)) \(formatPlaytime(game.epicPlaytimeMinutes))"
+        lines.append("\(steam) · \(epic)")
+    }
+    return lines.joined(separator: "\n")
+}
+
+private func gameMeta(_ game: LibraryGame) -> String {
+    guard !(game.playtimeMinutes == 0 && game.lastPlayedAt == nil) else { return String(localized: "Not played yet", bundle: #bundle) }
+    let played = String(localized: "\(formatPlaytime(game.playtimeMinutes)) played", bundle: #bundle)
+    guard let lastPlayed = game.lastPlayedAt else { return played }
+    let last = String(localized: "Last played \(formatRelativeTime(lastPlayed, inSentence: true))", bundle: #bundle)
+    return "\(played) · \(last)"
+}
+
+private func membershipSummary(_ game: LibraryGame, collections: [GameCollection]) -> String {
+    var names: [String] = []
+    if game.isFavorite { names.append(String(localized: "Favorites", bundle: #bundle)) }
+    names += collections.filter { game.collectionIds.contains($0.id) }.map(\.name)
+    return names.joined(separator: ", ")
 }
 
 private struct GameMenuHost: ViewModifier {
     let model: LibraryViewModel
     @Bindable var nav: LibraryNav
     let dependencies: HydraDependencies
-    let onOpenGame: ((String) -> Void)?
 
     func body(content: Content) -> some View {
         content
-            .libraryPresentations(model: model, nav: nav, active: nav.properties == nil, onOpenGame: onOpenGame)
+            .libraryPresentations(model: model, nav: nav, active: nav.properties == nil)
             .navigationDestination(item: $nav.properties) { gameId in
                 GamePropertiesPage(gameId: gameId, model: model, nav: nav, dependencies: dependencies)
             }
@@ -135,13 +226,8 @@ private struct GameMenuHost: ViewModifier {
 extension View {
     /// Sheets and alerts for the Library tab. Attached to the tab root while it's on screen and to
     /// the Properties page while that is, so what opens always opens over what the person sees.
-    func libraryPresentations(
-        model: LibraryViewModel,
-        nav: LibraryNav,
-        active: Bool,
-        onOpenGame: ((String) -> Void)? = nil
-    ) -> some View {
-        modifier(LibraryPresentations(model: model, nav: nav, active: active, onOpenGame: onOpenGame))
+    func libraryPresentations(model: LibraryViewModel, nav: LibraryNav, active: Bool) -> some View {
+        modifier(LibraryPresentations(model: model, nav: nav, active: active))
     }
 }
 
@@ -149,7 +235,6 @@ private struct LibraryPresentations: ViewModifier {
     let model: LibraryViewModel
     @Bindable var nav: LibraryNav
     let active: Bool
-    let onOpenGame: ((String) -> Void)?
     @Environment(\.navigate) private var navigate
     @Environment(\.toast) private var toast
 
@@ -194,7 +279,7 @@ private struct LibraryPresentations: ViewModifier {
 
     private func detents(_ sheet: LibrarySheet) -> Set<PresentationDetent>? {
         switch sheet {
-        case .sortFilter, .gameActions, .gameCollection, .collectionOptions: nil
+        case .sortFilter, .gameCollection, .collectionOptions: nil
         case .reorderCollection: [.large]
         default: [.medium, .large]
         }
@@ -206,23 +291,6 @@ private struct LibraryPresentations: ViewModifier {
     private func sheetContent(_ sheet: LibrarySheet) -> some View {
         let state = model.uiState
         switch sheet {
-        case let .gameActions(gameId):
-            if let game = model.gameFor(gameId) {
-                GameActionsSheet(
-                    game: game,
-                    collections: state.collections,
-                    dismiss: dismiss,
-                    onOpenGame: onOpenGame.map { open in { open(gameId) } },
-                    onCollection: { nav.sheet = .gameCollection(gameId) },
-                    onTogglePin: { model.togglePin(gameId) },
-                    onToggleHiddenFromOthers: { model.toggleHiddenFromOthers(gameId) },
-                    onMoveToHidden: { model.moveToHiddenGames(gameId) },
-                    onProperties: { nav.properties = gameId },
-                    onRemove: { nav.alert = .removeGame(gameId) }
-                )
-            } else {
-                Color.clear.onAppear { nav.sheet = nil }
-            }
         case let .gameCollection(gameId):
             if let game = model.gameFor(gameId) {
                 GameCollectionSheet(

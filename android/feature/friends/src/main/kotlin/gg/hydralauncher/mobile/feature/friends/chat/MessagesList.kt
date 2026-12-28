@@ -1,6 +1,6 @@
 package gg.hydralauncher.mobile.feature.friends.chat
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,7 +127,7 @@ internal fun OlderFailed(onRetry: () -> Unit, message: String = stringResource(R
 }
 
 @Composable
-internal fun ConversationRow(item: ConversationItem, onClick: () -> Unit) {
+internal fun ConversationRow(item: ConversationItem, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
     val conversation = item.conversation
     val unread = conversation.unreadCount
     val offline = item.presence == Presence.Offline || item.presence == null
@@ -151,7 +151,13 @@ internal fun ConversationRow(item: ConversationItem, onClick: () -> Unit) {
             .padding(horizontal = 8.dp, vertical = 2.dp)
             .heightIn(min = 72.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = description,
+                onClick = onClick,
+                onLongClickLabel = if (onLongClick != null) stringResource(R.string.friends_more_cd, name) else null,
+                onLongClick = onLongClick,
+            )
             .clearAndSetSemantics { contentDescription = listOfNotNull(description, preview).joinToString(". ") }
             .padding(start = 8.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

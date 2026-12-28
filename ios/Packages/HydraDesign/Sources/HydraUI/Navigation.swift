@@ -99,18 +99,6 @@ public struct OpenAppSettingsAction: Sendable {
     }
 }
 
-public struct OpenGameMenuAction: Sendable {
-    private let action: @MainActor @Sendable () -> Void
-
-    public init(_ action: @escaping @MainActor @Sendable () -> Void) {
-        self.action = action
-    }
-
-    @MainActor public func callAsFunction() {
-        action()
-    }
-}
-
 public struct ClearChatNotificationsAction: Sendable {
     private let action: @MainActor @Sendable (String) -> Void
 
@@ -156,7 +144,7 @@ extension EnvironmentValues {
     @Entry public var account = AccountAccess(signedIn: true, requestSignIn: {})
     @Entry public var toast = ToastAction { _ in }
     @Entry public var openAppSettings = OpenAppSettingsAction {}
-    @Entry public var openGameMenu = OpenGameMenuAction {}
+    @Entry public var gameMenu: AnyView?
     @Entry public var clearChatNotifications = ClearChatNotificationsAction { _ in }
     /// True while the device is offline (drives `OfflineBanner` and offline-aware actions).
     @Entry public var isOffline = false

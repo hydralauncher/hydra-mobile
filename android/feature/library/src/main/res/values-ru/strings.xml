@@ -110,7 +110,6 @@
     <string name="library_action_collection">Коллекция</string>
     <string name="library_action_pin">Закрепить игру</string>
     <string name="library_action_unpin">Открепить игру</string>
-    <string name="library_action_customize">Настроить</string>
     <string name="library_action_properties">Свойства</string>
     <string name="library_action_remove">Удалить из библиотеки</string>
     <string name="library_played">%1$s в игре</string>

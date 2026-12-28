@@ -227,18 +227,15 @@ extension RecentGame {
 public struct LibraryGameLargeCard: View {
     private let entry: LibraryGame
     private let onClick: @MainActor () -> Void
-    private let onLongClick: @MainActor () -> Void
     private let height: CGFloat
 
     public init(
         entry: LibraryGame,
         onClick: @escaping @MainActor () -> Void,
-        onLongClick: @escaping @MainActor () -> Void,
         height: CGFloat = 188
     ) {
         self.entry = entry
         self.onClick = onClick
-        self.onLongClick = onLongClick
         self.height = height
     }
 
@@ -281,7 +278,7 @@ public struct LibraryGameLargeCard: View {
             }
             .clipShape(shape)
             .overlay(shape.strokeBorder(HydraColors.border, lineWidth: 1))
-            .modifier(LibraryCardClicks(entry: entry, platinum: entry.isPlatinum, shape: shape, onClick: onClick, onLongClick: onLongClick))
+            .modifier(LibraryCardClicks(entry: entry, platinum: entry.isPlatinum, shape: shape, onClick: onClick))
     }
 }
 
@@ -292,13 +289,16 @@ private struct LibraryCardClicks: ViewModifier {
     let platinum: Bool
     let shape: RoundedRectangle
     let onClick: @MainActor () -> Void
-    let onLongClick: (@MainActor () -> Void)?
+    var onLongClick: (@MainActor () -> Void)?
 
     func body(content: Content) -> some View {
         content
             .combinedClickable(shape: shape, onClick: onClick, onLongClick: onLongClick, onLongClickLabel: String(localized: "Game actions", bundle: #bundle))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(libraryCardDescription(entry, platinum: platinum))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onClick() }
+            .contentShape(.contextMenuPreview, shape)
     }
 }
 
@@ -611,8 +611,8 @@ enum GamePreviews {
             LibraryGameCard(entry: GamePreviews.witcher, onClick: {}, onLongClick: {})
             LibraryGameCard(entry: GamePreviews.classic, onClick: {}, onLongClick: {}, playingNow: true)
         }
-        LibraryGameLargeCard(entry: GamePreviews.hades, onClick: {}, onLongClick: {})
-        LibraryGameLargeCard(entry: GamePreviews.classic, onClick: {}, onLongClick: {}, height: 160)
+        LibraryGameLargeCard(entry: GamePreviews.hades, onClick: {})
+        LibraryGameLargeCard(entry: GamePreviews.classic, onClick: {}, height: 160)
     }
     .hydraUIPreview()
 }

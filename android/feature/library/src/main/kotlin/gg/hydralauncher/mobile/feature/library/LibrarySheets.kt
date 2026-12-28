@@ -104,7 +104,7 @@ private fun LibrarySheetHost(
 
 /**
  * The desktop's game context menu, minus what only works on the PC it runs on (play, shortcuts,
- * folders, files): Collection, Pin, Customize, Properties and Remove from library.
+ * folders, files): Collection, Pin, Properties and Remove from library.
  */
 @Composable
 internal fun GameActionsSheet(
@@ -116,7 +116,6 @@ internal fun GameActionsSheet(
     onTogglePin: () -> Unit,
     onToggleHiddenFromOthers: () -> Unit,
     onMoveToHidden: () -> Unit,
-    onCustomize: () -> Unit,
     onProperties: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -195,11 +194,6 @@ internal fun GameActionsSheet(
             icon = HydraIcons.Lock,
             label = stringResource(R.string.library_action_move_to_hidden),
             onClick = { dismiss(onMoveToHidden) },
-        )
-        SheetActionItem(
-            icon = HydraIcons.Palette,
-            label = stringResource(R.string.library_action_customize),
-            onClick = { dismiss(onCustomize) },
         )
         SheetActionItem(
             icon = HydraIcons.Pencil,

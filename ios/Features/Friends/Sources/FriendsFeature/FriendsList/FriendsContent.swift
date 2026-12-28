@@ -60,6 +60,7 @@ struct FriendsContent: View {
                     onProfileClick: openProfile,
                     onMoreClick: { sheet = .actions(friendId: $0) },
                     onMessageClick: openConversation,
+                    onConfirm: { confirmation = $0 },
                     onRequestsClick: { sheet = .requests },
                     onAddFriendClick: { sheet = .addFriend }
                 )
@@ -323,6 +324,7 @@ private struct FriendsList: View {
     let onProfileClick: (UserSummary) -> Void
     let onMoreClick: (String) -> Void
     let onMessageClick: (UserSummary) -> Void
+    let onConfirm: (FriendConfirmation) -> Void
     let onRequestsClick: () -> Void
     let onAddFriendClick: () -> Void
 
@@ -336,6 +338,7 @@ private struct FriendsList: View {
         let chatting = Set(conversations.map(\.conversation.friend.id))
         let online = state.online.filter { !chatting.contains($0.user.id) }
         let offline = state.offline.filter { !chatting.contains($0.user.id) }
+        let friends = Dictionary((state.online + state.offline).map { ($0.user.id, $0) }, uniquingKeysWith: { _, last in last })
         let hasRecent = !shownRecent.isEmpty || shownOfficial != nil
         let paging = recent.paging
         let stillLoading = paging.loadingOlder
@@ -368,7 +371,7 @@ private struct FriendsList: View {
                             )
                         }
                         ForEach(shownRecent.map { (key: "chat-\($0.id)", item: $0) }, id: \.key) { row in
-                            RecentConversationRow(item: row.item) { onMessageClick(row.item.conversation.friend) }
+                            recentRow(row.item, friend: friends[row.item.id])
                         }
                     }
                 }
@@ -404,6 +407,24 @@ private struct FriendsList: View {
 
     private func toggle(_ binding: Binding<Bool>) {
         withAnimation(HydraMotion.standard) { binding.wrappedValue.toggle() }
+    }
+
+    @ViewBuilder
+    private func recentRow(_ item: RecentConversation, friend: Friend?) -> some View {
+        let row = RecentConversationRow(item: item) { onMessageClick(item.conversation.friend) }
+        if let friend {
+            let items = FriendActionsMenuItems(
+                friend: friend,
+                onViewProfile: { onProfileClick(friend.user) },
+                onOpenGame: { navigate(.game(gameId: $0)) },
+                onConfirm: onConfirm
+            )
+            row
+                .contextMenu { items }
+                .accessibilityActions { items }
+        } else {
+            row
+        }
     }
 
     private func friendRows(_ friends: [Friend], section: String) -> some View {

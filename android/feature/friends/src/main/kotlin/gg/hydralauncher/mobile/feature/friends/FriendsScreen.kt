@@ -283,6 +283,7 @@ internal fun FriendsContent(
         }
     }
     var selectedFriendId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedFromRecent by rememberSaveable { mutableStateOf(false) }
     var confirmationType by rememberSaveable { mutableStateOf<ConfirmationType?>(null) }
     var confirmationUserId by rememberSaveable { mutableStateOf<String?>(null) }
     var pickingFriend by rememberSaveable { mutableStateOf(false) }
@@ -375,7 +376,14 @@ internal fun FriendsContent(
                     paging = conversationPaging,
                     onQueryChange = onQueryChange,
                     onProfileClick = onProfileClick,
-                    onMoreClick = { selectedFriendId = it },
+                    onMoreClick = {
+                        selectedFriendId = it
+                        selectedFromRecent = false
+                    },
+                    onConversationLongClick = {
+                        selectedFriendId = it
+                        selectedFromRecent = true
+                    },
                     onMessageClick = onMessageClick,
                     onOfficialClick = onOfficialChatClick,
                     onLoadMoreConversations = onMoreConversations,
@@ -427,6 +435,7 @@ internal fun FriendsContent(
                 confirmationType = ConfirmationType.Block
                 confirmationUserId = selectedFriend.user.id
             },
+            showSendMessage = !selectedFromRecent,
         )
     }
 
@@ -489,6 +498,7 @@ private fun FriendsList(
     onQueryChange: (String) -> Unit,
     onProfileClick: (UserSummary) -> Unit,
     onMoreClick: (userId: String) -> Unit,
+    onConversationLongClick: (userId: String) -> Unit,
     onMessageClick: (UserSummary) -> Unit,
     onOfficialClick: () -> Unit,
     onLoadMoreConversations: () -> Unit,
@@ -593,7 +603,12 @@ private fun FriendsList(
                     }
                 }
                 items(recent, key = { "chat-${it.conversation.friend.id}" }) { item ->
-                    ConversationRow(item, onClick = { onMessageClick(item.conversation.friend) })
+                    val friend = item.conversation.friend
+                    ConversationRow(
+                        item = item,
+                        onClick = { onMessageClick(friend) },
+                        onLongClick = if (item.presence != null) ({ onConversationLongClick(friend.id) }) else null,
+                    )
                 }
             }
         }

@@ -90,3 +90,29 @@ struct FriendActionsSheet: View {
 
     private func symbol(_ icon: HydraIcon) -> String { icon.systemName ?? "circle" }
 }
+
+struct FriendActionsMenuItems: View {
+    let friend: Friend
+    let onViewProfile: () -> Void
+    let onOpenGame: (_ gameId: String) -> Void
+    let onConfirm: (FriendConfirmation) -> Void
+
+    var body: some View {
+        Button(action: onViewProfile) {
+            Label(String(localized: "View profile", bundle: #bundle), hydraIcon: .user)
+        }
+        if friend.presence == .inGame, let currentGame = friend.currentGame {
+            Button { onOpenGame(currentGame.game.id) } label: {
+                Label(String(localized: "Open \(currentGame.game.title)", bundle: #bundle), hydraIcon: .externalLink)
+            }
+        }
+        Section {
+            Button(role: .destructive) { onConfirm(FriendConfirmation(type: .undoFriendship, user: friend.user)) } label: {
+                Label(String(localized: "Undo friendship", bundle: #bundle), hydraIcon: .userMinus)
+            }
+            Button(role: .destructive) { onConfirm(FriendConfirmation(type: .block, user: friend.user)) } label: {
+                Label(String(localized: "Block user", bundle: #bundle), hydraIcon: .ban)
+            }
+        }
+    }
+}
