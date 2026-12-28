@@ -273,9 +273,10 @@ private fun CompareList(
             ) {
                 items(state.filters, key = { it.first.name }) { (filter, count) ->
                     HydraChip(
-                        label = "${filterLabel(filter, comparison.target.name, state.comparing)} ${numbers.format(count)}",
+                        label = filterLabel(filter, comparison.target.name, state.comparing),
                         onClick = { onFilterChange(filter) },
                         selected = filter == state.filter,
+                        count = count,
                     )
                 }
             }

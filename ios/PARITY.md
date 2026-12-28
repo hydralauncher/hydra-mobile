@@ -608,7 +608,7 @@ Opened from a profile's game list when the viewer can compare, else that tap ope
 - [x] Points card only if `pointsTotal > 0`: Hydra logo, "Hydra points" (`compare_points`), "{n} available" (`compare_points_available`), per-player cells (You if comparing, friend) with points or "—" (`game_no_value`) when nil, name caption under — `CompareAchievementsScreen.kt:251-253,346-370`
 - [x] Search field (no launcher/mode, always inline) placeholder "Search achievements" (`achievements_search`) — `CompareAchievementsScreen.kt:254-261`
 - [x] Same fold/substring search and concealed-never-matches rule as AchievementsScreen — `CompareAchievementsViewModel.kt:177,212`
-- [x] Filter chips (horizontal scroll) "{label} {count}" with locale-formatted count; selected chip highlighted — `CompareAchievementsScreen.kt:262-275`
+- [x] Filter chips (horizontal scroll): label plus a count badge; selected chip highlighted — `CompareAchievementsScreen.kt:262-275`
 - [x] ⚠︎ Chip set depends on comparing: comparing -> All, Both, Neither, You, {friend name}; not comparing -> All, {friend name}, Neither only — `CompareAchievementsViewModel.kt:170`
 - [x] Chip labels: All "All" (`compare_filter_all`), Both "Both" (`compare_filter_both`), Neither "Neither" (`compare_filter_neither`) when comparing else "Locked" (`compare_filter_locked`), Mine "You" (`compare_you`), Theirs = friend's display name — `CompareAchievementsScreen.kt:436-442`
 - [x] ⚠︎ Chip counts are computed over ALL achievements (ignoring search) with the same predicate as the filter — `CompareAchievementsViewModel.kt:186`

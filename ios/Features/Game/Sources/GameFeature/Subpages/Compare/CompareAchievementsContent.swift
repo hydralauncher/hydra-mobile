@@ -302,7 +302,7 @@ private struct FilterChips: View {
             HStack(spacing: 8) {
                 ForEach(state.filters, id: \.filter) { option in
                     let label = filterLabel(option.filter, friend: state.comparison.target.name, comparing: state.comparing)
-                    HydraChip("\(label) \(option.count.formatted(.number))", isSelected: option.filter == state.filter) {
+                    HydraChip(label, isSelected: option.filter == state.filter, count: option.count) {
                         onFilterChange(option.filter)
                     }
                 }
