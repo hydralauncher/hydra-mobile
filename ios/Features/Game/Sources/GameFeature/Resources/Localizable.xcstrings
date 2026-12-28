@@ -330,7 +330,7 @@
           },
           "substitutions" : {
             "count" : {
-              "argNum" : 1,
+              "argNum" : 2,
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
@@ -358,7 +358,7 @@
           },
           "substitutions" : {
             "count" : {
-              "argNum" : 1,
+              "argNum" : 2,
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
@@ -392,7 +392,7 @@
           },
           "substitutions" : {
             "count" : {
-              "argNum" : 1,
+              "argNum" : 2,
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
@@ -426,7 +426,7 @@
           },
           "substitutions" : {
             "count" : {
-              "argNum" : 1,
+              "argNum" : 2,
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
