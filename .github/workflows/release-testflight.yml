@@ -51,6 +51,21 @@ jobs:
           fi
           (umask 077; printf '%s' "$KEY_BASE64" | base64 -d > "$RUNNER_TEMP/AuthKey.p8")
 
+      - name: Firebase config
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            echo "::error::GOOGLE_SERVICE_INFO_PLIST_BASE64 secret is missing (managed by Pulumi in hydra-api/infra)."
+            exit 1
+          fi
+          plist=ios/App/GoogleService-Info.plist
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 -d > "$plist"
+          if [ "$(plutil -extract BUNDLE_ID raw "$plist")" != "$BUNDLE_ID" ]; then
+            echo "::error::GOOGLE_SERVICE_INFO_PLIST_BASE64 isn't the Firebase config of $BUNDLE_ID."
+            exit 1
+          fi
+
       # The attempt keeps the number unique when a run that already uploaded is run again.
       - name: Version
         run: |
@@ -99,6 +114,7 @@ jobs:
               CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
               HYDRA_POSTHOG_TOKEN="$HYDRA_POSTHOG_TOKEN" \
               HYDRA_ANALYTICS_CONFIG_URL="$HYDRA_ANALYTICS_CONFIG_URL" \
+              HYDRA_CRASHLYTICS_ENABLED=YES \
               COMPILATION_CACHE_ENABLE_CACHING=YES \
               COMPILATION_CACHE_CAS_PATH="$cache/compiler" \
               COMPILATION_CACHE_LIMIT_SIZE=700M \
@@ -141,6 +157,14 @@ jobs:
           path: ${{ runner.temp }}/Hydra.xcarchive/dSYMs/
           retention-days: 90
           if-no-files-found: error
+
+      - name: Upload dSYMs to Crashlytics
+        background: true
+        run: |
+          if ! "$RUNNER_TEMP/build-cache/packages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols" \
+            -gsp ios/App/GoogleService-Info.plist -p ios -- "$RUNNER_TEMP/Hydra.xcarchive/dSYMs"; then
+            echo "::warning::Crashlytics didn't get the dSYMs of $VERSION ($BUILD_NUMBER), so its crash reports have no names. Upload this run's dSYMs artifact with upload-symbols."
+          fi
 
       # The export takes the app's entitlements from the archive's signature. An unsigned archive has
       # none, and the app would ship without push, so they go on with an ad hoc signature first.
@@ -202,6 +226,7 @@ jobs:
             check "$2 CFBundleShortVersionString" "$(plutil -extract CFBundleShortVersionString raw "$1/Info.plist")" "$VERSION"
             check "$2 CFBundleVersion" "$(plutil -extract CFBundleVersion raw "$1/Info.plist")" "$BUILD_NUMBER"
           }
+          check "Crashlytics collection" "$(plutil -extract FirebaseCrashlyticsCollectionEnabled raw "$app/Info.plist")" YES
           check_bundle "$app" "$BUNDLE_ID"
           check_bundle "$extension" "$BUNDLE_ID.NotificationService"
 

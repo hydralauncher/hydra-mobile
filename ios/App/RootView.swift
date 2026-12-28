@@ -15,12 +15,12 @@ struct RootView: View {
     @State private var restoration = Restoration.pending
     @Environment(\.scenePhase) private var scenePhase
 
-    init(dependencies: HydraDependencies, analytics: Analytics = AppServices.shared.analytics) {
+    init(dependencies: HydraDependencies, services: AppServices = .shared) {
         self.dependencies = dependencies
         _model = State(initialValue: AppShellModel(dependencies: dependencies) { launch in
             // Android's `launchState.collect { … }`: the first screen counts as the app's start.
-            if launch != .loading { analytics.started() }
-            if launch == .onboarding { analytics.screen(Self.onboardingScreen) }
+            if launch != .loading { services.analytics.started() }
+            if launch == .onboarding { services.showScreen(Self.onboardingScreen) }
         })
     }
 

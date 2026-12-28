@@ -19,7 +19,7 @@ Reviewer tip: run the simulator with `-HydraFakes YES` and `-HydraRoute <case>` 
 | Sign-in gating | `@Environment(\.account)` (`signedIn`, `requestSignIn()`) | AGENTS.md |
 | Back-to-Home on system back from non-Home tab | dropped: iOS has no system back | here |
 | FCM push | APNs directly (no Firebase) | AGENTS.md |
-| Firebase Crashlytics | MetricKit | AGENTS.md |
+| Firebase Crashlytics | Firebase Crashlytics (`CrashReports`). MetricKit stays for hangs, CPU and disk writes, written to the device log only | AGENTS.md |
 | posthog-android | `posthog-ios` | AGENTS.md |
 | DataStore preferences | `UserDefaults(suiteName: "gg.hydralauncher.mobile")` behind a protocol | AGENTS.md |
 | Keystore-encrypted session | Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`) | AGENTS.md |
@@ -131,6 +131,13 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 - [x] ⚠︎ Daily cap (UTC day): 60 events/day, 40 for `$screen` events; `$identify` exempt — `AnalyticsRules.kt:46`, `Analytics.kt:155`
 - [x] Opt-out via `DisplayPreferences.usageAnalytics` (default true): optOut + reset + clear queue + clear identified id; disabled in debug/no token — `Analytics.kt:50`, `Analytics.kt:82`
 - [x] Common props `app=mobile`, `environment=production`, `platform=android` (→ ios), `locale` (2-3 letter, default `en`), `app_version`; device/network detail props stripped; autocapture, replay, surveys, flags all off; identified-only person profiles — `Analytics.kt:104`, `Analytics.kt:111`, `Analytics.kt:247`
+
+### Crash reports
+- [x] One custom key, `screen`: the same names at the same moments as the screen event, `onboarding` included, whether or not usage analytics is on. No user id, name, email, message or game title — `CrashReports.kt:14`, `HydraAppViewModel.kt:130`
+  ↳ iOS: `AppServices.showScreen` sets both. Like the screen event, the key waits until the app is on screen when a notification reply starts it in the background
+- [x] Collected only from CI's production builds with the Firebase file; Debug builds and builds without the file send nothing — `build.gradle.kts:15`, `build.gradle.kts:51`, `AndroidManifest.xml:170`
+  ↳ iOS: `HYDRA_CRASHLYTICS_ENABLED` and `GoogleService-Info.plist`. Staging sends nothing either: Android's staging builds from CI report to the staging Firebase project, and CI makes no iOS staging builds
+- [x] A freeze is reported on Android (ANR) and not on iOS, where Crashlytics doesn't collect hangs: MetricKit logs them on the device
 
 ### Push handling
 - [x] Push payload kinds: `chat_message` (senderId, senderDisplayName, seq, title, body, hasAttachments; optional messageText, attachmentCount, senderProfileImageUrl, createdAt), `official_message` (messageId, title, body, preview), `notification` (notificationId, type, variables, url, pictureUrl, title, body); all carry `recipientId` — `PushMessage.kt:3`

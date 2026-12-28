@@ -88,11 +88,6 @@ final class Analytics {
         if !available { sampling = .off }
     }
 
-    /// Reports screen views from SwiftUI (`@Environment(\.screen)`).
-    var screenAction: ScreenAction {
-        ScreenAction { [weak self] name in self?.screen(name) }
-    }
-
     func start() {
         guard available, observation == nil else { return }
         observation = Task {
@@ -116,14 +111,13 @@ final class Analytics {
     }
 
     func screen(_ name: String) {
-        let name = AnalyticsRules.validScreenName(name)
         whenOnScreen {
             self.summary.show(name, now: self.now())
             self.whenOn(detail: true) { PostHogSDK.shared.screen(name) }
         }
     }
 
-    private func whenOnScreen(_ report: @escaping () -> Void) {
+    func whenOnScreen(_ report: @escaping () -> Void) {
         if appForeground.isForeground, waitingForScreen.isEmpty { return report() }
         waitingForScreen.append(report)
         guard waitingForScreen.count == 1 else { return }

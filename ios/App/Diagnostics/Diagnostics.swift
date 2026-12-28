@@ -3,8 +3,8 @@ import MetricKit
 import os
 
 /// Crash and hang reports from MetricKit, written to the unified log (`log stream --predicate
-/// 'subsystem == "gg.hydralauncher.mobile" && category == "Diagnostics"'`). Nothing is uploaded.
-/// Android's Crashlytics stands here; iOS delivers each report at most once a day, after the fact.
+/// 'subsystem == "gg.hydralauncher.mobile" && category == "Diagnostics"'`). Nothing is uploaded:
+/// crashes reach us through Crashlytics (`CrashReports`). iOS delivers each report at most once a day, after the fact.
 nonisolated final class Diagnostics: NSObject, MXMetricManagerSubscriber, Sendable {
     private static let logger = Logger(subsystem: "gg.hydralauncher.mobile", category: "Diagnostics")
 

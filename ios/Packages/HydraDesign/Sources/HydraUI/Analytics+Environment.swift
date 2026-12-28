@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Reports that a screen is showing, for usage analytics: Android's `Analytics.screen(name)`.
+/// Reports that a screen is showing, for usage analytics and crash reports: Android's
+/// `HydraAppViewModel.showScreen(name)`.
 /// The app reports every tab and `AppRoute` itself, with Android's names (`home`, `game`,
 /// `review_thread`, …). A feature calls it only for a screen of its own that isn't a route:
 /// `@Environment(\.screen) var screen; screen("compare_picker")`. Names are lowercase
