@@ -648,13 +648,10 @@ Part A: everything except `chat/` (conversation row/list items, MessagesViewMode
 - [x] Refresh indicator offset by top padding of the scaffold — `FriendsScreen.kt:329`
 - [x] ⚠︎ Live updates: a `friendRequest` socket event reloads both requests and friends, so a request the other person accepts moves them into your friends without a pull to refresh — `NetworkFriendsRepository.kt` (`followSignals`)
 - [x] Tab reselect scrolls list to top (`ScrollToTopOnTabReselect`) — `FriendsScreen.kt:248`
-- [x] Top bar actions only when Success+signed in: Search toggle, "New conversation" pencil (`messages_new_conversation`), my-avatar button — `FriendsScreen.kt:287`
-  ↳ iOS: the title sits in the same row as the actions (a leading principal item, Android's titleLarge). While search is open, the field takes the place of the title and the search button; the pencil and the avatar stay beside it, as on Android.
+- [x] Top bar actions only when Success+signed in: Search toggle, my-avatar button — `FriendsScreen.kt:287`
+  ↳ iOS: the title sits in the same row as the actions (a leading principal item, Android's titleLarge). While search is open, the field takes the place of the title and the search button; the avatar stays beside it, as on Android.
 - [x] Search icon a11y label toggles "Search friends" (`friends_search_placeholder`) / "Close search" (`friends_close_search`) — `FriendsScreen.kt:290`
   ↳ iOS: two buttons, since the field is in the top row: "Search friends" opens search, and "Close search", at the field's end, closes it.
-- [x] Pencil is disabled when there are no friends (`allFriends.isEmpty()`; allFriends = online + offline AFTER the search filter) — `FriendsScreen.kt:305`
-- [x] ⚠︎ Pencil enabled state follows the active search filter (filtering to zero matches disables it) — `FriendsScreen.kt:258`
-- [x] Pencil opens the friend picker sheet (see below) — `FriendsScreen.kt:301`
 - [x] My-avatar button (a11y "Your profile", `friends_your_profile_cd`): 48 box, 12 radius, avatar 40 with corner radius 8, shared-element avatar; opens `AppRoute.profile(userId: me.id, displayName: me.displayName, avatarURL: me.avatarUrl, isCloudSubscriber: me.isCloudSubscriber)` — `FriendsScreen.kt:726`
   ↳ iOS: HydraUI's `MyAvatarToolbarItem`, shared by Home, Library, Friends and Rankings (sizes in HydraDesign's `HydraTopBar`); no glass of its own, and the profile zooms out of it.
 - [x] Search: top-bar toggle opens an inline search field as first list item ("Search friends" placeholder), auto-focuses + raises keyboard, list scrolls to item 0 when opened — `FriendsScreen.kt:467`
@@ -705,12 +702,6 @@ Part A: everything except `chat/` (conversation row/list items, MessagesViewMode
 - [x] ⚠︎ Cloud banner: when `friend.bannerUrl != null` render image behind row (crop, still frame decode so animated banners do not animate, cache key `url#still`) with horizontal scrim SurfaceLowest alpha 0.78 -> 0.45 (at 55%) -> 0.40; name white, text shadow (black 0.5, 1dp y, 2dp blur); offline name on banner = Body colour — `FriendsScreen.kt:891`, `FriendsScreen.kt:915`, `FriendsScreen.kt:933`
 - [x] Trailing icon buttons (48dp, 20 icons): Message (a11y "Message %1$s", `friends_message_cd`) -> `AppRoute.conversation(friendId:displayName:avatarURL:isCloudSubscriber:)`; More vertical (a11y "More options for %1$s", `friends_more_cd`) -> friend actions sheet — `FriendsScreen.kt:864`, `FriendsScreen.kt:873`
 - [x] Action icon tint: on banner white 0.72 (offline) / 0.88; else offline Placeholder, online Secondary — `FriendsScreen.kt:859`
-
-#### Friend picker sheet ("New conversation")
-- [x] Bottom sheet title "New conversation" (`messages_new_conversation`, titleLarge 20sp); scrollable list max 480dp — `FriendsScreen.kt:977`
-- [x] Lists the (search-filtered) online+offline friends, key = user id; row min 64dp: avatar 40 w/ presence, name, game line if InGame, message icon trailing — `FriendsScreen.kt:985`
-- [x] Pick: closes sheet, opens `AppRoute.conversation(...)` for that friend — `FriendsScreen.kt:372`
-- [x] ⚠︎ Picker ordering = online (sorted) then offline (sorted), not alphabetical — `FriendsScreen.kt:258`
 
 #### Friend actions sheet (FriendActionsSheet, opened by More)
 - [x] ⚠︎ Sheet looks up the friend by id from the live list; disappears if friend no longer in the (filtered) list — `FriendsScreen.kt:380`

@@ -286,7 +286,6 @@ internal fun FriendsContent(
     var selectedFromRecent by rememberSaveable { mutableStateOf(false) }
     var confirmationType by rememberSaveable { mutableStateOf<ConfirmationType?>(null) }
     var confirmationUserId by rememberSaveable { mutableStateOf<String?>(null) }
-    var pickingFriend by rememberSaveable { mutableStateOf(false) }
 
     val signedIn = LocalAccountAccess.current.signedIn
     val success = (uiState as? FriendsUiState.Success)?.takeIf { signedIn }
@@ -326,13 +325,6 @@ internal fun FriendsContent(
                                 if (searchOpen) R.string.friends_close_search else R.string.friends_search_placeholder,
                             ),
                             onClick = { if (searchOpen) closeSearch() else openSearch() },
-                            tint = HydraColors.Body,
-                        )
-                        HydraTopBarButton(
-                            icon = HydraIcons.Pencil,
-                            contentDescription = stringResource(R.string.messages_new_conversation),
-                            onClick = { pickingFriend = true },
-                            enabled = allFriends.isNotEmpty(),
                             tint = HydraColors.Body,
                         )
                         MyAvatarButton(
@@ -405,17 +397,6 @@ internal fun FriendsContent(
             onAccept = onAccept,
             onRefuse = onRefuse,
             onCancel = onCancelRequest,
-        )
-    }
-
-    if (pickingFriend) {
-        FriendPickerSheet(
-            friends = allFriends,
-            onPick = { friend ->
-                pickingFriend = false
-                onMessageClick(friend.user)
-            },
-            onDismiss = { pickingFriend = false },
         )
     }
 
@@ -1032,37 +1013,5 @@ internal fun FriendGameLine(currentGame: CurrentGame, modifier: Modifier = Modif
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FriendPickerSheet(friends: List<Friend>, onPick: (Friend) -> Unit, onDismiss: () -> Unit) {
-    HydraBottomSheet(onDismissRequest = onDismiss) {
-        Text(
-            stringResource(R.string.messages_new_conversation),
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
-        )
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-            items(friends, key = { it.user.id }) { friend ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 64.dp)
-                        .clickable(role = Role.Button) { onPick(friend) }
-                        .padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    UserAvatar(user = friend.user, size = 40.dp, presence = friend.presence)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        FriendName(friend.user.displayName)
-                        FriendStatus(friend)
-                    }
-                    Icon(HydraIcons.Message, contentDescription = null, tint = HydraColors.Secondary, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
     }
 }

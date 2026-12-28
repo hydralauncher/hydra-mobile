@@ -10,7 +10,7 @@ import HydraUI
 /// Debug `-HydraOpen friends.<state>` (see `FriendsDebug`): `requests`, `accept` (accepts the first
 /// request: a toast, or the offline one with `-HydraOffline YES`), `addFriend`,
 /// `addFriend.keyboard`, `lookup` (a friend's code), `lookup.pending`, `lookup.missing`,
-/// `lookup.new` (Send request), `lookup.sent`, `picker`, `actions`, `undo`, `block`, `banners`
+/// `lookup.new` (Send request), `lookup.sent`, `actions`, `undo`, `block`, `banners`
 /// (cloud banners on friend rows), `olderLoading`, `olderFailed`, `firstPageFailed` (the end of Recent).
 public struct FriendsScreen: View {
     @State private var model: FriendsViewModel

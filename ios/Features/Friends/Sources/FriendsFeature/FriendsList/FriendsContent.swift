@@ -5,14 +5,13 @@ import HydraModel
 import HydraUI
 
 private enum FriendsSheet: Identifiable, Equatable {
-    case requests, addFriend, picker
+    case requests, addFriend
     case actions(friendId: String)
 
     var id: String {
         switch self {
         case .requests: "requests"
         case .addFriend: "addFriend"
-        case .picker: "picker"
         case let .actions(friendId): "actions-\(friendId)"
         }
     }
@@ -104,12 +103,6 @@ struct FriendsContent: View {
                         .hydraIconButton(.plain, tint: HydraColors.muted)
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: pickFriend) {
-                        Label(String(localized: "New conversation", bundle: #bundle), hydraIcon: .pencil)
-                    }
-                    .disabled(allFriends.isEmpty)
-                }
                 MyAvatarToolbarItem(success.me)
             }
         }
@@ -161,7 +154,6 @@ struct FriendsContent: View {
             try? await Task.sleep(for: .milliseconds(300))
             sheet = nil
         case "addFriend", "addFriend.keyboard": sheet = .addFriend
-        case "picker": sheet = .picker
         case "actions": sheet = .actions(friendId: friend.user.id)
         case "undo": confirmation = FriendConfirmation(type: .undoFriendship, user: friend.user)
         case "block": confirmation = FriendConfirmation(type: .block, user: friend.user)
@@ -192,8 +184,6 @@ struct FriendsContent: View {
                     onCancel: model.cancelRequest
                 )
             }
-        case .picker:
-            FriendPickerSheet(friends: allFriends) { friend in later { openConversation(friend.user) } }
         case let .actions(friendId):
             if let friend = allFriends.first(where: { $0.user.id == friendId }) {
                 FriendActionsSheet(
@@ -258,11 +248,6 @@ struct FriendsContent: View {
         searchFocused = false
         searchOpen = false
         model.onQueryChange("")
-    }
-
-    private func pickFriend() {
-        HydraKeyboard.dismiss()
-        sheet = .picker
     }
 
     // MARK: Navigation

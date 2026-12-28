@@ -232,7 +232,6 @@
     <string name="chat_report_rate_limited">Você atingiu o limite de denúncias. Tente de novo daqui a pouco.</string>
     <string name="chat_report_sent">Denúncia enviada. Obrigado, os moderadores vão analisá-la.</string>
     <string name="chat_cancel">Cancelar</string>
-    <string name="messages_new_conversation">Nova conversa</string>
     <string name="messages_section_chats">Conversas</string>
     <string name="messages_section_start">Iniciar uma conversa</string>
     <string name="friends_message_cd">Enviar mensagem para %1$s</string>

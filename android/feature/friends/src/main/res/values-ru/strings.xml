@@ -241,7 +241,6 @@
     <string name="chat_report_rate_limited">Вы достигли лимита жалоб. Попробуйте чуть позже.</string>
     <string name="chat_report_sent">Жалоба отправлена. Спасибо, модераторы её рассмотрят.</string>
     <string name="chat_cancel">Отмена</string>
-    <string name="messages_new_conversation">Новый чат</string>
     <string name="messages_section_chats">Чаты</string>
     <string name="messages_section_start">Начать чат</string>
     <string name="friends_message_cd">Написать пользователю %1$s</string>
