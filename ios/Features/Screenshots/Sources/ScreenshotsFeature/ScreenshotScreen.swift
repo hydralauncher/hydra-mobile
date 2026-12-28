@@ -496,12 +496,10 @@ private struct PillButton: View {
     let accessibilityLabel: String
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.account) private var account
     private let shape = RoundedRectangle(cornerRadius: HydraRadius.medium, style: .continuous)
 
     var body: some View {
         Button {
-            HydraHaptics.vote(wasOn: selected, signedIn: account.signedIn)
             action()
         } label: {
             HStack(spacing: 6) {

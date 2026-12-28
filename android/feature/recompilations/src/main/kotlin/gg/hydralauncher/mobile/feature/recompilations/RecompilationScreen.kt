@@ -422,13 +422,27 @@ private fun ReadmeTopBar(details: RecompilationDetails, onBack: () -> Unit, onCo
             )
         },
         actions = {
-            details.repositoryUrl?.let { GitHubButton(it) }
-            HydraTopBarButton(
-                icon = HydraIcons.ChevronUp,
-                contentDescription = stringResource(R.string.recomp_show_less),
-                onClick = onCollapse,
-            )
+            Row(
+                modifier = Modifier.padding(start = 8.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                details.repositoryUrl?.let { GitHubButton(it) }
+                CollapseReadmeButton(onCollapse)
+            }
         },
+    )
+}
+
+@Composable
+private fun CollapseReadmeButton(onClick: () -> Unit) {
+    HydraIconButton(
+        icon = HydraIcons.ChevronUp,
+        contentDescription = stringResource(R.string.recomp_show_less),
+        onClick = onClick,
+        size = 36.dp,
+        iconSize = 18.dp,
+        tint = HydraColors.Muted,
     )
 }
 
@@ -465,16 +479,7 @@ private fun ReadmeHeader(details: RecompilationDetails, expanded: Boolean, onCol
             }
         }
         details.repositoryUrl?.let { GitHubButton(it) }
-        if (expanded) {
-            HydraIconButton(
-                icon = HydraIcons.ChevronUp,
-                contentDescription = stringResource(R.string.recomp_show_less),
-                onClick = onCollapse,
-                size = 36.dp,
-                iconSize = 18.dp,
-                tint = HydraColors.Muted,
-            )
-        }
+        if (expanded) CollapseReadmeButton(onCollapse)
     }
 }
 

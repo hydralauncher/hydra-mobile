@@ -164,7 +164,7 @@ fun ScreenshotGlassChip(
 fun ScreenshotStats(
     screenshot: Screenshot,
     showComments: Boolean,
-    onLike: (() -> Unit)?,
+    onLike: (() -> Boolean)?,
     modifier: Modifier = Modifier,
 ) {
     val likeLabel = stringResource(if (screenshot.likedByMe) R.string.core_ui_screenshot_unlike else R.string.core_ui_screenshot_like)
@@ -185,10 +185,7 @@ fun ScreenshotStats(
                     .toggleable(
                         value = screenshot.likedByMe,
                         role = Role.Switch,
-                        onValueChange = {
-                            likeHaptic(screenshot.likedByMe)
-                            onLike()
-                        },
+                        onValueChange = { if (onLike()) likeHaptic(screenshot.likedByMe) },
                     )
                     .semantics { contentDescription = "$likeLabel, $likes" },
             ) { chip() }
@@ -233,7 +230,7 @@ fun ScreenshotCard(
     onClick: () -> Unit,
     showComments: Boolean,
     modifier: Modifier = Modifier,
-    onLike: (() -> Unit)? = null,
+    onLike: (() -> Boolean)? = null,
     showAuthor: Boolean = false,
 ) {
     val reveal = rememberScreenshotReveal(screenshot)

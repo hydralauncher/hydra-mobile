@@ -371,7 +371,14 @@ private fun ScreenshotBody(
                     screenshot = screenshot,
                     onProfileClick = onProfileClick,
                     onGameClick = onGameClick,
-                    onLike = { if (signedIn) viewModel.toggleLike() else promptSignIn(signInToLike) },
+                    onLike = {
+                        if (signedIn) {
+                            viewModel.toggleLike()
+                        } else {
+                            promptSignIn(signInToLike)
+                            false
+                        }
+                    },
                 )
             }
             if (state.features.comments) {
@@ -384,7 +391,14 @@ private fun ScreenshotBody(
                         isScreenshotOwner = comment.author.id == screenshot.owner.id,
                         signedIn = signedIn,
                         onProfileClick = { onProfileClick(comment.author) },
-                        onVote = { vote -> if (signedIn) viewModel.vote(comment, vote) else promptSignIn(signInToVote) },
+                        onVote = { vote ->
+                            if (signedIn) {
+                                viewModel.vote(comment, vote)
+                            } else {
+                                promptSignIn(signInToVote)
+                                false
+                            }
+                        },
                         onEdit = { viewModel.startEditing(comment) },
                         onDelete = { onDialog(ScreenshotDialog.DeleteComment(comment)) },
                         onReport = { onDialog(ScreenshotDialog.ReportComment(comment)) },
@@ -492,7 +506,7 @@ private fun ScreenshotDetails(
     screenshot: Screenshot,
     onProfileClick: (UserSummary) -> Unit,
     onGameClick: (gameId: String) -> Unit,
-    onLike: () -> Unit,
+    onLike: () -> Boolean,
 ) {
     val dates = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     Column(
@@ -582,15 +596,12 @@ private fun PillButton(
     icon: ImageVector,
     text: String,
     selected: Boolean,
-    onClick: () -> Unit,
+    onClick: () -> Boolean,
     enabled: Boolean = true,
 ) {
     val voteHaptic = rememberVoteHaptic()
     OutlinedButton(
-        onClick = {
-            voteHaptic(selected)
-            onClick()
-        },
+        onClick = { if (onClick()) voteHaptic(selected) },
         enabled = enabled,
         modifier = Modifier.heightIn(min = PillHeight),
         shape = RoundedCornerShape(8.dp),
@@ -657,7 +668,7 @@ private fun CommentRow(
     isScreenshotOwner: Boolean,
     signedIn: Boolean,
     onProfileClick: () -> Unit,
-    onVote: (Vote) -> Unit,
+    onVote: (Vote) -> Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onReport: () -> Unit,

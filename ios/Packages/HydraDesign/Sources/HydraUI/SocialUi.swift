@@ -243,7 +243,6 @@ private struct ReviewCount: View {
     let description: String
     var highlighted = false
     var onClick: (@MainActor () -> Void)?
-    @Environment(\.account) private var account
 
     var body: some View {
         let color = highlighted ? Color.white : onClick != nil ? HydraColors.body : HydraColors.secondary
@@ -255,7 +254,6 @@ private struct ReviewCount: View {
         if let onClick {
             let shape = RoundedRectangle(cornerRadius: HydraRadius.medium, style: .continuous)
             Button {
-                HydraHaptics.vote(wasOn: highlighted, signedIn: account.signedIn)
                 onClick()
             } label: {
                 label

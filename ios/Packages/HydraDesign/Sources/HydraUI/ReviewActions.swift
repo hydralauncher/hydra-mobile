@@ -54,6 +54,7 @@ public final class ReviewActions {
             guard let self else { return }
             guard signedIn else { return promptSignIn(String(localized: "Sign in to vote on reviews", bundle: #bundle)) }
             guard voting.start(review.id) else { return }
+            HydraHaptics.vote(wasOn: review.myVote == choice)
             run {
                 defer { self.voting.finish(review.id) }
                 if await !self.vote(review, choice) {

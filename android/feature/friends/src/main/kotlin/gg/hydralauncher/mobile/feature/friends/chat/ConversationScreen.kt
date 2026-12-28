@@ -192,8 +192,7 @@ internal fun ConversationScreen(
     /** Ticks as a reaction lands; picking your current one takes it back, silently. */
     fun react(seq: Int, emoji: String) {
         val mine = thread.messages.firstOrNull { it.seq == seq }?.reactions?.firstOrNull { it.fromMe }?.emoji
-        if (emoji != mine) haptics.toggle(on = true)
-        viewModel.react(seq, emoji)
+        if (viewModel.react(seq, emoji) && emoji != mine) haptics.toggle(on = true)
     }
     val copiedMessage = stringResource(R.string.chat_copied)
     val reportSentMessage = stringResource(R.string.chat_report_sent)

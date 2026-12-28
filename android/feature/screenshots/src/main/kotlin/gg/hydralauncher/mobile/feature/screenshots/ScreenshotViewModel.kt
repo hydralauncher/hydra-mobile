@@ -182,9 +182,9 @@ class ScreenshotViewModel @Inject constructor(
         }
     }
 
-    fun toggleLike() {
-        val shot = current ?: return
-        if (!shot.isApproved || !liking.start(shot.id)) return
+    fun toggleLike(): Boolean {
+        val shot = current ?: return false
+        if (!shot.isApproved || !liking.start(shot.id)) return false
         val liked = !shot.likedByMe
         replace(shot.copy(likedByMe = liked, likes = (shot.likes + if (liked) 1 else -1).coerceAtLeast(0)))
         viewModelScope.launch {
@@ -197,6 +197,7 @@ class ScreenshotViewModel @Inject constructor(
                 current?.let { replace(it.copy(likedByMe = result.likedByMe, likes = result.likes ?: it.likes)) }
             }
         }
+        return true
     }
 
     fun report(reason: ScreenshotReportReason, description: String) {
@@ -341,8 +342,8 @@ class ScreenshotViewModel @Inject constructor(
         }
     }
 
-    fun vote(comment: ScreenshotComment, vote: Vote) {
-        if (!voting.start(comment.id)) return
+    fun vote(comment: ScreenshotComment, vote: Vote): Boolean {
+        if (!voting.start(comment.id)) return false
         val before = comment.votes
         replaceComment(comment.id) { it.copy(votes = before.toggle(vote)) }
         viewModelScope.launch {
@@ -355,6 +356,7 @@ class ScreenshotViewModel @Inject constructor(
                 replaceComment(comment.id) { it.copy(votes = tally) }
             }
         }
+        return true
     }
 
     fun reportComment(comment: ScreenshotComment, reason: ScreenshotReportReason, description: String) {

@@ -41,11 +41,8 @@ public final class HydraHaptics {
     /// A rare milestone, such as a new friend: two taps that wind up into a firm one.
     public static func celebrate() { shared.playCelebration() }
 
-    /// Feedback for a vote or a like: call it with whether it was already on, just before acting.
-    /// Switching one on plays a toggle. Taking it back is silent, and so is a guest's tap, which
-    /// the sign-in prompt answers instead.
-    public static func vote(wasOn: Bool, signedIn: Bool) {
-        if signedIn && !wasOn { toggle(on: true) }
+    public static func vote(wasOn: Bool) {
+        if !wasOn { toggle(on: true) }
     }
 
     private func play(_ feedback: SensoryFeedback, outcome: Bool = false) {

@@ -177,8 +177,8 @@ class ReviewThreadViewModel @Inject constructor(
     }
 
     /** Casts [vote] on the review, or takes it back when it's already yours. */
-    fun voteReview(vote: Vote) {
-        if (!votingReview.start(reviewId)) return
+    fun voteReview(vote: Vote): Boolean {
+        if (!votingReview.start(reviewId)) return false
         viewModelScope.launch {
             try {
                 if (!catalogueRepository.voteReview(gameId, reviewId, vote)) eventChannel.send(ReviewThreadEvent.VoteFailed)
@@ -186,12 +186,13 @@ class ReviewThreadViewModel @Inject constructor(
                 votingReview.finish(reviewId)
             }
         }
+        return true
     }
 
     /** Like [voteReview] for a reply: counts move at once and roll back if the vote fails. */
-    fun voteReply(replyId: String, vote: Vote) {
-        val original = feed.value.replies.firstOrNull { it.id == replyId } ?: return
-        if (!votingReplies.start(replyId)) return
+    fun voteReply(replyId: String, vote: Vote): Boolean {
+        val original = feed.value.replies.firstOrNull { it.id == replyId } ?: return false
+        if (!votingReplies.start(replyId)) return false
         replaceReply(original.withTally(original.tally.toggle(vote)))
         viewModelScope.launch {
             try {
@@ -202,6 +203,7 @@ class ReviewThreadViewModel @Inject constructor(
                 votingReplies.finish(replyId)
             }
         }
+        return true
     }
 
     fun setReplyText(text: String) {

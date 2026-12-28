@@ -358,7 +358,6 @@ private struct VotePill: View {
     let count: Int
     let selected: Bool
     let action: @MainActor () -> Void
-    @Environment(\.account) private var account
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: HydraRadius.medium, style: .continuous)
@@ -367,7 +366,6 @@ private struct VotePill: View {
         case .down: selected ? .thumbsDownFilled : .thumbsDown
         }
         Button {
-            HydraHaptics.vote(wasOn: selected, signedIn: account.signedIn)
             action()
         } label: {
             HStack(spacing: 6) {
