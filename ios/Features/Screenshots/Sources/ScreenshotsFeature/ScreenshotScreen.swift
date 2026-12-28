@@ -341,6 +341,7 @@ private struct ScreenshotBody: View {
         .safeAreaBar(edge: .bottom, spacing: 0) {
             if model.features.comments {
                 CommentBar(screenshot: screenshot, draft: model.draft, onTextChange: model.updateDraft, onCancelEdit: model.cancelEditing, onSubmit: model.submit)
+                    .toastsRestAbove()
             }
         }
         .fullscreenImageViewer(images: viewerImages, selection: $fullscreen, closeLabel: String(localized: "Close", bundle: #bundle))
@@ -757,7 +758,10 @@ private struct CommentBar: View {
                             .allowsHitTesting(false)
                     }
                     .accessibilityIdentifier("screenshot.commentField")
-                    Button(action: onSubmit) {
+                    Button {
+                        focused = false
+                        onSubmit()
+                    } label: {
                         Label(draft.editing != nil ? String(localized: "Save comment", bundle: #bundle) : String(localized: "Comment", bundle: #bundle), hydraIcon: .send).labelStyle(.iconOnly)
                     }
                     .hydraIconButton()

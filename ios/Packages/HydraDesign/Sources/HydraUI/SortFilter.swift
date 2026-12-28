@@ -113,8 +113,8 @@ public enum SheetChipRole: Sendable {
     case radioButton, checkbox
 }
 
-/// The sheet's option chip: white with a check when selected, outlined otherwise. `icon` replaces
-/// the check; `onLongClick` opens an option's own actions (a collection's, say).
+/// The sheet's option chip: white when selected, outlined otherwise, the same size either way.
+/// `onLongClick` opens an option's own actions (a collection's, say).
 public struct SheetChip: View {
     private let label: String
     private let selected: Bool
@@ -147,20 +147,19 @@ public struct SheetChip: View {
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: HydraRadius.medium, style: .continuous)
-        let leading = sheetChipLeadingIcon(icon: icon, selected: selected)
         let content = selected ? HydraColors.background : HydraColors.body
         HStack(spacing: 6) {
-            if let leading {
-                HydraIconImage(leading, size: 16)
+            if let icon {
+                HydraIconImage(icon, size: 16)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(selected ? content : HydraColors.secondary)
             }
             Text(label)
-                .font(HydraFont.bodySmall.weight(selected ? .semibold : .medium))
+                .font(HydraFont.bodySmall.weight(.medium))
                 .foregroundStyle(content)
                 .lineLimit(1)
         }
-        .padding(.leading, leading != nil ? 10 : 14)
+        .padding(.leading, icon != nil ? 10 : 14)
         .padding(.trailing, 14)
         .frame(minHeight: 36)
         .background(selected ? HydraColors.muted : .clear, in: shape)
@@ -178,11 +177,6 @@ public struct SheetChip: View {
         HydraHaptics.toggle(on: !selected)
         onClick()
     }
-}
-
-/// The chip's leading glyph: its own icon, else a check while selected.
-func sheetChipLeadingIcon(icon: HydraIcon?, selected: Bool) -> HydraIcon? {
-    icon ?? (selected ? .check : nil)
 }
 
 #Preview("Sort & filter") {

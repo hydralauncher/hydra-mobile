@@ -78,6 +78,7 @@ struct ConversationContent: View {
                     keyboardHeight: keyboardHeight,
                     onShowReply: { if let seq = replyTo?.seq { jumpTo(seq) } }
                 )
+                .toastsRestAbove()
             }
             // While the emoji panel is up it holds the keyboard's space, so the list and the
             // composer stay put as one replaces the other.

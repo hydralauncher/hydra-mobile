@@ -123,6 +123,7 @@ struct ReviewThreadContent: View {
                 onCancel: model.cancelReply,
                 onSubmit: model.submitReply
             )
+            .toastsRestAbove()
         }
     }
 
@@ -407,6 +408,8 @@ private struct ReplyBar: View {
     let onCancel: @MainActor () -> Void
     let onSubmit: @MainActor () -> Void
 
+    @ScaledMetric(relativeTo: .body) private var sendSize: CGFloat = 36
+
     var body: some View {
         GlassEffectContainer(spacing: 8) {
             if !signedIn {
@@ -448,61 +451,67 @@ private struct ReplyBar: View {
     }
 
     private var composer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            HStack(alignment: .bottom, spacing: 4) {
-                TextField(
-                    String(localized: "Write a reply…", bundle: #bundle),
-                    text: Binding(get: { draft.text }, set: { onTextChange($0) }),
-                    prompt: Text("Write a reply…", bundle: #bundle).foregroundStyle(HydraColors.placeholder),
-                    axis: .vertical
-                )
-                .font(HydraFont.body)
-                .foregroundStyle(HydraColors.muted)
-                .tint(HydraColors.muted)
-                .lineLimit(1...5)
-                .textInputAutocapitalization(.sentences)
-                .focused(focused)
-                .disabled(draft.isSubmitting)
-                .padding(.vertical, 12)
-                if !draft.text.isEmpty && !draft.isSubmitting {
-                    Button(action: onCancel) {
-                        Label(String(localized: "Cancel", bundle: #bundle), hydraIcon: .close)
-                            .labelStyle(.iconOnly)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(HydraColors.secondary)
-                            .frame(width: 32, height: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.leading, 18)
-            .padding(.trailing, 6)
-            .frame(minHeight: 48)
-            .hydraGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), interactive: false)
-
-            if draft.canSubmit || draft.isSubmitting {
-                Button(action: onSubmit) {
-                    Group {
-                        if draft.isSubmitting {
-                            ProgressView().tint(HydraColors.background)
-                        } else {
-                            HydraIconImage(.send)
-                                .font(.system(size: 17, weight: .semibold))
-                        }
-                    }
-                    .foregroundStyle(HydraColors.background)
-                    .frame(width: 48, height: 48)
-                    .contentShape(.circle)
+        let showSend = draft.canSubmit || draft.isSubmitting
+        return HStack(alignment: .bottom, spacing: 4) {
+            TextField(
+                String(localized: "Write a reply…", bundle: #bundle),
+                text: Binding(get: { draft.text }, set: { onTextChange($0) }),
+                prompt: Text("Write a reply…", bundle: #bundle).foregroundStyle(HydraColors.placeholder),
+                axis: .vertical
+            )
+            .font(HydraFont.body)
+            .foregroundStyle(HydraColors.muted)
+            .tint(HydraColors.muted)
+            .lineLimit(1...5)
+            .textInputAutocapitalization(.sentences)
+            .focused(focused)
+            .disabled(draft.isSubmitting)
+            .padding(.vertical, 12)
+            if !draft.text.isEmpty && !draft.isSubmitting {
+                Button(action: onCancel) {
+                    Label(String(localized: "Cancel", bundle: #bundle), hydraIcon: .close)
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(HydraColors.secondary)
+                        .frame(width: 32, height: 44)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.tint(HydraColors.muted).interactive(), in: .circle)
-                .disabled(draft.isSubmitting)
-                .accessibilityLabel(String(localized: "Reply", bundle: #bundle))
-                .transition(.scale.combined(with: .opacity))
+            }
+            if showSend {
+                sendButton
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
-        .hydraAnimation(HydraMotion.quick, value: draft.canSubmit || draft.isSubmitting)
+        .padding(.leading, 18)
+        .padding(.trailing, showSend ? 0 : 6)
+        .frame(minHeight: 48)
+        .hydraGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), interactive: false)
+        .hydraAnimation(HydraMotion.morph, value: showSend)
+    }
+
+    private var sendButton: some View {
+        Button {
+            focused.wrappedValue = false
+            onSubmit()
+        } label: {
+            Group {
+                if draft.isSubmitting {
+                    ProgressView().tint(HydraColors.background)
+                } else {
+                    Image(systemName: "arrow.up").font(.body.weight(.bold))
+                }
+            }
+            .foregroundStyle(HydraColors.background)
+            .frame(width: sendSize, height: sendSize)
+            .background(HydraColors.muted, in: .circle)
+            .padding([.vertical, .trailing], 6)
+            .padding(.leading, 2)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(draft.isSubmitting)
+        .accessibilityLabel(String(localized: "Reply", bundle: #bundle))
     }
 }
 

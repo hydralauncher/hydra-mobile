@@ -92,6 +92,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
   ↳ iOS: while the banner shows, the shell gives every screen of every tab its reach as bottom safe area (`ShellInsets.bannerClearance`, applied per screen in `TabShell`), so a scroll's last row and a screen's own bottom bar rest on the banner as they rest on the tab bar; none while the keyboard is up (the banner stays behind it). iOS's capsule floats higher than Android's strip, so it would hide a whole row
 - [x] Snackbar/toast host sits above bar and stacks above banner height while banner shows — `HydraApp.kt:187`
   ↳ iOS: the toast is drawn in a window of its own over the app's (`ToastHost`, `ToastCenter`), so one fired while a sheet or full-screen cover is up shows over it; that window takes only touches on the toast, and VoiceOver still announces each message. On Android a `ModalBottomSheet` is a window of its own, so there a snackbar fired from a sheet draws under it. Debug: `-HydraOpen shell.toastOverSheet`
+  ↳ iOS: on a screen with a message field at the bottom (chat, review replies, screenshot comments) the toast rests above the field (`toastsRestAbove`), with or without the keyboard.
 - [ ] Toast look: black `Background` card, 4 px radius, 1 dp `BorderStrong` hairline, `Muted` text, action label in `Muted` text button — `HydraApp.kt:188`
   ↳ iOS: glass toast per the "Sheets, dialogs & toasts" artboard (Platform mapping), action as an outline button. Every toast holds 4 s and a new one replaces the last; Android queues them, and its sign-in snackbar (an action with no duration) stays until the screen leaves
 - [x] App-wide environment provided: snackbar host, app-lifetime coroutine scope (toasts/actions outlive screens), account access, display preferences, shared-transition scope — `HydraApp.kt:211`
@@ -247,7 +248,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 
 ### Sort & filter helpers
 - [x] `SortFilterAction` icon button "Sort & filter" (`core_ui_sort_and_filter`); when filters active shows 10 dp dot and state description "Filters on" — `SortFilter.kt:48`
-- [x] Sheet title/subtitle, section (overline + optional action/footer + wrapping chips), chip: selected = white fill + check (or custom icon), unselected outlined; optional long-press (collection options) with a11y label; radio role by default — `SortFilter.kt:74`, `SortFilter.kt:97`, `SortFilter.kt:119`
+- [x] Sheet title/subtitle, section (overline + optional action/footer + wrapping chips), chip: selected = white fill, unselected outlined, same size either way (no check, same weight), optional icon; optional long-press (collection options) with a11y label; radio role by default — `SortFilter.kt:74`, `SortFilter.kt:97`, `SortFilter.kt:119`
 
 ### Game cards
 - [x] LibraryGameCard (2:3): cover with Steam cover fallbacks (`library_600x900_2x.jpg` → `library_600x900.jpg` → `header.jpg`, small first on cards, large first on `GameCover`) — `GameUi.kt:96`
@@ -510,6 +511,7 @@ Surprise mode
   ↳ iOS: the reply bar is the glass composer from the design canvas (no divider or nav-bar fill).
 - [x] Composer: text field (placeholder "Write a reply…" `thread_reply_placeholder`, sentence caps, 1-5 lines, disabled while submitting) with trailing clear X (a11y "Cancel" `thread_cancel`) when text non-empty and not submitting, send button 48dp (a11y "Reply" `thread_post_reply`) enabled when text non-blank && !submitting — `ReviewThreadScreen.kt:706`, `ReviewThreadScreen.kt:756`
   ↳ iOS: Send appears only once there's text, as in the design canvas's chat composer, instead of showing disabled.
+  ↳ iOS: Send is inside the field with an upward arrow, as in chat. Sending closes the keyboard and it stays closed, as on Android, where the disabled field loses focus.
 - [x] ⚠︎ Reply text capped at 1000 chars (`MAX_REPLY_LENGTH`); posts `text.trim()`; success clears draft, appends reply immediately (merge by id), totalCount+1 WITHOUT touching nextSkip, snackbar "Reply posted" (`thread_reply_posted`); failure keeps text, snackbar "Couldn't post your reply" (`thread_reply_failed`) — `ReviewThreadViewModel.kt:207`, `ReviewThreadViewModel.kt:215`
 - [x] Snackbars all Short duration; report results use `ReviewReportResult.messageRes` (core/ui strings) — `ReviewThreadScreen.kt:124`
 
@@ -921,6 +923,7 @@ Paths: `chat/` = android/feature/friends/src/main/kotlin/.../friends/chat/. Entr
 - [ ] Header: bold sender ("You"/friend name) " · " summary (text or plural images), 1 line — `ChatSheets.kt:102-118`
   ↳ iOS: a context menu has no header; its preview is the message itself.
 - [x] If `canSend`: quick reactions row `👍 ❤️ 😂 😮 😢 🔥` (44 circles, label `chat_react_with` "React with %1$s", current reaction highlighted/selected) + "more" button (label `chat_more_reactions` "More reactions") + divider + Reply (`chat_reply` "Reply") — `ChatSheets.kt:119-158`, `ChatText.kt:10`
+  ↳ iOS: five quick reactions, without 🔥: a menu's palette fits six items, and with six emoji "More reactions" was hidden until you scrolled the row. 🔥 is in the picker.
 - [ ] Quick react: `react(seq, emoji)` (toggle off if same) then closes sheet — `ConversationScreen.kt:481-484`
   ↳ unverified: palette tap not driven here (the view model's react is tested).
 - [x] More reactions -> EmojiPickerSheet (title `chat_choose_reaction` "Choose a reaction", close `chat_go_back` "Go back", search box `chat_emoji_search` "Search emoji", clear `chat_emoji_clear_search`, grid height 320, current reaction highlighted); pick reacts + closes — `ConversationScreen.kt:485-488,534-546`, `ChatSheets.kt:326-353,465-507`
