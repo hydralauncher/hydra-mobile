@@ -47,6 +47,7 @@ struct ChatList<Row: View>: View {
     @State private var settled = false
     @State private var phase = ScrollPhase.idle
     @State private var kept = KeptViewport()
+    @State private var olderAskedFrom: ChatRow.ID?
 
     var body: some View {
         ScrollView {
@@ -74,22 +75,44 @@ struct ChatList<Row: View>: View {
             if settled && phase != .interacting && new.height != old.height {
                 keepBottomEdge(in: new)
             } else {
-                if !settled && new.belowBottomEdge >= 1 { scrollToNewest() }
                 kept.viewport = new
+                if awayFromNewest { scrollToNewestAfterLayout() }
                 if edges != new.edges { edges = new.edges }
             }
         }
         .onScrollPhaseChange { _, new in
             phase = new
             if [ScrollPhase.tracking, .interacting, .decelerating].contains(new) { settled = true }
+            if [ScrollPhase.interacting, .animating].contains(new) {
+                olderAskedFrom = nil
+                if shouldLoadOlder { loadOlder() }
+            }
         }
         .task {
             // The first layouts pass through the top before the bottom anchor settles.
             try? await Task.sleep(for: .milliseconds(500))
             settled = true
         }
-        .onChange(of: settled && edges.nearTop && canLoadOlder, initial: true) { _, load in
-            if load { onLoadOlder() }
+        .onChange(of: shouldLoadOlder, initial: true) { _, load in
+            if load && olderAskedFrom != rows.first?.id { loadOlder() }
+        }
+    }
+
+    private var shouldLoadOlder: Bool { settled && edges.nearTop && canLoadOlder }
+
+    private var awayFromNewest: Bool { !settled && (kept.viewport?.belowBottomEdge ?? 0) >= 1 }
+
+    private func loadOlder() {
+        olderAskedFrom = rows.first?.id
+        onLoadOlder()
+    }
+
+    private func scrollToNewestAfterLayout() {
+        guard !kept.scrollScheduled else { return }
+        kept.scrollScheduled = true
+        Task {
+            kept.scrollScheduled = false
+            if awayFromNewest { scrollToNewest() }
         }
     }
 
@@ -105,6 +128,7 @@ struct ChatList<Row: View>: View {
 
 private final class KeptViewport {
     var viewport: Viewport?
+    var scrollScheduled = false
 }
 
 private struct Viewport: Equatable {
