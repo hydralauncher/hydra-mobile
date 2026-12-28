@@ -65,7 +65,7 @@ The workflows only build and release. There are no automated tests.
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `release-apk.yml` | pushes that touch `android/` (Markdown files don't count) or the workflow, on demand | a signed Android APK; on main, also the Play release |
-| `release-play.yml` | on demand, main only | sends the build on internal testing to production on Google Play, with release notes |
+| `release-play.yml` | on demand, main only | sends the build on internal testing to production on Google Play, with release notes, once someone approves it |
 | `release-testflight.yml` | pushes to main that touch `ios/` or the workflow, on demand | a TestFlight build |
 | `analytics-control.yml` | on demand, main only | changes the share of devices that send usage data |
 
@@ -107,10 +107,12 @@ If a merge lands while a release is still uploading, its APK is also named like 
 
 **Android, to everyone.** Once the build on internal testing is good, run [Release to Google Play](https://github.com/hydralauncher/hydra-mobile/actions/workflows/release-play.yml) from the Actions tab. Nothing is rebuilt: production gets the build that was tested, and Google reviews it before people do.
 
+The run waits until chubbygrannychaser, Moyasee or zamitto approves it: open the run, then **Review deployments**. One approval is enough, and they can approve their own runs. The reviewers belong to the `play-production` environment, which is managed outside this repository.
+
 - `version` must be the one on internal testing.
 - The release notes are up to 500 characters per language. English is required; add the others when the app's users should read them in their own language. Type `\n` for a new line.
 - `rollout` below 100 gives the update to that share of people. Run it again with a higher number to go further. To stop a rollout, halt it in Play Console.
-- `check-only` asks Google Play whether it accepts the release, and sends nothing.
+- `check-only` asks Google Play whether it accepts the release, and sends nothing. It needs no approval.
 
 It stops if Google is already reviewing something, so it never cancels a review. The upload to internal testing doesn't have that guard: don't merge a new `android/VERSION` while a production release is in review, because Google would start the review over.
 

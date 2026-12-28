@@ -28,19 +28,33 @@ on:
         type: boolean
         default: false
 
-# Shared with release-apk.yml's upload: Play drops an open edit when another one is committed.
-concurrency:
-  group: play-internal
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
 jobs:
+  # A job of its own, so a release that waits for approval doesn't hold up release-apk.yml's uploads.
+  # The reviewers are set outside this repository, on the play-production environment.
+  approve:
+    name: Approve ${{ inputs.version }}
+    if: ${{ !inputs.check-only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: play-production
+    permissions: {}
+    steps:
+      - run: echo "Approved."
+
   production:
+    needs: approve
+    # check-only sends nothing, so it skips the approval.
+    if: ${{ !cancelled() && (needs.approve.result == 'success' || inputs.check-only) }}
     name: ${{ inputs.check-only && 'Check' || 'Release' }} ${{ inputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Shared with release-apk.yml's upload: Play drops an open edit when another one is committed.
+    concurrency:
+      group: play-internal
+      cancel-in-progress: false
     steps:
       - name: Check the branch
         run: |
