@@ -921,6 +921,7 @@ Paths: `chat/` = android/feature/friends/src/main/kotlin/.../friends/chat/. Entr
 - [ ] Header: bold sender ("You"/friend name) " · " summary (text or plural images), 1 line — `ChatSheets.kt:102-118`
   ↳ iOS: a context menu has no header; its preview is the message itself.
 - [x] If `canSend`: quick reactions row `👍 ❤️ 😂 😮 😢 🔥` (44 circles, label `chat_react_with` "React with %1$s", current reaction highlighted/selected) + "more" button (label `chat_more_reactions` "More reactions") + divider + Reply (`chat_reply` "Reply") — `ChatSheets.kt:119-158`, `ChatText.kt:10`
+  ↳ iOS: five quick reactions, without 🔥: a menu's palette fits six items, and with six emoji "More reactions" was hidden until you scrolled the row. 🔥 is in the picker.
 - [ ] Quick react: `react(seq, emoji)` (toggle off if same) then closes sheet — `ConversationScreen.kt:481-484`
   ↳ unverified: palette tap not driven here (the view model's react is tested).
 - [x] More reactions -> EmojiPickerSheet (title `chat_choose_reaction` "Choose a reaction", close `chat_go_back` "Go back", search box `chat_emoji_search` "Search emoji", clear `chat_emoji_clear_search`, grid height 320, current reaction highlighted); pick reacts + closes — `ConversationScreen.kt:485-488,534-546`, `ChatSheets.kt:326-353,465-507`

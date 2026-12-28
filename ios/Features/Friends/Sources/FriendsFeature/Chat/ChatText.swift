@@ -9,8 +9,7 @@ let messageMaxLength = 2_000
 /// The counter shows from 90% of the limit, as on desktop.
 let messageCounterFrom = 1_800
 
-/// Desktop's quick reactions.
-let quickReactions = ["👍", "❤️", "😂", "😮", "😢", "🔥"]
+let quickReactions = ["👍", "❤️", "😂", "😮", "😢"]
 
 /// A run of message text: plain, or an http(s) link.
 struct TextPart: Hashable, Sendable {
