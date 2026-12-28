@@ -13,6 +13,14 @@ extension HydraAPI {
         )
     }
 
+    public func changedGames(updatedSince: String, take: Int, cursor: String? = nil, shop: String? = nil) async throws -> LibraryChangesDTO {
+        try await client.decode(
+            HTTPRequest(.get, "profile/games",
+                query: .query(.q("updatedSince", updatedSince), .q("take", take), .q("cursor", cursor), .q("shop", shop))
+            )
+        )
+    }
+
     /// Body needs `playTimeInMilliseconds` and `lastTimePlayed` present, even as null; see `addGameBody`.
     public func addGame(body: JSONObject) async throws {
         try await client.send(HTTPRequest.json(.post, "profile/games", body: body))

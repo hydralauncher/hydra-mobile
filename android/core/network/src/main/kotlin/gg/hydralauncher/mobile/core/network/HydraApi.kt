@@ -43,6 +43,7 @@ import gg.hydralauncher.mobile.core.network.model.ImageUploadRequestDto
 import gg.hydralauncher.mobile.core.network.model.LeaderboardBundleDto
 import gg.hydralauncher.mobile.core.network.model.LeaderboardMyGamesDto
 import gg.hydralauncher.mobile.core.network.model.LeaderboardReportRequestDto
+import gg.hydralauncher.mobile.core.network.model.LibraryChangesDto
 import gg.hydralauncher.mobile.core.network.model.LibraryGameDto
 import gg.hydralauncher.mobile.core.network.model.MarkChatReadRequestDto
 import gg.hydralauncher.mobile.core.network.model.MarkNotificationReadDto
@@ -652,6 +653,14 @@ interface HydraApi {
         @Query("skip") skip: Int = 0,
         @Query("shop") shop: String? = null,
     ): List<LibraryGameDto>
+
+    @GET("profile/games")
+    suspend fun changedGames(
+        @Query("updatedSince") updatedSince: String,
+        @Query("take") take: Int,
+        @Query("cursor") cursor: String? = null,
+        @Query("shop") shop: String? = null,
+    ): LibraryChangesDto
 
     /** Body needs `playTimeInMilliseconds` and `lastTimePlayed` present, even as null; see `addGameBody`. */
     @POST("profile/games")

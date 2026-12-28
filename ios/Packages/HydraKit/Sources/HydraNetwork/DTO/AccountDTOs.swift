@@ -241,6 +241,19 @@ public struct LibraryGameDTO: Codable, Sendable {
     }
 }
 
+public struct LibraryChangesDTO: Codable, Sendable {
+    public let games: [LibraryGameDTO]
+    public let removed: [RemovedLibraryGameDTO]
+    public let total: Int
+    public let syncedAt: String
+    public let nextCursor: String?
+}
+
+public struct RemovedLibraryGameDTO: Codable, Sendable {
+    public let shop: String
+    public let objectId: String
+}
+
 public struct CatalogueGameDTO: Codable, Sendable {
     public let shop: String
     public let objectId: String

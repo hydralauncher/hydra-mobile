@@ -57,6 +57,16 @@ import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.OkHttpClient
 import retrofit2.HttpException
 
+private const val NEVER_SYNCED = "1970-01-01T00:00:00.000Z"
+
+private enum class ChangesResult { Saved, Failed, Mismatch }
+
+private class LibrarySlice(val games: List<LibraryGameDto> = emptyList(), val syncedAt: String = NEVER_SYNCED)
+
+private class SyncedLibrary(val pc: LibrarySlice = LibrarySlice(), val classics: LibrarySlice = LibrarySlice()) {
+    val games: List<LibraryGameDto> get() = pc.games + classics.games
+}
+
 /**
  * Your Hydra library and collections, as the desktop syncs them (`/profile/games`). Empty when
  * signed out. Edits show at once and are rolled back if the API refuses them. The last copy is
@@ -83,6 +93,14 @@ internal class NetworkLibraryRepository @Inject constructor(
     /** The pending reload that brings the offline copy up to date after edits. */
     private val resync = AtomicReference<Job?>(null)
 
+    private val fullSyncsAsked = AtomicInteger()
+    private val fullSyncsDone = AtomicInteger()
+
+    private val loading = Mutex()
+
+    @Volatile
+    private var synced = SyncedLibrary()
+
     internal var resyncDelayMillis = RESYNC_DELAY_MILLIS
 
     private val accountGeneration = AtomicInteger()
@@ -97,6 +115,8 @@ internal class NetworkLibraryRepository @Inject constructor(
         scope.launch {
             session.signedIn.collectLatest { signedIn ->
                 accountGeneration.incrementAndGet()
+                resync.getAndSet(null)?.cancel()
+                synced = SyncedLibrary()
                 pendingRemovals.clear()
                 gameState.value = emptyList()
                 collectionState.value = emptyList()
@@ -249,7 +269,7 @@ internal class NetworkLibraryRepository @Inject constructor(
         }
         val saved = attempt { api.deleteCollection(collectionId) } != null
         if (saved) {
-            resyncSoon()
+            resyncSoon(everything = true)
         } else {
             collectionState.value = collections
             gameState.value = games
@@ -262,7 +282,7 @@ internal class NetworkLibraryRepository @Inject constructor(
         val edited = { game: LibraryGame ->
             game.copy(collectionIds = collectionIds, copyCollections = game.memberIds.associateWith { collectionIds })
         }
-        return saveForEveryCopy(entry, edited) { shop, objectId ->
+        return saveForEveryCopy(entry, edited, resyncEverything = true) { shop, objectId ->
             api.setGameCollections(shop, objectId, SetCollectionsRequestDto(collectionIds.toList()))
         }
     }
@@ -288,7 +308,7 @@ internal class NetworkLibraryRepository @Inject constructor(
         val request = CollectionOrderRequestDto(copies.map { CollectionOrderGameDto(it.substringBefore(':'), it.substringAfter(':')) })
         val saved = attempt { api.setCollectionOrder(collectionId, request) } != null
         if (saved) {
-            resyncSoon()
+            resyncSoon(everything = true)
         } else {
             gameState.update { list ->
                 list.map { game ->
@@ -454,17 +474,40 @@ internal class NetworkLibraryRepository @Inject constructor(
     }
 
     /** False when the API couldn't be reached, even if the saved copy stood in. */
-    private suspend fun load(): Boolean {
+    private suspend fun load(): Boolean = loading.withLock {
+        val generation = accountGeneration.get()
         var fresh = true
+        var loaded = SyncedLibrary()
         val games = attempt {
             offline.fetch(Shelf.Account, GAMES_KEY, GAMES, onFallback = { fresh = false }) {
-                allGames(shop = null) + attempt { allGames(shop = LibraryGame.CLASSICS_SHOP) }.orEmpty()
+                loaded = SyncedLibrary(
+                    pc = allGames(shop = null),
+                    classics = attempt { allGames(shop = LibraryGame.CLASSICS_SHOP) } ?: LibrarySlice(),
+                )
+                loaded.games
             }
-        } ?: return false
+        } ?: return@withLock false
+        if (generation != accountGeneration.get()) return@withLock false
+        if (fresh) synced = loaded
         showGames(games)
         attempt { offline.fetch(Shelf.Account, COLLECTIONS_KEY, COLLECTIONS) { api.collections() } }
             ?.let { list -> collectionState.value = list.map(CollectionDto::toModel) }
-        return fresh
+        fresh
+    }
+
+    private suspend fun loadChanges(): ChangesResult = loading.withLock {
+        val generation = accountGeneration.get()
+        val known = synced
+        val pc = changesSince(known.pc, shop = null) ?: return@withLock ChangesResult.Mismatch
+        val classics = attempt {
+            changesSince(known.classics, shop = LibraryGame.CLASSICS_SHOP) ?: return@withLock ChangesResult.Mismatch
+        }
+        if (generation != accountGeneration.get()) return@withLock ChangesResult.Saved
+        val changed = SyncedLibrary(pc, classics ?: known.classics)
+        synced = changed
+        if (classics == null) showPcGames(pc.games) else showGames(changed.games)
+        offline.write(Shelf.Account, GAMES_KEY, GAMES, changed.games)
+        if (classics == null) ChangesResult.Failed else ChangesResult.Saved
     }
 
     private fun showGames(games: List<LibraryGameDto>) {
@@ -472,16 +515,50 @@ internal class NetworkLibraryRepository @Inject constructor(
         gameState.update { cards.filterNot { pendingRemovals.containsKey(it.game.id) } }
     }
 
+    private fun showPcGames(games: List<LibraryGameDto>) {
+        val cards = games.toLibraryGames()
+        gameState.update { shown -> cards.filterNot { pendingRemovals.containsKey(it.game.id) } + shown.filter { it.game.isClassic } }
+    }
+
     /** Reloads shortly after the last saved edit, so the offline copy has it too. */
-    private fun resyncSoon() {
+    private fun resyncSoon(everything: Boolean = false) {
+        if (everything) fullSyncsAsked.incrementAndGet()
         val next = scope.launch {
-            delay(resyncDelayMillis)
-            load()
+            for (attemptNumber in 1..RESYNC_ATTEMPTS) {
+                delay(resyncDelayMillis * attemptNumber)
+                if (syncEdits()) break
+            }
         }
         resync.getAndSet(next)?.cancel()
     }
 
-    private suspend fun allGames(shop: String?): List<LibraryGameDto> {
+    private suspend fun syncEdits(): Boolean {
+        val asked = fullSyncsAsked.get()
+        if (asked == fullSyncsDone.get()) {
+            val result = attempt { loadChanges() } ?: ChangesResult.Failed
+            if (result != ChangesResult.Mismatch) return result == ChangesResult.Saved
+        }
+        val loaded = load()
+        if (loaded) fullSyncsDone.updateAndGet { maxOf(it, asked) }
+        return loaded
+    }
+
+    private suspend fun allGames(shop: String?): LibrarySlice =
+        changesSince(LibrarySlice(), shop) ?: LibrarySlice(pagedGames(shop))
+
+    private suspend fun changesSince(known: LibrarySlice, shop: String?): LibrarySlice? {
+        val games = known.games.associateByTo(linkedMapOf()) { Game.id(it.shop, it.objectId) }
+        var cursor: String? = null
+        while (true) {
+            val page = api.changedGames(updatedSince = known.syncedAt, take = CHANGES_PAGE_SIZE, cursor = cursor, shop = shop)
+            page.removed.forEach { games.remove(Game.id(it.shop, it.objectId)) }
+            page.games.forEach { games[Game.id(it.shop, it.objectId)] = it }
+            cursor = page.nextCursor
+                ?: return LibrarySlice(games.values.toList(), page.syncedAt).takeIf { games.size == page.total }
+        }
+    }
+
+    private suspend fun pagedGames(shop: String?): List<LibraryGameDto> {
         val games = mutableListOf<LibraryGameDto>()
         while (true) {
             val page = api.myGames(take = PAGE_SIZE, skip = games.size, shop = shop)
@@ -510,12 +587,13 @@ internal class NetworkLibraryRepository @Inject constructor(
     private suspend fun saveForEveryCopy(
         entry: LibraryGame,
         transform: (LibraryGame) -> LibraryGame,
+        resyncEverything: Boolean = false,
         request: suspend (shop: String, objectId: String) -> Unit,
     ): Boolean {
         edit(entry.game.id, transform)
         val saved = forEachCopy(entry, request)
         if (saved) {
-            resyncSoon()
+            resyncSoon(everything = resyncEverything)
         } else {
             edit(entry.game.id) { entry }
             if (entry.memberIds.size > 1) scope.launch { load() }
@@ -537,7 +615,7 @@ internal class NetworkLibraryRepository @Inject constructor(
 
     /** Maps the API's collection error codes, which arrive in the error body. */
     private suspend inline fun saveCollection(save: () -> GameCollection): CollectionResult = try {
-        CollectionResult.Saved(save()).also { resyncSoon() }
+        CollectionResult.Saved(save()).also { resyncSoon(everything = true) }
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (error: HttpException) {
@@ -558,8 +636,10 @@ internal class NetworkLibraryRepository @Inject constructor(
     private companion object {
         /** The API's largest page. */
         const val PAGE_SIZE = 100
+        const val CHANGES_PAGE_SIZE = 1_000
         const val ARTWORK_PAGE_SIZE = 50
         const val RESYNC_DELAY_MILLIS = 5_000L
+        const val RESYNC_ATTEMPTS = 3
 
         val PC_SHOPS = listOf("steam", LibraryGame.EPIC_SHOP)
         val CLASSICS_SHOPS = listOf(LibraryGame.CLASSICS_SHOP)
