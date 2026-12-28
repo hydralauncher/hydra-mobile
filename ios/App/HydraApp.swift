@@ -91,6 +91,7 @@ final class AppServices {
     }
 
     func showScreen(_ name: String) {
+        let name = AnalyticsRules.validScreenName(name)
         analytics.screen(name)
         analytics.whenOnScreen { [crashReports] in crashReports.screen(name) }
     }

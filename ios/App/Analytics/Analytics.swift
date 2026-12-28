@@ -111,7 +111,6 @@ final class Analytics {
     }
 
     func screen(_ name: String) {
-        let name = AnalyticsRules.validScreenName(name)
         whenOnScreen {
             self.summary.show(name, now: self.now())
             self.whenOn(detail: true) { PostHogSDK.shared.screen(name) }
