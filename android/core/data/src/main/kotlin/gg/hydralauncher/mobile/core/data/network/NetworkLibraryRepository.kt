@@ -59,6 +59,8 @@ import retrofit2.HttpException
 
 private const val NEVER_SYNCED = "1970-01-01T00:00:00.000Z"
 
+private enum class ChangesResult { Saved, Failed, Mismatch }
+
 private class LibrarySlice(val games: List<LibraryGameDto> = emptyList(), val syncedAt: String = NEVER_SYNCED)
 
 private class SyncedLibrary(val pc: LibrarySlice = LibrarySlice(), val classics: LibrarySlice = LibrarySlice()) {
@@ -493,19 +495,19 @@ internal class NetworkLibraryRepository @Inject constructor(
         fresh
     }
 
-    private suspend fun loadChanges(): Boolean = loading.withLock {
+    private suspend fun loadChanges(): ChangesResult = loading.withLock {
         val generation = accountGeneration.get()
         val known = synced
-        val pc = changesSince(known.pc, shop = null) ?: return@withLock false
+        val pc = changesSince(known.pc, shop = null) ?: return@withLock ChangesResult.Mismatch
         val classics = attempt {
-            changesSince(known.classics, shop = LibraryGame.CLASSICS_SHOP) ?: return@withLock false
-        } ?: known.classics
-        if (generation != accountGeneration.get()) return@withLock true
-        val changed = SyncedLibrary(pc, classics)
+            changesSince(known.classics, shop = LibraryGame.CLASSICS_SHOP) ?: return@withLock ChangesResult.Mismatch
+        }
+        if (generation != accountGeneration.get()) return@withLock ChangesResult.Saved
+        val changed = SyncedLibrary(pc, classics ?: known.classics)
         synced = changed
-        showGames(changed.games)
+        if (classics == null) showPcGames(pc.games) else showGames(changed.games)
         offline.write(Shelf.Account, GAMES_KEY, GAMES, changed.games)
-        true
+        if (classics == null) ChangesResult.Failed else ChangesResult.Saved
     }
 
     private fun showGames(games: List<LibraryGameDto>) {
@@ -513,16 +515,32 @@ internal class NetworkLibraryRepository @Inject constructor(
         gameState.update { cards.filterNot { pendingRemovals.containsKey(it.game.id) } }
     }
 
+    private fun showPcGames(games: List<LibraryGameDto>) {
+        val cards = games.toLibraryGames()
+        gameState.update { shown -> cards.filterNot { pendingRemovals.containsKey(it.game.id) } + shown.filter { it.game.isClassic } }
+    }
+
     /** Reloads shortly after the last saved edit, so the offline copy has it too. */
     private fun resyncSoon(everything: Boolean = false) {
         if (everything) fullSyncsAsked.incrementAndGet()
         val next = scope.launch {
-            delay(resyncDelayMillis)
-            val asked = fullSyncsAsked.get()
-            val reload = asked > fullSyncsDone.get() || attempt { loadChanges() } == false
-            if (reload && load()) fullSyncsDone.updateAndGet { maxOf(it, asked) }
+            for (attemptNumber in 1..RESYNC_ATTEMPTS) {
+                delay(resyncDelayMillis * attemptNumber)
+                if (syncEdits()) break
+            }
         }
         resync.getAndSet(next)?.cancel()
+    }
+
+    private suspend fun syncEdits(): Boolean {
+        val asked = fullSyncsAsked.get()
+        if (asked == fullSyncsDone.get()) {
+            val result = attempt { loadChanges() } ?: ChangesResult.Failed
+            if (result != ChangesResult.Mismatch) return result == ChangesResult.Saved
+        }
+        val loaded = load()
+        if (loaded) fullSyncsDone.updateAndGet { maxOf(it, asked) }
+        return loaded
     }
 
     private suspend fun allGames(shop: String?): LibrarySlice =
@@ -621,6 +639,7 @@ internal class NetworkLibraryRepository @Inject constructor(
         const val CHANGES_PAGE_SIZE = 1_000
         const val ARTWORK_PAGE_SIZE = 50
         const val RESYNC_DELAY_MILLIS = 5_000L
+        const val RESYNC_ATTEMPTS = 3
 
         val PC_SHOPS = listOf("steam", LibraryGame.EPIC_SHOP)
         val CLASSICS_SHOPS = listOf(LibraryGame.CLASSICS_SHOP)

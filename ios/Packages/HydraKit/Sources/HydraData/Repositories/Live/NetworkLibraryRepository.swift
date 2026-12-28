@@ -557,22 +557,22 @@ public final class NetworkLibraryRepository: LibraryRepository {
         return fresh.withLock { $0 }
     }
 
-    private func loadChanges() async throws -> Bool {
+    private func loadChanges() async throws -> ChangesResult {
         try await loading.withLock {
             let generation = currentGeneration
             let known = synced.withLock { $0 }
-            guard let pc = try await changes(since: known.pc, shop: nil) else { return false }
-            var classics = known.classics
+            guard let pc = try await changes(since: known.pc, shop: nil) else { return .mismatch }
+            var classics: LibrarySlice?
             if let answer = try await attempt({ try await changes(since: known.classics, shop: LibraryGame.classicsShop) }) {
-                guard let answer else { return false }
+                guard let answer else { return .mismatch }
                 classics = answer
             }
-            guard generation == currentGeneration else { return true }
-            let changed = SyncedLibrary(pc: pc, classics: classics)
+            guard generation == currentGeneration else { return .saved }
+            let changed = SyncedLibrary(pc: pc, classics: classics ?? known.classics)
             synced.withLock { $0 = changed }
-            showGames(changed.games)
+            if classics == nil { showPcGames(pc.games) } else { showGames(changed.games) }
             await offline.write(.account, key: Self.gamesKey, value: changed.games)
-            return true
+            return classics == nil ? .failed : .saved
         }
     }
 
@@ -581,6 +581,14 @@ public final class NetworkLibraryRepository: LibraryRepository {
         gameState.update { shown in
             let removing = pendingRemovals.withLock { Set($0.keys) }
             shown = cards.filter { !removing.contains($0.game.id) }
+        }
+    }
+
+    private func showPcGames(_ games: [LibraryGameDTO]) {
+        let cards = games.toLibraryGames()
+        gameState.update { shown in
+            let removing = pendingRemovals.withLock { Set($0.keys) }
+            shown = cards.filter { !removing.contains($0.game.id) } + shown.filter(\.game.isClassic)
         }
     }
 
@@ -625,16 +633,26 @@ public final class NetworkLibraryRepository: LibraryRepository {
         Task { _ = try? await load() }
     }
 
+    private func syncEdits() async throws -> Bool {
+        let (asked, done) = fullSyncs.withLock { $0 }
+        if asked == done {
+            let result = try await attempt { try await loadChanges() } ?? .failed
+            if result != .mismatch { return result == .saved }
+        }
+        let loaded = try await load()
+        if loaded { fullSyncs.withLock { $0.done = max($0.done, asked) } }
+        return loaded
+    }
+
     /// Reloads shortly after the last saved edit, so the offline copy has it too.
     private func resyncSoon(everything: Bool = false) {
         if everything { fullSyncs.withLock { $0.asked += 1 } }
         let next = Task { [self, resyncDelay] in
             do {
-                try await Task.sleep(for: resyncDelay)
-                let (asked, done) = fullSyncs.withLock { $0 }
-                var reload = asked > done
-                if !reload { reload = try await attempt { try await loadChanges() } == false }
-                if reload, try await load() { fullSyncs.withLock { $0.done = max($0.done, asked) } }
+                for attemptNumber in 1...Self.resyncAttempts {
+                    try await Task.sleep(for: resyncDelay * attemptNumber)
+                    if try await syncEdits() { return }
+                }
             } catch {
                 return
             }
@@ -739,6 +757,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
     /// The API's largest page.
     private static let pageSize = 100
     private static let changesPageSize = 1_000
+    private static let resyncAttempts = 3
     private static let artworkPageSize = 50
 
     private static let gamesKey = "library/games"
@@ -753,6 +772,10 @@ public final class NetworkLibraryRepository: LibraryRepository {
         "image/webp": "webp",
         "image/gif": "gif",
     ]
+}
+
+private enum ChangesResult {
+    case saved, failed, mismatch
 }
 
 private struct LibrarySlice: Sendable {
