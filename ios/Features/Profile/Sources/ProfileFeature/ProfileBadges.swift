@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import HydraData
 import HydraDesign
 import HydraModel
@@ -6,8 +7,6 @@ import HydraUI
 
 /// Badges shown on the profile before the rest collapse into "+N".
 private let stripMax = 6
-
-private let heightThatFitsABadge: CGFloat = 440
 
 /// The profile's first badges under the name. The whole row is one button that opens the full
 /// list, since single 32 pt icons are too small to tell apart as targets.
@@ -51,16 +50,31 @@ struct BadgeStrip: View {
 struct BadgesSheet: View {
     let badges: [Badge]
     @State private var path: [String] = []
+    @State private var listHeight: CGFloat?
+    @State private var badgeHeight: CGFloat?
+    @State private var detent = PresentationDetent.medium
+    @State private var detents: Set<PresentationDetent> = [.medium]
+    @State private var listArrived = true
+
+    private var pageHeight: CGFloat? {
+        if !path.isEmpty { return badgeHeight }
+        return listArrived ? listHeight : nil
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
-            BadgeList(badges: badges)
+            BadgeList(badges: badges) { listHeight = $0 }
+                .background(ArrivalObserver { listArrived = true })
                 .navigationDestination(for: String.self) { name in
                     if let badge = badges.first(where: { $0.name == name }) {
-                        BadgeDetail(badge: badge)
+                        BadgeDetail(badge: badge) { badgeHeight = $0 }
                     }
                 }
         }
+        .presentationDetents(detents, selection: $detent)
+        .presentationDragIndicator(.visible)
+        .task(id: pageHeight) { await resize() }
+        .onChange(of: path) { if !$1.isEmpty { listArrived = false } }
         #if DEBUG
         .task {
             guard ProfileDebug.openState == "badgeDetail", let first = badges.first else { return }
@@ -70,10 +84,40 @@ struct BadgesSheet: View {
         }
         #endif
     }
+
+    private func resize() async {
+        guard let pageHeight else { return }
+        let target = PresentationDetent.height(pageHeight)
+        let resizeTime = Duration.milliseconds(500)
+        detents.insert(target)
+        detent = target
+        try? await Task.sleep(for: resizeTime)
+        if !Task.isCancelled { detents = [target] }
+    }
+}
+
+private struct ArrivalObserver: UIViewControllerRepresentable {
+    let onArrive: @MainActor () -> Void
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.onArrive = onArrive
+    }
+
+    final class Controller: UIViewController {
+        var onArrive: @MainActor () -> Void = {}
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            onArrive()
+        }
+    }
 }
 
 private struct BadgeList: View {
     let badges: [Badge]
+    let onHeightChange: (CGFloat?) -> Void
 
     var body: some View {
         LazyVStack(spacing: 0) {
@@ -86,7 +130,7 @@ private struct BadgeList: View {
         }
         .padding(.top, 8)
         .padding(.bottom, 16)
-        .fittedSheet(minHeight: heightThatFitsABadge) {
+        .fittedSheetPage(onHeightChange: onHeightChange) {
             HStack(spacing: 8) {
                 Text("Badges", bundle: #bundle)
                     .font(HydraFont.sheetTitle)
@@ -151,6 +195,9 @@ private struct BadgeRow: View {
 
 private struct BadgeDetail: View {
     let badge: Badge
+    let onHeightChange: (CGFloat) -> Void
+    @State private var content: CGFloat?
+    @State private var bar: CGFloat = 0
 
     var body: some View {
         ScrollView {
@@ -186,7 +233,10 @@ private struct BadgeDetail: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.bottom, 32)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { content = $0 }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
+        .onChange(of: content.map { ($0 + bar).rounded(.up) }) { if let height = $1 { onHeightChange(height) } }
         .scrollBounceBehavior(.basedOnSize)
         .navigationBarTitleDisplayMode(.inline)
     }

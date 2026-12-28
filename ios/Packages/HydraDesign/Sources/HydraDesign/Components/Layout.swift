@@ -460,12 +460,23 @@ extension View {
     }
 
     public func fittedSheet<Header: View, Footer: View>(
-        minHeight: CGFloat = 0,
         maxContentHeight: CGFloat = .infinity,
         @ViewBuilder header: () -> Header,
         @ViewBuilder footer: () -> Footer = { EmptyView() }
     ) -> some View {
-        modifier(FittedSheet(header: header(), footer: footer(), minHeight: minHeight, maxContent: maxContentHeight))
+        modifier(FittedSheet(header: header(), footer: footer(), maxContent: maxContentHeight))
+    }
+
+    public func fittedSheetPage<Header: View>(
+        onHeightChange: @escaping (CGFloat?) -> Void,
+        @ViewBuilder header: () -> Header
+    ) -> some View {
+        modifier(FittedSheetPage(header: header(), footer: EmptyView(), maxContent: .infinity, onHeightChange: onHeightChange))
+    }
+
+    public func sheetHeight(_ height: CGFloat?) -> some View {
+        presentationDetents(height.map { [.height($0)] } ?? [.medium])
+            .presentationDragIndicator(.visible)
     }
 
     /// `hydraSheet` for an optional item.
@@ -488,12 +499,27 @@ public let sheetHandleArea: CGFloat = 48
 struct FittedSheet<Header: View, Footer: View>: ViewModifier {
     let header: Header
     let footer: Footer
+    let maxContent: CGFloat
+    @State private var height: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(FittedSheetPage(header: header, footer: footer, maxContent: maxContent) { height = $0 })
+            .sheetHeight(height)
+    }
+}
+
+private struct FittedSheetPage<Header: View, Footer: View>: ViewModifier {
+    let header: Header
+    let footer: Footer
+    let onHeightChange: (CGFloat?) -> Void
     @State private var parts: FittedSheetParts
 
-    init(header: Header, footer: Footer, minHeight: CGFloat, maxContent: CGFloat) {
+    init(header: Header, footer: Footer, maxContent: CGFloat, onHeightChange: @escaping (CGFloat?) -> Void) {
         self.header = header
         self.footer = footer
-        _parts = State(initialValue: FittedSheetParts(minHeight: minHeight, maxContent: maxContent))
+        self.onHeightChange = onHeightChange
+        _parts = State(initialValue: FittedSheetParts(maxContent: maxContent))
     }
 
     func body(content: Content) -> some View {
@@ -513,20 +539,18 @@ struct FittedSheet<Header: View, Footer: View>: ViewModifier {
             VStack(spacing: 0) { footer }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { parts.footer = $0 }
         }
-        .presentationDetents(parts.height.map { [.height($0)] } ?? [.medium])
-        .presentationDragIndicator(.visible)
+        .onChange(of: parts.height) { onHeightChange($1) }
     }
 }
 
 struct FittedSheetParts: Equatable {
-    var minHeight: CGFloat = 0
     var maxContent: CGFloat = .infinity
     var header: CGFloat = 0
     var content: CGFloat?
     var footer: CGFloat = 0
 
     var height: CGFloat? {
-        content.map { max(minHeight, header + min($0, maxContent) + footer).rounded(.up) }
+        content.map { (header + min($0, maxContent) + footer).rounded(.up) }
     }
 }
 
