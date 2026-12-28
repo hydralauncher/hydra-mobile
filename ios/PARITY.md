@@ -247,7 +247,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 
 ### Sort & filter helpers
 - [x] `SortFilterAction` icon button "Sort & filter" (`core_ui_sort_and_filter`); when filters active shows 10 dp dot and state description "Filters on" — `SortFilter.kt:48`
-- [x] Sheet title/subtitle, section (overline + optional action/footer + wrapping chips), chip: selected = white fill + check (or custom icon), unselected outlined; optional long-press (collection options) with a11y label; radio role by default — `SortFilter.kt:74`, `SortFilter.kt:97`, `SortFilter.kt:119`
+- [x] Sheet title/subtitle, section (overline + optional action/footer + wrapping chips), chip: selected = white fill, unselected outlined, same size either way (no check, same weight), optional icon; optional long-press (collection options) with a11y label; radio role by default — `SortFilter.kt:74`, `SortFilter.kt:97`, `SortFilter.kt:119`
 
 ### Game cards
 - [x] LibraryGameCard (2:3): cover with Steam cover fallbacks (`library_600x900_2x.jpg` → `library_600x900.jpg` → `header.jpg`, small first on cards, large first on `GameCover`) — `GameUi.kt:96`

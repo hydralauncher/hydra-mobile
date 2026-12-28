@@ -109,8 +109,8 @@ fun SheetSection(
 }
 
 /**
- * The sheet's option chip: white with a check when selected, outlined otherwise. [icon] replaces
- * the check; [onLongClick] opens a collection's options.
+ * The sheet's option chip: white when selected, outlined otherwise, the same size either way.
+ * [onLongClick] opens a collection's options.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -125,7 +125,6 @@ fun SheetChip(
     onLongClickLabel: String? = null,
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val leading = icon ?: HydraIcons.Check.takeIf { selected }
     val content = if (selected) HydraColors.Background else HydraColors.Body
     val haptics = rememberHydraHaptics()
     Row(
@@ -148,17 +147,17 @@ fun SheetChip(
                 this.selected = selected
                 if (spokenLabel != null) contentDescription = spokenLabel
             }
-            .padding(start = if (leading != null) 10.dp else 14.dp, end = 14.dp),
+            .padding(start = if (icon != null) 10.dp else 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (leading != null) {
-            Icon(leading, contentDescription = null, tint = if (selected) content else HydraColors.Secondary, modifier = Modifier.size(16.dp))
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = if (selected) content else HydraColors.Secondary, modifier = Modifier.size(16.dp))
         }
         Text(
             label,
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            fontWeight = FontWeight.Medium,
             color = content,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
