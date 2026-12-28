@@ -38,6 +38,7 @@ import coil3.transform.CircleCropTransformation
 import dagger.hilt.android.qualifiers.ApplicationContext
 import gg.hydralauncher.mobile.R
 import gg.hydralauncher.mobile.core.data.repository.FriendsRepository
+import gg.hydralauncher.mobile.core.data.repository.ProfileRepository
 import gg.hydralauncher.mobile.core.data.repository.PushRepository
 import gg.hydralauncher.mobile.core.designsystem.theme.HydraColors
 import gg.hydralauncher.mobile.core.model.UserSummary
@@ -49,6 +50,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -60,6 +63,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class ChatNotifications @Inject constructor(
     @ApplicationContext private val context: Context,
     private val friends: FriendsRepository,
+    private val profile: ProfileRepository,
     private val push: PushRepository,
 ) {
     private val manager = NotificationManagerCompat.from(context)
@@ -96,7 +100,10 @@ class ChatNotifications @Inject constructor(
         val name = data.text(PushMessage.TITLE) ?: data.text(PushMessage.SENDER_DISPLAY_NAME) ?: return null
         val avatarUrl = data.text(PushMessage.SENDER_PROFILE_IMAGE_URL) ?: cachedAvatarUrl(senderId)
         val user = UserSummary(senderId, name, avatarUrl, isCloudSubscriber = false)
-        val icon = IconCompat.createWithBitmap(avatar(user) ?: initialsAvatar(user))
+        val (icon, ownIcon) = coroutineScope {
+            val own = async { ownProfile(recipientId)?.let { icon(it) } }
+            icon(user) to own.await()
+        }
         val sender = Person.Builder().setName(name).setKey(senderId).setIcon(icon).build()
         if (senderId in removed) return null
         val shortcut = shortcut(sender, icon, senderId, name, recipientId)
@@ -111,7 +118,7 @@ class ChatNotifications @Inject constructor(
             context.getString(R.string.push_chat_image),
         )
         val lines = mergeChatLines(shown?.let { linesOf(it, recipientId) }.orEmpty(), incoming)
-        val me = Person.Builder().setName(context.getString(R.string.push_chat_you)).setKey(recipientId).build()
+        val me = Person.Builder().setName(context.getString(R.string.push_chat_you)).setKey(recipientId).setIcon(ownIcon).build()
         val style = NotificationCompat.MessagingStyle(me)
         lines.forEach { line -> style.addMessage(line.text, line.at, if (line.fromMe) me else sender) }
         val seqs = (shownSeqs + listOfNotNull(seq)).sorted().takeLast(MAX_CHAT_LINES)
@@ -126,7 +133,7 @@ class ChatNotifications @Inject constructor(
             .addExtras(Bundle().apply { putIntArray(EXTRA_SEQS, seqs.toIntArray()) })
             .addAction(replyAction(target))
             .addAction(markReadAction(target))
-            .apply { shortcut?.let(::setShortcutInfo) }
+            .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) shortcut?.let(::setShortcutInfo) }
     }
 
     fun showReply(friendId: String, text: String?, sent: Boolean) {
@@ -179,6 +186,11 @@ class ChatNotifications @Inject constructor(
     private suspend fun cachedAvatarUrl(friendId: String): String? =
         withTimeoutOrNull(FRIEND_LOOKUP_MILLIS) { friends.friends.first { it.isNotEmpty() } }
             ?.firstOrNull { it.user.id == friendId }?.user?.avatarUrl
+
+    private suspend fun ownProfile(userId: String): UserSummary? =
+        withTimeoutOrNull(OWN_PROFILE_LOOKUP_MILLIS) { profile.me.map { it.user }.first { it.id == userId } }
+
+    private suspend fun icon(user: UserSummary): IconCompat = IconCompat.createWithBitmap(avatar(user) ?: initialsAvatar(user))
 
     private suspend fun avatar(user: UserSummary): Bitmap? = withTimeoutOrNull(AVATAR_TIMEOUT_MILLIS) {
         val request = ImageRequest.Builder(context)
@@ -262,6 +274,7 @@ class ChatNotifications @Inject constructor(
         private const val TAG_PREFIX = "chat:"
         private const val NOTIFICATION_ID = 0
         private const val EXTRA_SEQS = "gg.hydralauncher.mobile.chat.seqs"
+        private const val OWN_PROFILE_LOOKUP_MILLIS = 1_000L
         private const val FRIEND_LOOKUP_MILLIS = 1_000L
         private const val AVATAR_TIMEOUT_MILLIS = 2_000L
         private const val INITIALS_SCALE = 0.34f
