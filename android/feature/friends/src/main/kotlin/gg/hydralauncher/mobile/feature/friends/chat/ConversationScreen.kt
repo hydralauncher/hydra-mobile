@@ -286,13 +286,7 @@ internal fun ConversationScreen(
         }
     }
 
-    val currentThread by rememberUpdatedState(thread)
-    val rowCount by rememberUpdatedState(rows.size)
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
-            if (last >= rowCount - 6 && currentThread.hasMoreBefore && !currentThread.loadingOlder) viewModel.loadOlder()
-        }
-    }
+    LoadOlderMessages(listState, thread, rows.size, viewModel::loadOlder)
 
     fun jumpTo(seq: Int) {
         val index = rows.indexOfFirst { it is ChatRow.Message && it.message.seq == seq }
