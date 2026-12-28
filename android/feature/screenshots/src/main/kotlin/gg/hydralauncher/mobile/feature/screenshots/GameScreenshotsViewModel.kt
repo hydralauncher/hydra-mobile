@@ -139,8 +139,8 @@ class GameScreenshotsViewModel @Inject constructor(
         job.invokeOnCompletion { refreshingState.value = false }
     }
 
-    fun toggleLike(screenshot: Screenshot) {
-        if (!screenshot.isApproved || !liking.start(screenshot.id)) return
+    fun toggleLike(screenshot: Screenshot): Boolean {
+        if (!screenshot.isApproved || !liking.start(screenshot.id)) return false
         val liked = !screenshot.likedByMe
         replace(screenshot.copy(likedByMe = liked, likes = (screenshot.likes + if (liked) 1 else -1).coerceAtLeast(0)))
         viewModelScope.launch {
@@ -154,6 +154,7 @@ class GameScreenshotsViewModel @Inject constructor(
                 latest?.let { replace(it.copy(likedByMe = result.likedByMe, likes = result.likes ?: it.likes)) }
             }
         }
+        return true
     }
 
     private fun find(id: String): Screenshot? = _uiState.value.let { state ->

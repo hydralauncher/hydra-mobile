@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import HydraData
+import HydraDesign
 import HydraModel
 import HydraUI
 
@@ -199,6 +200,7 @@ final class ScreenshotViewModel {
 
     func toggleLike() {
         guard let shot = current, shot.isApproved, liking.start(shot.id) else { return }
+        HydraHaptics.vote(wasOn: shot.likedByMe)
         let liked = !shot.likedByMe
         var optimistic = shot
         optimistic.likedByMe = liked
@@ -368,6 +370,7 @@ final class ScreenshotViewModel {
 
     func vote(_ comment: ScreenshotComment, _ vote: Vote) {
         guard voting.start(comment.id) else { return }
+        HydraHaptics.vote(wasOn: comment.votes.myVote == vote)
         let before = comment.votes
         replaceComment(comment.id) { $0.votes = before.toggle(vote: vote) }
         run { [self] in

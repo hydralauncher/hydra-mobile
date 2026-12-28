@@ -270,8 +270,8 @@ internal class ConversationViewModel @Inject constructor(
     }
 
     /** Picking your current reaction takes it back; any other replaces it. */
-    fun react(seq: Int, emoji: String) {
-        if (!reacting.start(seq)) return
+    fun react(seq: Int, emoji: String): Boolean {
+        if (!reacting.start(seq)) return false
         rememberEmoji(emoji)
         val mine = thread.value.messages.firstOrNull { it.seq == seq }?.reactions?.firstOrNull { it.fromMe }?.emoji
         viewModelScope.launch {
@@ -285,6 +285,7 @@ internal class ConversationViewModel @Inject constructor(
                 reacting.finish(seq)
             }
         }
+        return true
     }
 
     private val reacting = ActionCooldown<Int>()

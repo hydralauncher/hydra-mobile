@@ -66,7 +66,7 @@ fun ReviewCard(
     modifier: Modifier = Modifier,
     onHeaderClick: () -> Unit = {},
     onClick: (() -> Unit)? = null,
-    onVote: ((Vote) -> Unit)? = null,
+    onVote: ((Vote) -> Boolean)? = null,
     onDelete: (() -> Unit)? = null,
     onReport: (() -> Unit)? = null,
 ) {
@@ -269,7 +269,7 @@ private fun ReviewCount(
     text: String,
     description: String,
     highlighted: Boolean = false,
-    onClick: (() -> Unit)? = null,
+    onClick: (() -> Boolean)? = null,
 ) {
     val color = when {
         highlighted -> Color.White
@@ -287,10 +287,7 @@ private fun ReviewCount(
             .toggleable(
                 value = highlighted,
                 role = Role.Button,
-                onValueChange = {
-                    voteHaptic(highlighted)
-                    onClick()
-                },
+                onValueChange = { if (onClick()) voteHaptic(highlighted) },
             )
             .padding(horizontal = 12.dp)
     } else {

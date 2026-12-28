@@ -141,7 +141,6 @@ public struct ScreenshotStats: View {
     private let screenshot: Screenshot
     private let showComments: Bool
     private let onLike: (@MainActor () -> Void)?
-    @Environment(\.account) private var account
 
     public init(screenshot: Screenshot, showComments: Bool, onLike: (@MainActor () -> Void)?) {
         self.screenshot = screenshot
@@ -159,7 +158,6 @@ public struct ScreenshotStats: View {
             )
             if let onLike, screenshot.isApproved {
                 Button {
-                    HydraHaptics.vote(wasOn: screenshot.likedByMe, signedIn: account.signedIn)
                     onLike()
                 } label: {
                     chip.expandedHitArea()

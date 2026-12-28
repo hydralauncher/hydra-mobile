@@ -160,8 +160,22 @@ internal fun ReviewThreadScreen(
         onRefresh = viewModel::pullToRefresh,
         onLoadMore = viewModel::loadMore,
         onProfileClick = onProfileClick,
-        onVoteReview = { vote -> if (account.signedIn) viewModel.voteReview(vote) else promptSignIn(signInToVote) },
-        onVoteReply = { reply, vote -> if (account.signedIn) viewModel.voteReply(reply.id, vote) else promptSignIn(signInToVote) },
+        onVoteReview = { vote ->
+            if (account.signedIn) {
+                viewModel.voteReview(vote)
+            } else {
+                promptSignIn(signInToVote)
+                false
+            }
+        },
+        onVoteReply = { reply, vote ->
+            if (account.signedIn) {
+                viewModel.voteReply(reply.id, vote)
+            } else {
+                promptSignIn(signInToVote)
+                false
+            }
+        },
         onReply = { replyFocus.requestFocus() },
         onSignIn = account.signIn,
         onReplyTextChange = viewModel::setReplyText,
@@ -190,8 +204,8 @@ internal fun ReviewThreadContent(
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onProfileClick: (UserSummary) -> Unit,
-    onVoteReview: (Vote) -> Unit,
-    onVoteReply: (ReviewReply, Vote) -> Unit,
+    onVoteReview: (Vote) -> Boolean,
+    onVoteReply: (ReviewReply, Vote) -> Boolean,
     onReply: () -> Unit,
     onSignIn: () -> Unit,
     onReplyTextChange: (String) -> Unit,
@@ -317,7 +331,7 @@ internal fun ReviewThreadContent(
 private fun ThreadReview(
     review: Review,
     onProfileClick: () -> Unit,
-    onVote: (Vote) -> Unit,
+    onVote: (Vote) -> Boolean,
     onReply: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onReport: (() -> Unit)?,
@@ -445,7 +459,7 @@ private fun ReplyItem(
     reply: ReviewReply,
     sharedAvatar: Boolean,
     onProfileClick: () -> Unit,
-    onVote: (Vote) -> Unit,
+    onVote: (Vote) -> Boolean,
     onDelete: (() -> Unit)?,
     onReport: (() -> Unit)?,
 ) {
@@ -589,15 +603,12 @@ private fun YouTag() {
 
 /** Outlined count button under the review; the selected vote is filled. */
 @Composable
-private fun VotePill(vote: Vote, count: Int, selected: Boolean, onClick: () -> Unit) {
+private fun VotePill(vote: Vote, count: Int, selected: Boolean, onClick: () -> Boolean) {
     val label = voteLabel(vote, count)
     val state = stringResource(if (selected) R.string.thread_voted else R.string.thread_not_voted)
     val voteHaptic = rememberVoteHaptic()
     OutlinedButton(
-        onClick = {
-            voteHaptic(selected)
-            onClick()
-        },
+        onClick = { if (onClick()) voteHaptic(selected) },
         modifier = Modifier
             .heightIn(min = 36.dp)
             .semantics {

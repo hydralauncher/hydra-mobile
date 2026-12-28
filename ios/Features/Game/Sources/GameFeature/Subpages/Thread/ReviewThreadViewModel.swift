@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import HydraData
+import HydraDesign
 import HydraModel
 import HydraUI
 
@@ -219,6 +220,8 @@ final class ReviewThreadViewModel {
     /// Casts `vote` on the review, or takes it back when it's already yours.
     func voteReview(_ vote: Vote) {
         guard votingReview.start(reviewId) else { return }
+        let current = updated[reviewId] ?? review.value
+        HydraHaptics.vote(wasOn: current?.myVote == vote)
         Task {
             defer { votingReview.finish(reviewId) }
             let voted = (try? await catalogue.voteReview(gameId: gameId, reviewId: reviewId, vote: vote)) ?? false
@@ -230,6 +233,7 @@ final class ReviewThreadViewModel {
     func voteReply(_ replyId: String, _ vote: Vote) {
         guard let original = feed.replies.first(where: { $0.id == replyId }) else { return }
         guard votingReplies.start(replyId) else { return }
+        HydraHaptics.vote(wasOn: original.myVote == vote)
         replaceReply(original.withTally(tally: original.tally.toggle(vote: vote)))
         Task {
             defer { votingReplies.finish(replyId) }

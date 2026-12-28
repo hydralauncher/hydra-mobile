@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 class ReviewActions internal constructor(
     private val signedIn: () -> Boolean,
     private val canDelete: (Review) -> Boolean,
-    private val vote: (Review, Vote) -> Unit,
+    private val vote: (Review, Vote) -> Boolean,
     private val delete: (Review) -> Unit,
     private val report: (Review, ReviewReportReason, String) -> Unit,
     private val promptSignIn: () -> Unit,
@@ -29,8 +29,13 @@ class ReviewActions internal constructor(
     internal var reporting by mutableStateOf<Review?>(null)
         private set
 
-    fun voteOn(review: Review): (Vote) -> Unit = { choice ->
-        if (signedIn()) vote(review, choice) else promptSignIn()
+    fun voteOn(review: Review): (Vote) -> Boolean = { choice ->
+        if (signedIn()) {
+            vote(review, choice)
+        } else {
+            promptSignIn()
+            false
+        }
     }
 
     fun deleteOf(review: Review): (() -> Unit)? = if (canDelete(review)) ({ delete(review) }) else null
@@ -84,7 +89,8 @@ fun rememberReviewActions(
             signedIn = { account.value.signedIn },
             canDelete = { deletable.value(it) },
             vote = { review, choice ->
-                if (voting.start(review.id)) {
+                val counted = voting.start(review.id)
+                if (counted) {
                     appScope.launch {
                         try {
                             if (!voteRequest.value(review, choice)) toast(voteFailed)
@@ -93,6 +99,7 @@ fun rememberReviewActions(
                         }
                     }
                 }
+                counted
             },
             delete = { review ->
                 appScope.launch { toast(if (deleteRequest.value(review)) deleted else deleteFailed) }

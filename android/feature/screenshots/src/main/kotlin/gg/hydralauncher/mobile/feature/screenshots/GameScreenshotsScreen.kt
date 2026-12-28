@@ -232,7 +232,14 @@ internal fun GameScreenshotsScreen(
                                 onClick = { onScreenshotClick(screenshot.ref, browse) },
                                 showComments = features.comments,
                                 showAuthor = state.tab == GameScreenshotsTab.Community,
-                                onLike = { if (signedIn) viewModel.toggleLike(screenshot) else promptSignIn(signInToLike) },
+                                onLike = {
+                                    if (signedIn) {
+                                        viewModel.toggleLike(screenshot)
+                                    } else {
+                                        promptSignIn(signInToLike)
+                                        false
+                                    }
+                                },
                             )
                         }
                     }
