@@ -91,7 +91,8 @@ internal class NetworkLibraryRepository @Inject constructor(
     /** The pending reload that brings the offline copy up to date after edits. */
     private val resync = AtomicReference<Job?>(null)
 
-    private val resyncsEverything = AtomicBoolean()
+    private val fullSyncsAsked = AtomicInteger()
+    private val fullSyncsDone = AtomicInteger()
 
     private val loading = Mutex()
 
@@ -113,7 +114,6 @@ internal class NetworkLibraryRepository @Inject constructor(
             session.signedIn.collectLatest { signedIn ->
                 accountGeneration.incrementAndGet()
                 resync.getAndSet(null)?.cancel()
-                resyncsEverything.set(false)
                 synced = SyncedLibrary()
                 pendingRemovals.clear()
                 gameState.value = emptyList()
@@ -495,14 +495,16 @@ internal class NetworkLibraryRepository @Inject constructor(
 
     private suspend fun loadChanges(): Boolean = loading.withLock {
         val generation = accountGeneration.get()
-        val changed = SyncedLibrary(
-            pc = changesSince(synced.pc, shop = null) ?: return@withLock false,
-            classics = changesSince(synced.classics, shop = LibraryGame.CLASSICS_SHOP) ?: return@withLock false,
-        )
+        val known = synced
+        val pc = changesSince(known.pc, shop = null) ?: return@withLock false
+        val classics = attempt {
+            changesSince(known.classics, shop = LibraryGame.CLASSICS_SHOP) ?: return@withLock false
+        } ?: known.classics
         if (generation != accountGeneration.get()) return@withLock true
+        val changed = SyncedLibrary(pc, classics)
         synced = changed
-        offline.write(Shelf.Account, GAMES_KEY, GAMES, changed.games)
         showGames(changed.games)
+        offline.write(Shelf.Account, GAMES_KEY, GAMES, changed.games)
         true
     }
 
@@ -513,11 +515,12 @@ internal class NetworkLibraryRepository @Inject constructor(
 
     /** Reloads shortly after the last saved edit, so the offline copy has it too. */
     private fun resyncSoon(everything: Boolean = false) {
-        if (everything) resyncsEverything.set(true)
+        if (everything) fullSyncsAsked.incrementAndGet()
         val next = scope.launch {
             delay(resyncDelayMillis)
-            val reload = resyncsEverything.get() || attempt { loadChanges() } == false
-            if (reload && load()) resyncsEverything.set(false)
+            val asked = fullSyncsAsked.get()
+            val reload = asked > fullSyncsDone.get() || attempt { loadChanges() } == false
+            if (reload && load()) fullSyncsDone.updateAndGet { maxOf(it, asked) }
         }
         resync.getAndSet(next)?.cancel()
     }

@@ -22,7 +22,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
     /// The pending reload that brings the offline copy up to date after edits.
     private let resync = Mutex<Task<Void, Never>?>(nil)
 
-    private let resyncsEverything = Mutex(false)
+    private let fullSyncs = Mutex((asked: 0, done: 0))
     private let loading = AsyncLock()
     private let synced = Mutex(SyncedLibrary())
 
@@ -561,14 +561,17 @@ public final class NetworkLibraryRepository: LibraryRepository {
         try await loading.withLock {
             let generation = currentGeneration
             let known = synced.withLock { $0 }
-            guard let pc = try await changes(since: known.pc, shop: nil),
-                  let classics = try await changes(since: known.classics, shop: LibraryGame.classicsShop)
-            else { return false }
+            guard let pc = try await changes(since: known.pc, shop: nil) else { return false }
+            var classics = known.classics
+            if let answer = try await attempt({ try await changes(since: known.classics, shop: LibraryGame.classicsShop) }) {
+                guard let answer else { return false }
+                classics = answer
+            }
             guard generation == currentGeneration else { return true }
             let changed = SyncedLibrary(pc: pc, classics: classics)
             synced.withLock { $0 = changed }
-            await offline.write(.account, key: Self.gamesKey, value: changed.games)
             showGames(changed.games)
+            await offline.write(.account, key: Self.gamesKey, value: changed.games)
             return true
         }
     }
@@ -611,7 +614,6 @@ public final class NetworkLibraryRepository: LibraryRepository {
     }
 
     private func cancelResync() {
-        resyncsEverything.withLock { $0 = false }
         resync.withLock { current in
             let previous = current
             current = nil
@@ -625,13 +627,14 @@ public final class NetworkLibraryRepository: LibraryRepository {
 
     /// Reloads shortly after the last saved edit, so the offline copy has it too.
     private func resyncSoon(everything: Bool = false) {
-        if everything { resyncsEverything.withLock { $0 = true } }
+        if everything { fullSyncs.withLock { $0.asked += 1 } }
         let next = Task { [self, resyncDelay] in
             do {
                 try await Task.sleep(for: resyncDelay)
-                var reload = resyncsEverything.withLock { $0 }
+                let (asked, done) = fullSyncs.withLock { $0 }
+                var reload = asked > done
                 if !reload { reload = try await attempt { try await loadChanges() } == false }
-                if reload, try await load() { resyncsEverything.withLock { $0 = false } }
+                if reload, try await load() { fullSyncs.withLock { $0.done = max($0.done, asked) } }
             } catch {
                 return
             }
