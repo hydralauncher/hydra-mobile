@@ -34,7 +34,7 @@ struct HydraApp: App {
             RootView(dependencies: services.dependencies)
                 .preferredColorScheme(.dark)
                 .environment(services.pushCenter)
-                .environment(\.screen, services.analytics.screenAction)
+                .environment(\.screen, ScreenAction { [services] name in services.showScreen(name) })
                 .environment(\.clearChatNotifications, ClearChatNotificationsAction { [notifier = services.pushNotifier] friendId in
                     Task { await notifier.clearChatNotifications(friendId: friendId) }
                 })
@@ -42,12 +42,13 @@ struct HydraApp: App {
     }
 }
 
-/// The app-lifetime graph: the data layer plus push, analytics and diagnostics. Android's
+/// The app-lifetime graph: the data layer plus push, analytics, crash reports and diagnostics. Android's
 /// `HydraApplication` with its Hilt singletons. Built on first use, by the app or its delegate,
 /// whichever iOS starts first.
 final class AppServices {
     static let shared = AppServices()
 
+    let crashReports = CrashReports()
     let dependencies: HydraDependencies
     let appForeground = AppForeground()
     let analytics: Analytics
@@ -87,6 +88,11 @@ final class AppServices {
         prefetching = Task.detached(priority: .utility) { [dependencies] in
             await RemoteImagePrefetcher.shared.run(ImagePrefetchURLs.updates(dependencies: dependencies))
         }
+    }
+
+    func showScreen(_ name: String) {
+        analytics.screen(name)
+        analytics.whenOnScreen { [crashReports] in crashReports.screen(name) }
     }
 
     private static func graph() -> HydraDependencies {

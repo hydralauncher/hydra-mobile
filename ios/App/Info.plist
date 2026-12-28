@@ -27,6 +27,8 @@
 	<array>
 		<string>INSendMessageIntent</string>
 	</array>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<string>$(HYDRA_CRASHLYTICS_ENABLED_$(HYDRA_ENVIRONMENT))</string>
 	<key>HydraAnalyticsConfigURL</key>
 	<string>$(HYDRA_ANALYTICS_CONFIG_URL_$(HYDRA_ENVIRONMENT))</string>
 	<key>HydraPostHogToken</key>

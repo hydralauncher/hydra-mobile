@@ -88,11 +88,6 @@ final class Analytics {
         if !available { sampling = .off }
     }
 
-    /// Reports screen views from SwiftUI (`@Environment(\.screen)`).
-    var screenAction: ScreenAction {
-        ScreenAction { [weak self] name in self?.screen(name) }
-    }
-
     func start() {
         guard available, observation == nil else { return }
         observation = Task {
@@ -123,7 +118,7 @@ final class Analytics {
         }
     }
 
-    private func whenOnScreen(_ report: @escaping () -> Void) {
+    func whenOnScreen(_ report: @escaping () -> Void) {
         if appForeground.isForeground, waitingForScreen.isEmpty { return report() }
         waitingForScreen.append(report)
         guard waitingForScreen.count == 1 else { return }

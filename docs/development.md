@@ -38,6 +38,8 @@ You need a Mac with Xcode 27. Open `ios/Hydra.xcodeproj`, or build from the comm
 xcodebuild -project ios/Hydra.xcodeproj -scheme Hydra -destination 'generic/platform=iOS Simulator' build
 ```
 
+Crashlytics needs `ios/App/GoogleService-Info.plist` (gitignored) from the production Firebase project: Firebase console > Project settings > Your apps > the iOS app `gg.hydralauncher.mobile`. Without the file the app builds and runs, but sends no crash reports. With it, reports are still off, except in a Release build for production that also gets `HYDRA_CRASHLYTICS_ENABLED=YES`, which only the TestFlight workflow passes. Debug and staging builds never send any. Push doesn't use Firebase on iOS.
+
 Debug builds started with `-HydraFakes YES` run on fake data, signed in, without a server. [ios/AGENTS.md](../ios/AGENTS.md) lists the other launch arguments.
 
 ## Where the data comes from
@@ -96,6 +98,14 @@ Settings > App > About Hydra shows the version and the build. Every build of the
 Each TestFlight run saves what the compiler made and starts from what the last one saved, so only the modules that changed, and the ones that use them, compile again. A change to a feature is quick; a change to `HydraModel`, `HydraData` or `HydraDesign` still compiles most of the app.
 
 The app is the same with or without that cache. If a build fails with it, the run tries once more without it. To start clean, delete the caches that begin with `testflight-build-` under Actions > Caches.
+
+The workflow writes `GoogleService-Info.plist` from the secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` (the file in base64). It stops if the secret is missing or belongs to another app, because a broken file crashes the app at launch and another app's file sends the reports to the wrong place.
+
+It also sends the dSYMs of the app and the extension to Crashlytics. If that fails, the build still goes to TestFlight and the run shows a warning: the dSYMs are also kept as an artifact, so they can be sent later. Until then those crash reports show addresses instead of names. Download the artifact and run the tool from the Firebase package, which Xcode keeps in the project's DerivedData folder:
+
+```sh
+SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols -gsp ios/App/GoogleService-Info.plist -p ios -- <the unzipped dSYMs>
+```
 
 ## Releases
 
