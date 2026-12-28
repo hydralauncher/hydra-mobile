@@ -195,6 +195,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 
 ### Mature content
 - [x] Mature dialog: title/message, "Continue" (`core_ui_mature_continue`) / "Go back" (`core_ui_mature_go_back`); outside-tap does NOT dismiss, back = go back — `MatureContent.kt:17`
+  ↳ iOS: an alert that closes for good once a button is tapped, so it doesn't come back over the previous screen while the page slides away; the content stays covered until it's gone, and opening the page again asks again
 - [x] Game variant: title `core_ui_mature_game_title` "This game contains inappropriate content", message `core_ui_mature_game_message` "%1$s contains content that may not be suitable for all ages. Are you sure you want to continue?" — `MatureContent.kt:46`
 - [x] ⚠︎ Mature cover: blur(radius) + black scrim of `dim`; on Android < 12 (no blur) opaque-ish 0.92 scrim instead — `MatureContent.kt:55`
 - [x] Respect `DisplayPreferences.disableMatureContentAlert` (when true no alert/cover) — `GalleryViewer.kt:151`
@@ -285,6 +286,8 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
   ↳ iOS: `HydraHaptics` (HydraDesign) queues cues that `hydraHapticsHost()` on the root view plays with `sensoryFeedback`, so the System Haptics setting governs them as Android's touch feedback setting does. Android's composed patterns map to the system impacts, `.selection`, `.success` and `.error`; celebrate plays three rising impacts. Pull-to-refresh keeps the system refresh control's own haptic instead of Android's threshold tick. Radio rows, the composer shake, long presses and the gallery's like keep their local `sensoryFeedback`.
 - [ ] `HydraTabRow` labels (`titleSmall`, in sp) grow with the font scale, on one line — `Tabs.kt:136`, `Tabs.kt:170`
   ↳ iOS: the system segmented control's titles keep one size, so up to the largest standard size (`HydraTabRowLayout.segmentedLargestSize`, xxxLarge) the native control stays, and at the accessibility sizes the row draws as capsule tabs, whose labels grow and scroll sideways rather than truncate
+- [x] Tabs with a `count` show it as a `CountBadge` beside the label — `Tabs.kt`
+  ↳ iOS: the segmented control can't draw a badge, so rows with counts (achievements, notifications, a recompilation's Overview and Releases) are capsule tabs at every text size. The last two stay capsules while their count is hidden at 0 or still loading, so the row doesn't change shape. The selected tab is scrolled into view when the row appears, as Android's scrollable row does
 - [x] `FlowRow` measures each child with the row's width, so a long label wraps and its row grows (sort & filter chips, game tags) — `SortFilter.kt:108`
   ↳ iOS: `FlowLayout` measures a child wider than the row again at the row's width, so its wrapped height counts
 - [ ] Icons are sized in dp, so they keep their size at any font scale — `HydraIcons.kt`
@@ -623,8 +626,7 @@ Opened from a profile's game list when the viewer can compare, else that tap ope
 - [x] Row icon: concealed -> blurred greyscale + eye-off; else icon, greyscale unless unlocked by either player — `CompareAchievementsScreen.kt:499,556-586`
 - [x] ⚠︎ Concealed = `hidden && mine?.unlocked != true && !showHidden pref && key !in revealed` (note: only MY unlock un-conceals, not the friend's; revealed keyed by `achievement.key`); tap on concealed row (a11y "Reveal") reveals — `CompareAchievementsViewModel.kt:172-173,155-158`, `CompareAchievementsScreen.kt:493`
 - [x] Concealed row text: "Hidden achievement" / "Contains spoilers · tap to reveal" — `CompareAchievementsScreen.kt:502,505`
-- [x] Status cells (60pt) per player (mine only when comparing): check-circle (muted) if unlocked else lock (placeholder color), date (short locale style) when `at` present, "HC" tag (`compare_hardcore`) when `hardcoreAt != nil`; a11y "{who}: Unlocked|Locked" (`compare_status_unlocked|locked`) — `CompareAchievementsScreen.kt:536-553`
-  ↳ iOS: the cells sit flush, with no gap between them, so they line up under the 60 pt column headers.
+- [x] Status cells (60pt) per player (mine only when comparing), flush so they line up under the column headers: check-circle (muted) if unlocked else lock (placeholder color), date (short locale style with a two-digit year, shrunk to fit 4pt inside the cell when larger text makes it wider) when `at` present, "HC" tag (`compare_hardcore`) when `hardcoreAt != nil`; a11y "{who}: Unlocked|Locked" (`compare_status_unlocked|locked`) — `CompareAchievementsScreen.kt:536-553`
 - [x] Persisted in saved state: comparing, filter, sort, query, revealed keys — `CompareAchievementsViewModel.kt:103-121,192-197`
   ↳ iOS: kept in the view model, so it survives pushes, tab switches and coming back, and saved with the screen's place in the restored stack (`@RouteSaved("compare")`: comparing, filter, sort, query, revealed keys), so it also comes back when iOS ends the app in the background. A restored Both or Mine filter shows as All until comparing applies, as when it's picked. Seen with `-HydraRoute compareAchievements -HydraOpen subpages.fixtures,compare.comparing`, ended in the background and relaunched.
 
@@ -1104,7 +1106,7 @@ Part A: ProfileScreen, ProfileViewModel, ProfileSortSheet, ProfileFriends*, Prof
 
 ### Tabs
 - [x] Tabs Library / Reviews (count if reviews > 0) / Gallery (count = souvenirs.total + screenshots.total if screenshots enabled, shown if > 0); fit-content tab row, 24pt top padding — `ProfileScreen.kt:1624`, `ProfileScreen.kt:1620`
-  ↳ iOS: `HydraTabRow(fitContent: true)`, Android's `FittedTabRow`: text tabs with a 2pt underline on the selected one, count badges, a 48pt row scrolling sideways from 8pt in, 8pt apart, and a border-coloured divider. When the labels overflow (the largest text sizes) the row scrolls the selected tab into view, which Android's `FittedTabRow` doesn't. The other `HydraTabRow`s keep the segmented control
+  ↳ iOS: `HydraTabRow(fitContent: true)`, Android's `FittedTabRow`: text tabs with a 2pt underline on the selected one, count badges, a 48pt row scrolling sideways from 8pt in, 8pt apart, and a border-coloured divider. When the labels overflow (the largest text sizes) the row scrolls the selected tab into view, which Android's `FittedTabRow` doesn't. The other `HydraTabRow`s are the segmented control, or capsule tabs when they show counts
 - [x] Default tab Library; Gallery when souvenirId given — `ProfileScreen.kt:416`
 - [x] ⚠︎ Switching tab while tabs are stuck scrolls so list's tab row lands right under the bar (up to 3 attempts across frames) — `ProfileScreen.kt:431`, `ProfileScreen.kt:436`, `ProfileScreen.kt:186`
   ↳ iOS: `ScrollViewReader.scrollTo` a marker at the row's top, up to 3 tries a frame apart; runs once per switch, not again when a pushed screen comes back
@@ -1324,6 +1326,7 @@ Invoked ProfileScreen.kt:840-863; opened via `onGameLongClick` (ProfileScreen.kt
 - [x] ⚠︎ System back (gesture/button) while a detail is shown returns to the list instead of closing the sheet — `ProfileBadges.kt:151`
   ↳ iOS: the sheet's back button ("All badges") and edge swipe
 - [ ] Detail: back arrow (a11y "All badges", `profile_badges_back`) top-left; 176dp soft white radial glow (`#F0F1F7` at ~10% alpha) with 128dp art; centred title (titleLarge); centred description (bodyMedium, Body colour) if not blank; "Unlocked on <long date>" (`profile_badge_unlocked_on`, locale LONG date) in a bordered 6dp-corner chip, only if `unlockedAt > 0` — `ProfileBadges.kt:282-345`
+  ↳ iOS: the detail scrolls only when it's taller than the sheet, as with large text; otherwise it stays put
   ↳ iOS: all of it except the 176 pt radial glow, left out on purpose as decoration
 - [x] ⚠︎ Badge art loaded at ORIGINAL size, aspect-fit, no placeholder tile (transparent self-framed art) — `ProfileBadges.kt:351-362`
 - [x] Selected badge is tracked by NAME in ProfileScreen state (`viewingBadge`); if the name no longer exists, falls back to list — `ProfileBadges.kt:149`, `ProfileScreen.kt:758`

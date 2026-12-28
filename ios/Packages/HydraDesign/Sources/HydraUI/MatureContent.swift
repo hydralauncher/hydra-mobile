@@ -18,12 +18,7 @@ extension View {
         onContinue: @escaping @MainActor () -> Void,
         onGoBack: @escaping @MainActor () -> Void
     ) -> some View {
-        alert(title, isPresented: .constant(isPresented)) {
-            Button(String(localized: "Go back", bundle: #bundle), role: .cancel) { onGoBack() }
-            Button(String(localized: "Continue", bundle: #bundle)) { onContinue() }
-        } message: {
-            Text(message)
-        }
+        modifier(MatureContentDialog(isPresented: isPresented, title: title, message: message, onContinue: onContinue, onGoBack: onGoBack))
     }
 
     /// The game page's mature-content alert.
@@ -67,6 +62,32 @@ enum MatureCopy {
     static func souvenirMessage(_ gameTitle: String?) -> String {
         let title = gameTitle.flatMap { isBlank($0) ? nil : $0 } ?? String(localized: "Unknown game", bundle: #bundle)
         return String(localized: "\(title) may contain content that is not suitable for all ages. Are you sure you want to view this souvenir?", bundle: #bundle)
+    }
+}
+
+private struct MatureContentDialog: ViewModifier {
+    let isPresented: Bool
+    let title: String
+    let message: String
+    let onContinue: @MainActor () -> Void
+    let onGoBack: @MainActor () -> Void
+
+    @State private var answered = false
+
+    func body(content: Content) -> some View {
+        content
+            .alert(title, isPresented: .constant(isPresented && !answered)) {
+                Button(String(localized: "Go back", bundle: #bundle), role: .cancel) { answer(onGoBack) }
+                Button(String(localized: "Continue", bundle: #bundle)) { answer(onContinue) }
+            } message: {
+                Text(message)
+            }
+            .onChange(of: isPresented) { answered = false }
+    }
+
+    private func answer(_ action: @MainActor () -> Void) {
+        answered = true
+        action()
     }
 }
 

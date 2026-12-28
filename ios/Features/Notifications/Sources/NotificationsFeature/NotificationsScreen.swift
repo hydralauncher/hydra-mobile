@@ -49,9 +49,9 @@ struct NotificationsContent: View {
                         HydraTab(String(localized: "Unread", bundle: #bundle), count: state.unreadCount > 0 ? state.unreadCount : nil),
                     ],
                     selectedIndex: state.unreadOnly ? 1 : 0,
+                    scrollable: true,
                     onSelect: { model.setUnreadOnly($0 == 1) }
                 )
-                .padding(.horizontal, 16)
                 .padding(.bottom, 8)
             }
             .navigationTitle(String(localized: "Notifications", bundle: #bundle))
