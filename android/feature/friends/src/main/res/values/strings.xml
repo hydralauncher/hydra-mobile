@@ -232,7 +232,6 @@
     <string name="chat_report_rate_limited">You\'ve reached the report limit. Try again in a little while.</string>
     <string name="chat_report_sent">Report sent. Thanks, moderators will review it.</string>
     <string name="chat_cancel">Cancel</string>
-    <string name="messages_new_conversation">New conversation</string>
     <string name="messages_section_chats">Chats</string>
     <string name="messages_section_start">Start a conversation</string>
     <string name="friends_message_cd">Message %1$s</string>

@@ -17,10 +17,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gg.hydralauncher.mobile.core.designsystem.theme.HydraColors
+import java.text.NumberFormat
 
 /**
  * Hydra filter chip: white when selected, dark bordered otherwise.
@@ -158,7 +161,9 @@ fun CountBadge(
     container: Color = HydraColors.Error,
     content: Color = Color.White,
 ) {
-    CountBadge(count.toString(), modifier, container, content)
+    val locale = LocalConfiguration.current.locales[0]
+    val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
+    CountBadge(numbers.format(count), modifier, container, content)
 }
 
 @Composable

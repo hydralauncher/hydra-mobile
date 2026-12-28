@@ -54,15 +54,13 @@ sealed interface CompareUiState {
     data class Ready(
         val game: Game?,
         val comparison: AchievementComparison,
-        val comparing: Boolean,
         val filter: CompareFilter,
         val sort: CompareSort,
         val query: String,
         val filters: List<Pair<CompareFilter, Int>>,
         val entries: List<CompareEntry>,
     ) : CompareUiState {
-        val canCompare: Boolean get() = comparison.owner != null
-        val showsMine: Boolean get() = comparing && canCompare
+        val comparing: Boolean get() = comparison.owner != null
     }
 }
 
@@ -101,13 +99,11 @@ class CompareAchievementsViewModel @Inject constructor(
     private val game = catalogueRepository.gameDetails(gameId).asLoadState().map { (it as? LoadState.Success)?.data?.game }
 
     private val choices = combine(
-        savedStateHandle.getStateFlow(KEY_COMPARING, false),
         savedStateHandle.getStateFlow(KEY_FILTER, CompareFilter.All.name),
         savedStateHandle.getStateFlow(KEY_SORT, CompareSort.MostCommon.name),
         savedStateHandle.getStateFlow(KEY_QUERY, ""),
-    ) { comparing, filter, sort, query ->
+    ) { filter, sort, query ->
         Choices(
-            comparing = comparing,
             filter = CompareFilter.entries.firstOrNull { it.name == filter } ?: CompareFilter.All,
             sort = CompareSort.entries.firstOrNull { it.name == sort } ?: CompareSort.MostCommon,
             query = query,
@@ -135,11 +131,6 @@ class CompareAchievementsViewModel @Inject constructor(
 
     fun retry() = retry.update { it + 1 }
 
-    fun setComparing(comparing: Boolean) {
-        savedStateHandle[KEY_COMPARING] = comparing
-        if (!comparing && savedStateHandle.get<String>(KEY_FILTER) in MINE_ONLY) savedStateHandle[KEY_FILTER] = CompareFilter.All.name
-    }
-
     fun setFilter(filter: CompareFilter) {
         savedStateHandle[KEY_FILTER] = filter.name
     }
@@ -157,7 +148,7 @@ class CompareAchievementsViewModel @Inject constructor(
         if (key !in current) savedStateHandle[KEY_REVEALED] = ArrayList(current + key)
     }
 
-    private data class Choices(val comparing: Boolean, val filter: CompareFilter, val sort: CompareSort, val query: String)
+    private data class Choices(val filter: CompareFilter, val sort: CompareSort, val query: String)
 
     private fun readyState(
         game: Game?,
@@ -166,7 +157,7 @@ class CompareAchievementsViewModel @Inject constructor(
         revealed: Set<String>,
         showHidden: Boolean,
     ): CompareUiState.Ready {
-        val comparing = choices.comparing && comparison.owner != null
+        val comparing = comparison.owner != null
         val available = if (comparing) CompareFilter.entries else listOf(CompareFilter.All, CompareFilter.Theirs, CompareFilter.Neither)
         val filter = choices.filter.takeIf { it in available } ?: CompareFilter.All
         fun concealed(item: ComparedAchievement) =
@@ -179,7 +170,6 @@ class CompareAchievementsViewModel @Inject constructor(
         return CompareUiState.Ready(
             game = game,
             comparison = comparison,
-            comparing = comparing,
             filter = filter,
             sort = choices.sort,
             query = choices.query,
@@ -189,12 +179,10 @@ class CompareAchievementsViewModel @Inject constructor(
     }
 
     private companion object {
-        const val KEY_COMPARING = "comparing"
         const val KEY_FILTER = "filter"
         const val KEY_SORT = "sort"
         const val KEY_QUERY = "query"
         const val KEY_REVEALED = "revealed"
-        val MINE_ONLY = setOf(CompareFilter.Both.name, CompareFilter.Mine.name)
     }
 }
 

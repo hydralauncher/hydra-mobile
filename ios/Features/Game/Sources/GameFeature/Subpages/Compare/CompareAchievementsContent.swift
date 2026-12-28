@@ -37,11 +37,15 @@ struct CompareAchievementsContent: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(HydraColors.background)
         .subpageNavigation(title: String(localized: "Compare achievements", bundle: #bundle), bar: state.isReady ? bar : nil)
-        #if DEBUG
-        .task(id: state.isReady) {
-            if state.isReady, debugOpens("compare.comparing") { model.setComparing(true) }
+        .toolbar {
+            if state.isReady {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: onOpenGame) {
+                        Label(String(localized: "Open game page", bundle: #bundle), hydraIcon: .gamepad)
+                    }
+                }
+            }
         }
-        #endif
     }
 
     private func unavailable(icon: HydraIcon, title: String, message: String) -> some View {
@@ -53,7 +57,7 @@ struct CompareAchievementsContent: View {
 
     private func list(_ state: CompareReady) -> some View {
         let comparison = state.comparison
-        let owner = state.showsMine ? comparison.owner : nil
+        let owner = comparison.owner
         let overline = String(localized: "Achievements · \(comparison.target.name)", bundle: #bundle)
         return SubpageScroll(bar: $bar, position: $position, heroUnderBar: state.game != nil) {
             if let game = state.game {
@@ -79,7 +83,13 @@ struct CompareAchievementsContent: View {
             .padding(.horizontal, 16)
             .padding(.top, 16)
 
-            CompareActions(state: state, onComparingChange: model.setComparing, onOpenGame: onOpenGame)
+            if !state.comparing {
+                Text("Comparing with your own progress needs your Hydra Cloud.", bundle: #bundle)
+                    .font(HydraFont.bodySmall)
+                    .foregroundStyle(HydraColors.secondary)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+            }
 
             if comparison.pointsTotal > 0 {
                 PointsCard(total: comparison.pointsTotal, owner: owner, target: comparison.target)
@@ -210,38 +220,6 @@ private struct PlayerCard: View {
     }
 }
 
-private struct CompareActions: View {
-    let state: CompareReady
-    let onComparingChange: @MainActor (Bool) -> Void
-    let onOpenGame: @MainActor () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                if state.canCompare {
-                    Button { onComparingChange(!state.comparing) } label: {
-                        Label(state.comparing ? String(localized: "Stop comparing", bundle: #bundle) : String(localized: "Compare with me", bundle: #bundle), hydraIcon: state.comparing ? .close : .players)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .hydraButton(.outline, size: .regular)
-                }
-                Button(action: onOpenGame) {
-                    Label(String(localized: "Game page", bundle: #bundle), hydraIcon: .gamepad)
-                        .frame(maxWidth: state.canCompare ? nil : .infinity)
-                }
-                .hydraButton(.outline, size: .regular)
-            }
-            if !state.canCompare {
-                Text("Comparing with your own progress needs your Hydra Cloud.", bundle: #bundle)
-                    .font(HydraFont.bodySmall)
-                    .foregroundStyle(HydraColors.secondary)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-    }
-}
-
 private struct PointsCard: View {
     let total: Int
     let owner: ComparedPlayer?
@@ -302,7 +280,7 @@ private struct FilterChips: View {
             HStack(spacing: 8) {
                 ForEach(state.filters, id: \.filter) { option in
                     let label = filterLabel(option.filter, friend: state.comparison.target.name, comparing: state.comparing)
-                    HydraChip("\(label) \(option.count.formatted(.number))", isSelected: option.filter == state.filter) {
+                    HydraChip(label, isSelected: option.filter == state.filter, count: option.count) {
                         onFilterChange(option.filter)
                     }
                 }
@@ -462,13 +440,6 @@ private struct CompareIcon: View {
 #Preview("Compare · ready") {
     NavigationStack {
         CompareAchievementsContent(model: SubpagePreviews.compareModel(), onOpenGame: {})
-    }
-    .preferredColorScheme(.dark)
-}
-
-#Preview("Compare · comparing") {
-    NavigationStack {
-        CompareAchievementsContent(model: SubpagePreviews.compareModel(comparing: true), onOpenGame: {})
     }
     .preferredColorScheme(.dark)
 }

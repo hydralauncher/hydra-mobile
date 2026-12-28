@@ -1577,28 +1577,6 @@
         }
       }
     },
-    "New conversation" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nueva conversación"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nova conversa"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Новый чат"
-          }
-        }
-      }
-    },
     "New messages" : {
       "localizations" : {
         "es" : {

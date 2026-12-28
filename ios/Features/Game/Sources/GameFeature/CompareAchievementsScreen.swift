@@ -4,12 +4,11 @@ import HydraUI
 
 /// Entry point the app target routes to. Keep this initializer's signature: `ios/App` calls it.
 ///
-/// `-HydraOpen` states (Debug): `compare.comparing`. Sample data: `subpages.fixtures` (a ready
-/// comparison), `compare.needsCloud`, `compare.hidden`, `compare.guest`, `subpages.failed`,
-/// `subpages.loading`; combine with a comma, `subpages.fixtures,compare.comparing`.
+/// `-HydraOpen` sample data (Debug): `subpages.fixtures` (a ready comparison),
+/// `compare.needsCloud`, `compare.hidden`, `compare.guest`, `subpages.failed`, `subpages.loading`.
 public struct CompareAchievementsScreen: View {
     @State private var model: CompareAchievementsViewModel
-    /// Comparing, the filter, sort, query and reveals, kept when iOS ends the app (Android's
+    /// The filter, sort, query and reveals, kept when iOS ends the app (Android's
     /// `SavedStateHandle`).
     @RouteSaved("compare") private var saved: CompareSavedState?
     @Environment(\.navigate) private var navigate

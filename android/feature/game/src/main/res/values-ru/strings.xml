@@ -278,8 +278,6 @@
     <string name="compare_title">Сравнение достижений</string>
     <string name="compare_overline">Достижения · %1$s</string>
     <string name="compare_you">Вы</string>
-    <string name="compare_with_me">Сравнить со мной</string>
-    <string name="compare_stop">Отменить сравнение</string>
     <string name="compare_own_cloud">Для сравнения со своим прогрессом вам нужен Hydra Cloud.</string>
     <string name="compare_progress">%1$s / %2$s</string>
     <string name="compare_points">Очки Hydra</string>
@@ -289,7 +287,6 @@
     <string name="compare_filter_both">У обоих</string>
     <string name="compare_filter_neither">Ни у кого</string>
     <string name="compare_filter_locked">Осталось</string>
-    <string name="compare_game_page">Страница игры</string>
     <string name="compare_sort_recent">Недавно полученные</string>
     <string name="compare_status_unlocked">Получено</string>
     <string name="compare_status_locked">Не получено</string>

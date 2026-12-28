@@ -249,7 +249,7 @@ extension HydraDependencies {
     /// `subpages.loading`; for compare also `compare.needsCloud`, `compare.hidden` or
     /// `compare.guest` (no Hydra Cloud of your own); for the thread `thread.own` (the review is
     /// yours), `thread.blocked` (its author is blocked) or `thread.unplayed` (under an hour
-    /// played). Add a screen's own states after a comma: `-HydraOpen subpages.fixtures,compare.comparing`.
+    /// played). Add a screen's own states after a comma: `-HydraOpen subpages.fixtures,achievements.unlocked`.
     func withDebugFixtures() -> HydraDependencies {
         typealias Catalogue = FixtureCatalogueRepository
         let ready = Catalogue.Answer<HydraModel.ComparisonResult>.value(.ready(comparison: SubpageFixtures.comparison))
@@ -342,8 +342,7 @@ enum SubpagePreviews {
     }
 
     static func compareModel(
-        result: HydraModel.ComparisonResult = .ready(comparison: SubpageFixtures.comparison),
-        comparing: Bool = false
+        result: HydraModel.ComparisonResult = .ready(comparison: SubpageFixtures.comparison)
     ) -> CompareAchievementsViewModel {
         let model = CompareAchievementsViewModel(
             gameId: SubpageFixtures.game.id,
@@ -351,7 +350,6 @@ enum SubpagePreviews {
             catalogue: FixtureCatalogueRepository(comparison: .value(result)),
             displayPreferences: HydraDependencies.fake().displayPreferences
         )
-        model.setComparing(comparing)
         Task {
             await model.loadComparison()
             await model.loadGame()

@@ -1299,28 +1299,6 @@
         }
       }
     },
-    "Compare with me" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparar conmigo"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparar comigo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сравнить со мной"
-          }
-        }
-      }
-    },
     "Comparing achievements needs Hydra Cloud on their account." : {
       "localizations" : {
         "es" : {
@@ -2077,28 +2055,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Порядок в игре"
-          }
-        }
-      }
-    },
-    "Game page" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Página del juego"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Página do jogo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Страница игры"
           }
         }
       }
@@ -4875,28 +4831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сортировка: %@"
-          }
-        }
-      }
-    },
-    "Stop comparing" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejar de comparar"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parar de comparar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отменить сравнение"
           }
         }
       }
