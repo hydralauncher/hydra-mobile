@@ -84,8 +84,8 @@ struct ClassicsCover: View {
     private static let backdropOpacity = 0.65
     private static let backdropBlur: CGFloat = 16
     private static let artFraction: CGFloat = 0.8
-    private static let artCorner = HydraRadius.extraSmall
-    private static let artBorder = Color.white.opacity(0.12)
+    fileprivate static let artCorner = HydraRadius.extraSmall
+    fileprivate static let artBorder = Color.white.opacity(0.12)
 
     static func image(for url: String, loaded: Loaded?) -> UIImage? {
         guard let request = RemoteImageRequest(url) else { return nil }
@@ -135,6 +135,46 @@ struct ClassicsCover: View {
         }
         guard let image = await RemoteImageLoader.shared.firstImage(from: [request]), !Task.isCancelled else { return }
         withAnimation(HydraMotion.fade) { loaded = Loaded(request: request, image: image) }
+    }
+}
+
+public struct ClassicsArt: View {
+    private let url: String
+    @State private var loaded: ClassicsCover.Loaded?
+
+    private static let shadowColor = Color.black.opacity(0.35)
+    private static let shadowRadius: CGFloat = 6
+    private static let shadowOffset: CGFloat = 3
+
+    public init(url: String) {
+        self.url = url
+    }
+
+    public var body: some View {
+        let shape = RoundedRectangle(cornerRadius: ClassicsCover.artCorner, style: .continuous)
+        ZStack {
+            Color.clear
+            if let image = ClassicsCover.image(for: url, loaded: loaded) {
+                Image(uiImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(ClassicsCover.artBorder, lineWidth: 1))
+                    .shadow(color: Self.shadowColor, radius: Self.shadowRadius, y: Self.shadowOffset)
+                    .transition(.opacity)
+            }
+        }
+        .task(id: url) { await load() }
+    }
+
+    private func load() async {
+        guard let request = RemoteImageRequest(url) else { return }
+        if let cached = RemoteImageLoader.shared.cachedImage(for: request) {
+            loaded = ClassicsCover.Loaded(request: request, image: cached)
+            return
+        }
+        guard let image = await RemoteImageLoader.shared.firstImage(from: [request]), !Task.isCancelled else { return }
+        withAnimation(HydraMotion.fade) { loaded = ClassicsCover.Loaded(request: request, image: image) }
     }
 }
 

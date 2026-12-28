@@ -76,21 +76,20 @@ struct ClassicsHero<Bookmark: View>: View {
             LinearGradient(stops: [.init(color: .clear, location: 0.6), .init(color: HydraColors.background, location: 1)], startPoint: .top, endPoint: .bottom)
                 .allowsHitTesting(false)
             HStack(spacing: 20) {
-                let shape = RoundedRectangle(cornerRadius: HydraRadius.extraSmall, style: .continuous)
-                Button {
-                    onCoverTap?()
-                } label: {
-                    RemoteImage(game.coverUrl.isEmpty ? nil : game.coverUrl, contentMode: .fit, placeholderColor: HydraColors.surfaceLow)
-                        .frame(width: 110, height: 132)
-                        .clipShape(shape)
-                        .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
+                if !game.coverUrl.isEmpty {
+                    Button {
+                        onCoverTap?()
+                    } label: {
+                        ClassicsArt(url: game.coverUrl)
+                            .frame(width: 110, height: 132)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(CoverPressStyle())
+                    .disabled(onCoverTap == nil)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onCoverFrame?($0) }
+                    .opacity(coverHidden ? 0 : 1)
+                    .accessibilityLabel(String(localized: "View the cover", bundle: #bundle))
                 }
-                .buttonStyle(CoverPressStyle())
-                .disabled(game.coverUrl.isEmpty || onCoverTap == nil)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onCoverFrame?($0) }
-                .opacity(coverHidden ? 0 : 1)
-                .accessibilityLabel(String(localized: "View the cover", bundle: #bundle))
                 VStack(alignment: .leading, spacing: 12) {
                     Text(game.title)
                         .font(.title2.bold())

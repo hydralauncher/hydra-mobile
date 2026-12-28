@@ -53,6 +53,7 @@ final class NetworkFriendsRepository: FriendsRepository {
     }
 
     func friends() -> AsyncStream<[Friend]> { friendState.stream() }
+    var currentFriends: [Friend] { friendState.value }
 
     func requests() -> AsyncStream<[FriendRequest]> { requestState.stream() }
 

@@ -7,6 +7,7 @@ import HydraModel
 public protocol FriendsRepository: Sendable {
     /// Kotlin's `friends: Flow`; replays the current list.
     func friends() -> AsyncStream<[Friend]>
+    var currentFriends: [Friend] { get }
     /// Kotlin's `requests: Flow`; replays the current list.
     func requests() -> AsyncStream<[FriendRequest]>
     func refreshRequests() async throws

@@ -28,6 +28,7 @@ public final class FakeFriendsRepository: FriendsRepository {
     }
 
     public func friends() -> AsyncStream<[Friend]> { faults.stream(.friends, friendList.stream()) }
+    public var currentFriends: [Friend] { friendList.value }
     public func requests() -> AsyncStream<[FriendRequest]> { faults.stream(.friends, requestList.stream()) }
     public func refreshRequests() async throws { try await faults.check(.friends) }
     public func refresh() async throws { try await faults.check(.friends) }
