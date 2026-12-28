@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -81,11 +82,16 @@ import gg.hydralauncher.mobile.core.ui.UserAvatar
 import gg.hydralauncher.mobile.core.ui.formatPercent
 import java.text.DateFormat
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 private val CompareIconSize = 44.dp
 private val CompareIconShape = RoundedCornerShape(6.dp)
 private val StatusCellWidth = 60.dp
+private val DateInset = 4.dp
+private val SmallestDateSize = 5.sp
+private val DateSizeStep = 0.25.sp
 
 @Composable
 internal fun CompareAchievementsScreen(
@@ -184,7 +190,7 @@ private fun CompareList(
     val bar = rememberHeroBarState(listState, HydraTopBar.Height)
     val locale = LocalConfiguration.current.locales[0]
     val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
-    val dates = remember(locale) { DateFormat.getDateInstance(DateFormat.SHORT, locale) }
+    val dates = remember(locale) { shortDateFormat(locale) }
     val comparison = state.comparison
     val owner = comparison.owner?.takeIf { state.showsMine }
     val overline = stringResource(R.string.compare_overline, comparison.target.name)
@@ -316,6 +322,11 @@ private fun CompareList(
     }
     SubpageTopBar(title, bar, onBack)
 }
+
+private fun shortDateFormat(locale: Locale): DateFormat =
+    DateFormat.getDateInstance(DateFormat.SHORT, locale).apply {
+        if (this is SimpleDateFormat) applyPattern(toPattern().replace(Regex("y+"), "yy"))
+    }
 
 private fun List<CompareEntry>.runsOfRows(): Pair<List<Boolean>, List<Boolean>> {
     val first = mapIndexed { index, entry -> entry is CompareEntry.Row && getOrNull(index - 1) !is CompareEntry.Row }
@@ -527,8 +538,10 @@ private fun CompareRow(
                     )
                 }
             }
-            if (showMine) StatusCell(achievement.mine, stringResource(R.string.compare_you), formatDate)
-            StatusCell(achievement.theirs, targetName, formatDate)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (showMine) StatusCell(achievement.mine, stringResource(R.string.compare_you), formatDate)
+                StatusCell(achievement.theirs, targetName, formatDate)
+            }
         }
     }
 }
@@ -548,7 +561,16 @@ private fun StatusCell(unlock: ComparedUnlock?, who: String, formatDate: (Long) 
             tint = if (unlocked) HydraColors.Muted else HydraColors.Placeholder,
             modifier = Modifier.size(18.dp),
         )
-        unlock?.at?.let { Text(formatDate(it), style = MaterialTheme.typography.labelSmall, color = HydraColors.Secondary, maxLines = 1) }
+        unlock?.at?.let {
+            Text(
+                formatDate(it),
+                style = MaterialTheme.typography.labelSmall,
+                color = HydraColors.Secondary,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(SmallestDateSize, MaterialTheme.typography.labelSmall.fontSize, DateSizeStep),
+                modifier = Modifier.padding(horizontal = DateInset),
+            )
+        }
         if (unlock?.hardcoreAt != null) HydraTag(stringResource(R.string.compare_hardcore))
     }
 }

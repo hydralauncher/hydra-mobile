@@ -187,6 +187,7 @@ private struct BadgeDetail: View {
             .frame(maxWidth: .infinity)
             .padding(.bottom, 32)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
