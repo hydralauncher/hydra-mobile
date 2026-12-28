@@ -510,6 +510,7 @@ Surprise mode
   ↳ iOS: the reply bar is the glass composer from the design canvas (no divider or nav-bar fill).
 - [x] Composer: text field (placeholder "Write a reply…" `thread_reply_placeholder`, sentence caps, 1-5 lines, disabled while submitting) with trailing clear X (a11y "Cancel" `thread_cancel`) when text non-empty and not submitting, send button 48dp (a11y "Reply" `thread_post_reply`) enabled when text non-blank && !submitting — `ReviewThreadScreen.kt:706`, `ReviewThreadScreen.kt:756`
   ↳ iOS: Send appears only once there's text, as in the design canvas's chat composer, instead of showing disabled.
+  ↳ iOS: Send is inside the field with an upward arrow, as in chat. Sending closes the keyboard and it stays closed, as on Android, where the disabled field loses focus.
 - [x] ⚠︎ Reply text capped at 1000 chars (`MAX_REPLY_LENGTH`); posts `text.trim()`; success clears draft, appends reply immediately (merge by id), totalCount+1 WITHOUT touching nextSkip, snackbar "Reply posted" (`thread_reply_posted`); failure keeps text, snackbar "Couldn't post your reply" (`thread_reply_failed`) — `ReviewThreadViewModel.kt:207`, `ReviewThreadViewModel.kt:215`
 - [x] Snackbars all Short duration; report results use `ReviewReportResult.messageRes` (core/ui strings) — `ReviewThreadScreen.kt:124`
 

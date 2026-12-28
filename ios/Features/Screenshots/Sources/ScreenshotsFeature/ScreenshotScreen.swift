@@ -757,7 +757,10 @@ private struct CommentBar: View {
                             .allowsHitTesting(false)
                     }
                     .accessibilityIdentifier("screenshot.commentField")
-                    Button(action: onSubmit) {
+                    Button {
+                        focused = false
+                        onSubmit()
+                    } label: {
                         Label(draft.editing != nil ? String(localized: "Save comment", bundle: #bundle) : String(localized: "Comment", bundle: #bundle), hydraIcon: .send).labelStyle(.iconOnly)
                     }
                     .hydraIconButton()
