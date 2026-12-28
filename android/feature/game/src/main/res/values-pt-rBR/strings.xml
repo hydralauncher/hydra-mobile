@@ -266,8 +266,6 @@
     <string name="compare_title">Comparar conquistas</string>
     <string name="compare_overline">Conquistas · %1$s</string>
     <string name="compare_you">Você</string>
-    <string name="compare_with_me">Comparar comigo</string>
-    <string name="compare_stop">Parar de comparar</string>
     <string name="compare_own_cloud">Para comparar com o seu progresso, você precisa do Hydra Cloud.</string>
     <string name="compare_progress">%1$s / %2$s</string>
     <string name="compare_points">Pontos Hydra</string>
@@ -277,7 +275,6 @@
     <string name="compare_filter_both">Ambos</string>
     <string name="compare_filter_neither">Nenhum</string>
     <string name="compare_filter_locked">Bloqueadas</string>
-    <string name="compare_game_page">Página do jogo</string>
     <string name="compare_sort_recent">Desbloqueadas recentemente</string>
     <string name="compare_status_unlocked">Desbloqueada</string>
     <string name="compare_status_locked">Bloqueada</string>

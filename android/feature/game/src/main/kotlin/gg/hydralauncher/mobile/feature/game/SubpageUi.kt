@@ -187,12 +187,18 @@ internal fun Modifier.cardSegment(isFirst: Boolean, isLast: Boolean, radius: Dp 
  * in place of the hero's overline, which has faded out by then.
  */
 @Composable
-internal fun SubpageTopBar(title: String, bar: HeroBarState, onBack: () -> Unit) {
+internal fun SubpageTopBar(
+    title: String,
+    bar: HeroBarState,
+    onBack: () -> Unit,
+    action: @Composable (scrimAlpha: () -> Float) -> Unit = {},
+) {
     GameTopBar(
         title = title,
         onBack = onBack,
         fill = { bar.fill(SubpageHeroHeight) },
         titleShown = { bar.title(SubpageHeroHeight) },
+        action = action,
     )
 }
 

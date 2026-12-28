@@ -270,8 +270,6 @@
     <string name="compare_title">Compare achievements</string>
     <string name="compare_overline">Achievements · %1$s</string>
     <string name="compare_you">You</string>
-    <string name="compare_with_me">Compare with me</string>
-    <string name="compare_stop">Stop comparing</string>
     <string name="compare_own_cloud">Comparing with your own progress needs your Hydra Cloud.</string>
     <string name="compare_progress">%1$s / %2$s</string>
     <string name="compare_points">Hydra points</string>
@@ -281,7 +279,6 @@
     <string name="compare_filter_both">Both</string>
     <string name="compare_filter_neither">Neither</string>
     <string name="compare_filter_locked">Locked</string>
-    <string name="compare_game_page">Game page</string>
     <string name="compare_sort_recent">Recently unlocked</string>
     <string name="compare_status_unlocked">Unlocked</string>
     <string name="compare_status_locked">Locked</string>

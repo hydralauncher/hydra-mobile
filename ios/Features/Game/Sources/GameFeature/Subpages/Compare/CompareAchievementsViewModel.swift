@@ -13,12 +13,11 @@ enum CompareSort: String, CaseIterable, Sendable, Hashable {
     case mostCommon, mostRare, recent
 }
 
-/// What Android keeps in the screen's `SavedStateHandle` under `comparing`, `filter`, `sort`,
+/// What Android keeps in the screen's `SavedStateHandle` under `filter`, `sort`,
 /// `query` and `revealed` (`CompareAchievementsViewModel.kt:103-121`), so it comes back with the
 /// screen when iOS ends the app in the background (`@RouteSaved`). Raw values, so a renamed case
 /// keeps its default.
 struct CompareSavedState: Codable, Equatable, Sendable {
-    var comparing = false
     var filter = CompareFilter.all.rawValue
     var sort = CompareSort.mostCommon.rawValue
     var query = ""
@@ -46,7 +45,6 @@ struct CompareFilterCount: Sendable, Hashable {
 struct CompareReady: Sendable, Hashable {
     var game: Game?
     var comparison: AchievementComparison
-    var comparing: Bool
     var filter: CompareFilter
     var sort: CompareSort
     var query: String
@@ -54,8 +52,7 @@ struct CompareReady: Sendable, Hashable {
     var entries: [CompareEntry]
 
     /// You have a Hydra Cloud of your own to compare with.
-    var canCompare: Bool { comparison.owner != nil }
-    var showsMine: Bool { comparing && canCompare }
+    var comparing: Bool { comparison.owner != nil }
 }
 
 enum CompareUiState: Sendable, Hashable {
@@ -82,7 +79,6 @@ final class CompareAchievementsViewModel {
 
     private var load = CompareLoad.loading
     private var game: Game?
-    private var comparing = false
     private var filter = CompareFilter.all
     private var sort = CompareSort.mostCommon
     private(set) var query = ""
@@ -156,26 +152,20 @@ final class CompareAchievementsViewModel {
 
     /// What the screen saves on every change.
     var savedState: CompareSavedState {
-        CompareSavedState(comparing: comparing, filter: filter.rawValue, sort: sort.rawValue, query: query, revealed: revealed)
+        CompareSavedState(filter: filter.rawValue, sort: sort.rawValue, query: query, revealed: revealed)
     }
 
     /// Puts back what `savedState` held when iOS ended the app. Only the first call counts, so
     /// coming back to the screen doesn't undo later changes. A filter that needs your own progress
-    /// shows as All until comparing is on, as when it's picked.
+    /// shows as All when there is none to compare with.
     func restore(_ saved: CompareSavedState?) {
         guard !restored else { return }
         restored = true
         guard let saved else { return }
-        comparing = saved.comparing
         filter = CompareFilter(rawValue: saved.filter) ?? .all
         sort = CompareSort(rawValue: saved.sort) ?? .mostCommon
         query = saved.query
         revealed = saved.revealed
-    }
-
-    func setComparing(_ value: Bool) {
-        comparing = value
-        if !value, filter == .both || filter == .mine { filter = .all }
     }
 
     func setFilter(_ value: CompareFilter) {
@@ -195,7 +185,7 @@ final class CompareAchievementsViewModel {
     }
 
     private func readyState(_ comparison: AchievementComparison) -> CompareReady {
-        let comparing = comparing && comparison.owner != nil
+        let comparing = comparison.owner != nil
         let available: [CompareFilter] = comparing ? CompareFilter.allCases : [.all, .theirs, .neither]
         let filter = available.contains(filter) ? filter : .all
         let revealed = Set(revealed)
@@ -212,7 +202,6 @@ final class CompareAchievementsViewModel {
         return CompareReady(
             game: game,
             comparison: comparison,
-            comparing: comparing,
             filter: filter,
             sort: sort,
             query: query,

@@ -67,10 +67,12 @@ import gg.hydralauncher.mobile.core.designsystem.component.HydraButtonStyle
 import gg.hydralauncher.mobile.core.designsystem.component.HydraCard
 import gg.hydralauncher.mobile.core.designsystem.component.HydraChip
 import gg.hydralauncher.mobile.core.designsystem.component.HydraDivider
+import gg.hydralauncher.mobile.core.designsystem.component.HydraIconButtonStyle
 import gg.hydralauncher.mobile.core.designsystem.component.HydraProgressBar
 import gg.hydralauncher.mobile.core.designsystem.component.HydraSearchField
 import gg.hydralauncher.mobile.core.designsystem.component.HydraTag
 import gg.hydralauncher.mobile.core.designsystem.component.HydraTopBar
+import gg.hydralauncher.mobile.core.designsystem.component.HydraTopBarButton
 import gg.hydralauncher.mobile.core.designsystem.component.rememberHeroBarState
 import gg.hydralauncher.mobile.core.designsystem.icon.HydraIcons
 import gg.hydralauncher.mobile.core.designsystem.theme.HydraColors
@@ -105,7 +107,6 @@ internal fun CompareAchievementsScreen(
         onBack = onBack,
         onRetry = viewModel::retry,
         onOpenGame = { onGameClick(viewModel.gameId) },
-        onComparingChange = viewModel::setComparing,
         onFilterChange = viewModel::setFilter,
         onSortChange = viewModel::setSort,
         onQueryChange = viewModel::setQuery,
@@ -119,7 +120,6 @@ internal fun CompareAchievementsContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenGame: () -> Unit,
-    onComparingChange: (Boolean) -> Unit,
     onFilterChange: (CompareFilter) -> Unit,
     onSortChange: (CompareSort) -> Unit,
     onQueryChange: (String) -> Unit,
@@ -164,7 +164,6 @@ internal fun CompareAchievementsContent(
                 title = title,
                 onBack = onBack,
                 onOpenGame = onOpenGame,
-                onComparingChange = onComparingChange,
                 onFilterChange = onFilterChange,
                 onSortChange = onSortChange,
                 onQueryChange = onQueryChange,
@@ -180,7 +179,6 @@ private fun CompareList(
     title: String,
     onBack: () -> Unit,
     onOpenGame: () -> Unit,
-    onComparingChange: (Boolean) -> Unit,
     onFilterChange: (CompareFilter) -> Unit,
     onSortChange: (CompareSort) -> Unit,
     onQueryChange: (String) -> Unit,
@@ -192,7 +190,7 @@ private fun CompareList(
     val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val dates = remember(locale) { shortDateFormat(locale) }
     val comparison = state.comparison
-    val owner = comparison.owner?.takeIf { state.showsMine }
+    val owner = comparison.owner
     val overline = stringResource(R.string.compare_overline, comparison.target.name)
     LazyColumn(
         state = listState,
@@ -224,35 +222,14 @@ private fun CompareList(
                 PlayerCard(comparison.target, numbers, Modifier.weight(1f))
             }
         }
-        item(key = "compare-toggle") {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state.canCompare) {
-                        HydraButton(
-                            text = stringResource(if (state.comparing) R.string.compare_stop else R.string.compare_with_me),
-                            onClick = { onComparingChange(!state.comparing) },
-                            style = HydraButtonStyle.Outline,
-                            leadingIcon = if (state.comparing) HydraIcons.Close else HydraIcons.Players,
-                            height = 40.dp,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    HydraButton(
-                        text = stringResource(R.string.compare_game_page),
-                        onClick = onOpenGame,
-                        style = HydraButtonStyle.Outline,
-                        leadingIcon = HydraIcons.Gamepad,
-                        height = 40.dp,
-                        modifier = if (state.canCompare) Modifier else Modifier.fillMaxWidth(),
-                    )
-                }
-                if (!state.canCompare) {
-                    Text(
-                        stringResource(R.string.compare_own_cloud),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = HydraColors.Secondary,
-                    )
-                }
+        if (!state.comparing) {
+            item(key = "own-cloud") {
+                Text(
+                    stringResource(R.string.compare_own_cloud),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HydraColors.Secondary,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                )
             }
         }
         if (comparison.pointsTotal > 0) {
@@ -321,7 +298,20 @@ private fun CompareList(
             }
         }
     }
-    SubpageTopBar(title, bar, onBack)
+    SubpageTopBar(
+        title = title,
+        bar = bar,
+        onBack = onBack,
+        action = { scrimAlpha ->
+            HydraTopBarButton(
+                icon = HydraIcons.Gamepad,
+                contentDescription = stringResource(R.string.compare_open_game),
+                onClick = onOpenGame,
+                style = HydraIconButtonStyle.Scrim,
+                scrimAlpha = scrimAlpha,
+            )
+        },
+    )
 }
 
 private fun shortDateFormat(locale: Locale): DateFormat =
