@@ -1389,6 +1389,7 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
 - [x] ⚠︎ `showsConsoles` = category != PC; `showsSources` = category != Classics; consoles section also requires `availableConsoles` non-empty — `LibraryFilters.kt:21`, `LibraryViewModel.kt:59`
 - [x] Pull to refresh runs `sync()`; refresh indicator tied to `isSyncing` — `LibraryScreen.kt:510`
 - [x] Sync: ignored if already syncing; offline -> toast "You're offline. Try again once you're connected." (`library_offline`) and no request; else toast "Library synced" (`library_synced`) / "Failed to sync library" (`library_sync_failed`) — `LibraryViewModel.kt:246`
+- [x] ⚠︎ Library sync: launch, coming back online and pull to refresh read the whole library through `updatedSince`, 1,000 games a page. 5 s after a saved edit only the games changed since the last sync are read and merged into the saved copy. Collection edits read the whole library again, because the API doesn't count them as a change to the game. If the merged list doesn't have the API's `total`, everything is read again — `NetworkLibraryRepository.kt:475`, `NetworkLibraryRepository.kt:496`, `NetworkLibraryRepository.kt:515`
 - [x] Each card exposes an a11y custom action "Sync library" (`library_sync`) since VoiceOver can't pull-to-refresh — `LibraryScreen.kt:489`
 - [x] Tab reselect scrolls grid to top (`ScrollToTopOnTabReselect`) — `LibraryScreen.kt:496`
 - [x] Grid padding 16/12/16/24; gap 10dp compact, 12dp otherwise — `LibraryScreen.kt:486`

@@ -109,6 +109,18 @@ data class LibraryGameDto(
 )
 
 @Serializable
+data class LibraryChangesDto(
+    val games: List<LibraryGameDto>,
+    val removed: List<RemovedLibraryGameDto>,
+    val total: Int,
+    val syncedAt: String,
+    val nextCursor: String? = null,
+)
+
+@Serializable
+data class RemovedLibraryGameDto(val shop: String, val objectId: String)
+
+@Serializable
 data class OwnedGameDto(val isConcealed: Boolean = false)
 
 @Serializable

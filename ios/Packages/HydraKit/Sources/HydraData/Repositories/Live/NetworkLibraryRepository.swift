@@ -22,6 +22,10 @@ public final class NetworkLibraryRepository: LibraryRepository {
     /// The pending reload that brings the offline copy up to date after edits.
     private let resync = Mutex<Task<Void, Never>?>(nil)
 
+    private let resyncsEverything = Mutex(false)
+    private let loading = AsyncLock()
+    private let synced = Mutex(SyncedLibrary())
+
     /// How long after the last saved edit the library reloads. Android's `resyncDelayMillis`.
     private let resyncDelay: Duration
 
@@ -47,6 +51,8 @@ public final class NetworkLibraryRepository: LibraryRepository {
         let task = Task { [self] in
             await session.signedIn.collectLatest { signedIn in
                 self.accountGeneration.withLock { $0 += 1 }
+                self.cancelResync()
+                self.synced.withLock { $0 = SyncedLibrary() }
                 self.pendingRemovals.withLock { $0.removeAll() }
                 self.gameState.send([])
                 self.collectionState.send([])
@@ -262,7 +268,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
         }
         let saved = try await attempt { try await api.deleteCollection(id: collectionId) } != nil
         if saved {
-            resyncSoon()
+            resyncSoon(everything: true)
         } else {
             collectionState.send(collections)
             gameState.send(games)
@@ -280,7 +286,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
         }
         // A set has no order; sorted keeps the request stable.
         let ids = collectionIds.sorted()
-        return try await saveForEveryCopy(entry, edited) { [api] shop, objectId in
+        return try await saveForEveryCopy(entry, edited, resyncEverything: true) { [api] shop, objectId in
             try await api.setGameCollections(shop: shop, objectId: objectId, request: SetCollectionsRequestDTO(collectionIds: ids))
         }
     }
@@ -314,7 +320,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
         })
         let saved = try await attempt { try await api.setCollectionOrder(id: collectionId, request: request) } != nil
         if saved {
-            resyncSoon()
+            resyncSoon(everything: true)
         } else {
             gameState.update { list in
                 list = list.map { game in
@@ -519,13 +525,28 @@ public final class NetworkLibraryRepository: LibraryRepository {
 
     /// False when the API couldn't be reached, even if the saved copy stood in.
     private func load() async throws -> Bool {
+        try await loading.withLock { try await loadEverything() }
+    }
+
+    private func loadEverything() async throws -> Bool {
+        let generation = currentGeneration
         let fresh = Mutex(true)
+        let loaded = Mutex(SyncedLibrary())
         let games = try await attempt {
             try await offline.fetch(.account, key: Self.gamesKey, as: [LibraryGameDTO].self, onFallback: { fresh.withLock { $0 = false } }) {
-                try await allGames(shop: nil) + (try await attempt { try await allGames(shop: LibraryGame.classicsShop) } ?? [])
+                let library = SyncedLibrary(
+                    pc: try await allGames(shop: nil),
+                    classics: try await attempt { try await allGames(shop: LibraryGame.classicsShop) } ?? LibrarySlice()
+                )
+                loaded.withLock { $0 = library }
+                return library.games
             }
         }
-        guard let games else { return false }
+        guard let games, generation == currentGeneration else { return false }
+        if fresh.withLock({ $0 }) {
+            let library = loaded.withLock { $0 }
+            synced.withLock { $0 = library }
+        }
         showGames(games)
         let collections = try await attempt {
             try await offline.fetch(.account, key: Self.collectionsKey, as: [CollectionDTO].self) {
@@ -536,6 +557,22 @@ public final class NetworkLibraryRepository: LibraryRepository {
         return fresh.withLock { $0 }
     }
 
+    private func loadChanges() async throws -> Bool {
+        try await loading.withLock {
+            let generation = currentGeneration
+            let known = synced.withLock { $0 }
+            guard let pc = try await changes(since: known.pc, shop: nil),
+                  let classics = try await changes(since: known.classics, shop: LibraryGame.classicsShop)
+            else { return false }
+            guard generation == currentGeneration else { return true }
+            let changed = SyncedLibrary(pc: pc, classics: classics)
+            synced.withLock { $0 = changed }
+            await offline.write(.account, key: Self.gamesKey, value: changed.games)
+            showGames(changed.games)
+            return true
+        }
+    }
+
     private func showGames(_ games: [LibraryGameDTO]) {
         let cards = games.toLibraryGames()
         gameState.update { shown in
@@ -544,7 +581,27 @@ public final class NetworkLibraryRepository: LibraryRepository {
         }
     }
 
-    private func allGames(shop: String?) async throws -> [LibraryGameDTO] {
+    private func allGames(shop: String?) async throws -> LibrarySlice {
+        if let slice = try await changes(since: LibrarySlice(), shop: shop) { return slice }
+        return LibrarySlice(games: try await pagedGames(shop: shop))
+    }
+
+    private func changes(since known: LibrarySlice, shop: String?) async throws -> LibrarySlice? {
+        var games = known.games
+        var cursor: String?
+        while true {
+            let page = try await api.changedGames(updatedSince: known.syncedAt, take: Self.changesPageSize, cursor: cursor, shop: shop)
+            let changed = Set(page.games.map(\.gameId) + page.removed.map { Game.id(shop: $0.shop, objectId: $0.objectId) })
+            games.removeAll { changed.contains($0.gameId) }
+            games += page.games
+            cursor = page.nextCursor
+            if cursor == nil {
+                return games.count == page.total ? LibrarySlice(games: games, syncedAt: page.syncedAt) : nil
+            }
+        }
+    }
+
+    private func pagedGames(shop: String?) async throws -> [LibraryGameDTO] {
         var games: [LibraryGameDTO] = []
         while true {
             let page = try await api.myGames(take: Self.pageSize, skip: games.count, shop: shop)
@@ -553,19 +610,31 @@ public final class NetworkLibraryRepository: LibraryRepository {
         }
     }
 
+    private func cancelResync() {
+        resyncsEverything.withLock { $0 = false }
+        resync.withLock { current in
+            let previous = current
+            current = nil
+            return previous
+        }?.cancel()
+    }
+
     private func launchReload() {
         Task { _ = try? await load() }
     }
 
     /// Reloads shortly after the last saved edit, so the offline copy has it too.
-    private func resyncSoon() {
+    private func resyncSoon(everything: Bool = false) {
+        if everything { resyncsEverything.withLock { $0 = true } }
         let next = Task { [self, resyncDelay] in
             do {
                 try await Task.sleep(for: resyncDelay)
+                var reload = resyncsEverything.withLock { $0 }
+                if !reload { reload = try await attempt { try await loadChanges() } == false }
+                if reload, try await load() { resyncsEverything.withLock { $0 = false } }
             } catch {
                 return
             }
-            _ = try? await load()
         }
         resync.withLock { current in
             let previous = current
@@ -612,12 +681,13 @@ public final class NetworkLibraryRepository: LibraryRepository {
     private func saveForEveryCopy(
         _ entry: LibraryGame,
         _ transform: @Sendable (LibraryGame) -> LibraryGame,
+        resyncEverything: Bool = false,
         _ request: @escaping @Sendable (_ shop: String, _ objectId: String) async throws -> Void
     ) async throws -> Bool {
         edit(entry.game.id, transform)
         let saved = try await forEachCopy(entry, request)
         if saved {
-            resyncSoon()
+            resyncSoon(everything: resyncEverything)
         } else {
             edit(entry.game.id) { _ in entry }
             if entry.memberIds.count > 1 { launchReload() }
@@ -641,7 +711,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
     private func saveCollection(_ save: () async throws -> GameCollection) async throws -> CollectionResult {
         do {
             let collection = try await save()
-            resyncSoon()
+            resyncSoon(everything: true)
             return .saved(collection: collection)
         } catch is CancellationError {
             throw CancellationError()
@@ -665,6 +735,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
 
     /// The API's largest page.
     private static let pageSize = 100
+    private static let changesPageSize = 1_000
     private static let artworkPageSize = 50
 
     private static let gamesKey = "library/games"
@@ -679,6 +750,22 @@ public final class NetworkLibraryRepository: LibraryRepository {
         "image/webp": "webp",
         "image/gif": "gif",
     ]
+}
+
+private struct LibrarySlice: Sendable {
+    var games: [LibraryGameDTO] = []
+    var syncedAt = "1970-01-01T00:00:00.000Z"
+}
+
+private struct SyncedLibrary: Sendable {
+    var pc = LibrarySlice()
+    var classics = LibrarySlice()
+
+    var games: [LibraryGameDTO] { pc.games + classics.games }
+}
+
+private extension LibraryGameDTO {
+    var gameId: String { Game.id(shop: shop, objectId: objectId) }
 }
 
 private func shopOf(_ id: String) -> String { id.substringBefore(":") }
