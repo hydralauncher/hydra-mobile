@@ -76,15 +76,19 @@ struct RecompilationContent: View {
     @State private var readmeExpandedChoice = false
     @State private var topInset: CGFloat = 0
     @State private var readmeStart: CGFloat = 0
+    @State private var readmeTextStart: CGFloat = 0
+    @State private var readmeTextEnd: CGFloat = 0
     @State private var scrolledPastReadmeStart = false
+    @State private var insideReadmeText = false
     @State private var scroll = ScrollPosition()
 
     var body: some View {
         let state = model.uiState
         let details = state.details.value
         let readmeExpanded = readmeExpandedChoice && (state.readme.value ?? nil) != nil
+        let showsReadmeBar = readmeExpanded && insideReadmeText && state.tab == .overview
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 Hero(details: details, libraryEntry: model.libraryEntry, topInset: topInset)
                 switch state.details {
                 case .notFound:
@@ -121,15 +125,44 @@ struct RecompilationContent: View {
         }
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > readmeStart } action: { scrolledPastReadmeStart = $1 }
+        .onScrollGeometryChange(for: Bool.self) {
+            let top = $0.contentOffset.y + $0.contentInsets.top
+            return top > readmeTextStart && top < readmeTextEnd
+        } action: { insideReadmeText = $1 }
         .coordinateSpace(.named("scroll"))
         #if DEBUG
         .task(id: state.details.value != nil && state.readme.value != nil) { await debugOpen() }
         #endif
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
         .background(HydraColors.background)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .scrollEdgeEffectStyle(showsReadmeBar ? .hard : .soft, for: .top)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(showsReadmeBar ? String(localized: "README", bundle: #bundle) : "")
+        .navigationSubtitle(showsReadmeBar ? details.flatMap(repositoryCredit) ?? "" : "")
+        .toolbar {
+            if showsReadmeBar, let details { readmeBarItems(details) }
+        }
+    }
+
+    private func repositoryCredit(_ details: RecompilationDetails) -> String? {
+        guard !details.repositoryName.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return String(localized: "From \(details.repositoryName)", bundle: #bundle)
+    }
+
+    @ToolbarContentBuilder
+    private func readmeBarItems(_ details: RecompilationDetails) -> some ToolbarContent {
+        if let url = details.repositoryUrl.flatMap(URL.init(string:)) {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(String(localized: "GitHub", bundle: #bundle)) { openURL(url) }
+            }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(action: collapseReadme) {
+                Label(String(localized: "Show less", bundle: #bundle), hydraIcon: .chevronUp)
+            }
+        }
     }
 
     private func tabs(_ state: RecompilationUiState) -> some View {
@@ -157,16 +190,15 @@ struct RecompilationContent: View {
         .padding(.horizontal, 16)
         .padding(.top, 24)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("content")).maxY } action: { readmeStart = $0 }
-        if readmeExpanded {
-            Section {
-                readmeBody(state.readme, expanded: true, collapse: collapseReadme)
-            } header: {
-                readmeHeader(details, expanded: true, collapse: collapseReadme)
+        readmeHeader(details, expanded: readmeExpanded, collapse: collapseReadme)
+        readmeBody(state.readme, expanded: readmeExpanded, collapse: collapseReadme)
+            .onGeometryChange(for: ClosedRange<CGFloat>.self) {
+                let frame = $0.frame(in: .named("content"))
+                return frame.minY...frame.maxY
+            } action: {
+                readmeTextStart = $0.lowerBound
+                readmeTextEnd = $0.upperBound
             }
-        } else {
-            readmeHeader(details, expanded: false, collapse: collapseReadme)
-            readmeBody(state.readme, expanded: false, collapse: collapseReadme)
-        }
         AboutCard(details: details, onGameClick: openGame)
             .padding(.horizontal, 16)
             .padding(.top, 24)
@@ -182,8 +214,8 @@ struct RecompilationContent: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 SectionTitle(String(localized: "README", bundle: #bundle))
-                if !details.repositoryName.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Text("From \(details.repositoryName)", bundle: #bundle)
+                if let credit = repositoryCredit(details) {
+                    Text(credit)
                         .font(HydraFont.bodySmall)
                         .foregroundStyle(HydraColors.secondary)
                         .lineLimit(1)
@@ -204,7 +236,6 @@ struct RecompilationContent: View {
         .padding(.horizontal, 16)
         .padding(.top, 24)
         .padding(.bottom, 8)
-        .background(HydraColors.background)
     }
 
     @ViewBuilder

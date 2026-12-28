@@ -1,5 +1,8 @@
 package gg.hydralauncher.mobile.feature.recompilations
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
@@ -8,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +73,8 @@ import gg.hydralauncher.mobile.core.designsystem.component.HydraDivider
 import gg.hydralauncher.mobile.core.designsystem.component.HydraIconButton
 import gg.hydralauncher.mobile.core.designsystem.component.HydraTab
 import gg.hydralauncher.mobile.core.designsystem.component.HydraTabRow
+import gg.hydralauncher.mobile.core.designsystem.component.HydraTopAppBar
+import gg.hydralauncher.mobile.core.designsystem.component.HydraTopBar
 import gg.hydralauncher.mobile.core.designsystem.component.HydraTopBarButton
 import gg.hydralauncher.mobile.core.designsystem.component.HydraTopBarRow
 import gg.hydralauncher.mobile.core.designsystem.component.NetworkImage
@@ -98,6 +102,7 @@ private const val README_PREVIEW_DP = 260
 private const val NOTES_PREVIEW_DP = 140
 private const val PREVIEW_BLOCKS = 8
 private const val README_HEADER_KEY = "readme-header"
+private const val README_BODY_KEY = "readme"
 private val InvisibleNodes = setOf(MarkdownTokenTypes.EOL, MarkdownTokenTypes.WHITE_SPACE, MarkdownElementTypes.HTML_BLOCK)
 
 @Composable
@@ -116,117 +121,132 @@ internal fun RecompilationScreen(
     var readmeExpandedChoice by rememberSaveable { mutableStateOf(false) }
     val readmeExpanded = readmeExpandedChoice && (state.readme as? RecompLoad.Ready)?.value != null
     val topInset = WindowInsets.statusBars.getTop(LocalDensity.current)
-    val keepInView: (key: Any, room: Int) -> Unit = { key, room ->
-        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
-        if (item != null && (item.index < listState.firstVisibleItemIndex || item.offset <= room)) {
-            scope.launch {
-                listState.scrollToItem(item.index)
-                if (room > 0) listState.scrollBy(-room.toFloat())
-            }
+    val bringBack: (index: Int) -> Unit = { index ->
+        scope.launch {
+            listState.scrollToItem(index)
+            listState.scrollBy(-topInset.toFloat())
         }
+    }
+    val keepInView: (key: Any) -> Unit = { key ->
+        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+        if (item != null && item.offset <= topInset) bringBack(item.index)
     }
     val collapseReadme = {
         readmeExpandedChoice = false
-        keepInView(README_HEADER_KEY, 0)
+        val visible = listState.layoutInfo.visibleItemsInfo
+        val body = visible.firstOrNull { it.key == README_BODY_KEY }
+        val headerScrolledOff = visible.none { it.key == README_HEADER_KEY }
+        if (body != null && headerScrolledOff) bringBack(body.index - 1) else keepInView(README_HEADER_KEY)
     }
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().background(HydraColors.Background),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        item(key = "hero") { Hero(details, onBack, libraryEntry) }
-        when {
-            state.details == RecompLoad.NotFound -> item(key = "missing") {
-                EmptyState(
-                    icon = HydraIcons.Monitor,
-                    title = stringResource(R.string.recomp_not_found_title),
-                    message = stringResource(R.string.recomp_not_found_message),
-                )
-            }
-            state.details == RecompLoad.Failed -> item(key = "failed") {
-                EmptyState(
-                    icon = HydraIcons.Monitor,
-                    title = stringResource(R.string.recomp_error_title),
-                    message = stringResource(R.string.recomp_error_message),
-                    action = { HydraButton(text = stringResource(R.string.recomp_retry), onClick = viewModel::load, style = HydraButtonStyle.Outline, height = 40.dp) },
-                )
-            }
-            details == null -> item(key = "loading") {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    repeat(3) { Box(Modifier.fillMaxWidth().height(120.dp).clip(CardShape).background(HydraColors.SurfaceLow)) }
-                }
-            }
-            else -> {
-                item(key = "tabs") {
-                    HydraTabRow(
-                        tabs = listOf(
-                            HydraTab(stringResource(R.string.recomp_tab_overview)),
-                            HydraTab(stringResource(R.string.recomp_tab_releases), count = releases?.size?.takeIf { it > 0 }),
-                        ),
-                        selectedIndex = state.tab.ordinal,
-                        onSelect = { viewModel.selectTab(RecompilationTab.entries[it]) },
+    val barBottom = topInset + with(LocalDensity.current) { HydraTopBar.Height.roundToPx() }
+    val insideReadmeText by remember(listState, barBottom) {
+        derivedStateOf {
+            val body = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == README_BODY_KEY }
+            body != null && body.offset < barBottom && body.offset + body.size > barBottom
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().background(HydraColors.Background),
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
+            item(key = "hero") { Hero(details, onBack, libraryEntry) }
+            when {
+                state.details == RecompLoad.NotFound -> item(key = "missing") {
+                    EmptyState(
+                        icon = HydraIcons.Monitor,
+                        title = stringResource(R.string.recomp_not_found_title),
+                        message = stringResource(R.string.recomp_not_found_message),
                     )
                 }
-                when (state.tab) {
-                    RecompilationTab.Overview -> {
-                        item(key = "tested") { TestedCard(details.summary.tested, Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp)) }
-                        item(key = "reviews") {
-                            ReviewsCard(
-                                details = details,
-                                onClick = { onReviewsClick(details.summary.objectId, details.summary.slug, details.summary.name) },
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                            )
-                        }
-                        if (readmeExpanded) {
-                            stickyHeader(key = README_HEADER_KEY) { ReadmeHeader(details, expanded = true, onCollapse = collapseReadme) }
-                        } else {
-                            item(key = README_HEADER_KEY) { ReadmeHeader(details, expanded = false, onCollapse = collapseReadme) }
-                        }
-                        item(key = "readme") {
-                            ReadmeBody(
-                                readme = state.readme,
-                                expanded = readmeExpanded,
-                                onExpandedChange = { if (it) readmeExpandedChoice = true else collapseReadme() },
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
-                            )
-                        }
-                        if (readmeExpanded) unpinReadmeHeaderHere()
-                        item(key = "about") {
-                            AboutCard(details, onGameClick, Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
-                        }
+                state.details == RecompLoad.Failed -> item(key = "failed") {
+                    EmptyState(
+                        icon = HydraIcons.Monitor,
+                        title = stringResource(R.string.recomp_error_title),
+                        message = stringResource(R.string.recomp_error_message),
+                        action = { HydraButton(text = stringResource(R.string.recomp_retry), onClick = viewModel::load, style = HydraButtonStyle.Outline, height = 40.dp) },
+                    )
+                }
+                details == null -> item(key = "loading") {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(3) { Box(Modifier.fillMaxWidth().height(120.dp).clip(CardShape).background(HydraColors.SurfaceLow)) }
                     }
-                    RecompilationTab.Releases -> when (val loaded = state.releases) {
-                        RecompLoad.Loading -> item(key = "releases-loading") {
-                            Box(Modifier.padding(16.dp).fillMaxWidth().height(120.dp).clip(CardShape).background(HydraColors.SurfaceLow))
-                        }
-                        RecompLoad.Failed, RecompLoad.NotFound -> item(key = "releases-failed") {
-                            EmptyState(
-                                icon = HydraIcons.Download,
-                                title = stringResource(R.string.recomp_error_title),
-                                message = stringResource(R.string.recomp_error_message),
-                                action = { HydraButton(text = stringResource(R.string.recomp_retry), onClick = viewModel::loadReleases, style = HydraButtonStyle.Outline, height = 40.dp) },
-                            )
-                        }
-                        is RecompLoad.Ready -> if (loaded.value.isEmpty()) {
-                            item(key = "no-releases") {
-                                EmptyState(
-                                    icon = HydraIcons.Download,
-                                    title = stringResource(R.string.recomp_no_releases_title),
-                                    message = stringResource(R.string.recomp_no_releases_message),
+                }
+                else -> {
+                    item(key = "tabs") {
+                        HydraTabRow(
+                            tabs = listOf(
+                                HydraTab(stringResource(R.string.recomp_tab_overview)),
+                                HydraTab(stringResource(R.string.recomp_tab_releases), count = releases?.size?.takeIf { it > 0 }),
+                            ),
+                            selectedIndex = state.tab.ordinal,
+                            onSelect = { viewModel.selectTab(RecompilationTab.entries[it]) },
+                        )
+                    }
+                    when (state.tab) {
+                        RecompilationTab.Overview -> {
+                            item(key = "tested") { TestedCard(details.summary.tested, Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp)) }
+                            item(key = "reviews") {
+                                ReviewsCard(
+                                    details = details,
+                                    onClick = { onReviewsClick(details.summary.objectId, details.summary.slug, details.summary.name) },
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
                                 )
                             }
-                        } else {
-                            items(loaded.value, key = { releaseKey(it) }, contentType = { "release" }) { entry ->
-                                ReleaseCard(
-                                    entry = entry,
-                                    onCollapse = { keepInView(releaseKey(entry), topInset) },
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                            item(key = README_HEADER_KEY) { ReadmeHeader(details, expanded = readmeExpanded, onCollapse = collapseReadme) }
+                            item(key = README_BODY_KEY) {
+                                ReadmeBody(
+                                    readme = state.readme,
+                                    expanded = readmeExpanded,
+                                    onExpandedChange = { if (it) readmeExpandedChoice = true else collapseReadme() },
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
                                 )
+                            }
+                            item(key = "about") {
+                                AboutCard(details, onGameClick, Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
+                            }
+                        }
+                        RecompilationTab.Releases -> when (val loaded = state.releases) {
+                            RecompLoad.Loading -> item(key = "releases-loading") {
+                                Box(Modifier.padding(16.dp).fillMaxWidth().height(120.dp).clip(CardShape).background(HydraColors.SurfaceLow))
+                            }
+                            RecompLoad.Failed, RecompLoad.NotFound -> item(key = "releases-failed") {
+                                EmptyState(
+                                    icon = HydraIcons.Download,
+                                    title = stringResource(R.string.recomp_error_title),
+                                    message = stringResource(R.string.recomp_error_message),
+                                    action = { HydraButton(text = stringResource(R.string.recomp_retry), onClick = viewModel::loadReleases, style = HydraButtonStyle.Outline, height = 40.dp) },
+                                )
+                            }
+                            is RecompLoad.Ready -> if (loaded.value.isEmpty()) {
+                                item(key = "no-releases") {
+                                    EmptyState(
+                                        icon = HydraIcons.Download,
+                                        title = stringResource(R.string.recomp_no_releases_title),
+                                        message = stringResource(R.string.recomp_no_releases_message),
+                                    )
+                                }
+                            } else {
+                                items(loaded.value, key = { releaseKey(it) }, contentType = { "release" }) { entry ->
+                                    ReleaseCard(
+                                        entry = entry,
+                                        onCollapse = { keepInView(releaseKey(entry)) },
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+        AnimatedVisibility(
+            visible = readmeExpanded && state.tab == RecompilationTab.Overview && insideReadmeText,
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            if (details != null) ReadmeTopBar(details, onBack, collapseReadme)
         }
     }
 }
@@ -389,19 +409,46 @@ private fun FeatureRow(feature: TestedFeature, status: TestedFeatureStatus) {
     }
 }
 
-private fun LazyListScope.unpinReadmeHeaderHere() {
-    stickyHeader(key = "unpin-readme-header") { Spacer(Modifier.fillMaxWidth()) }
+@Composable
+private fun ReadmeTopBar(details: RecompilationDetails, onBack: () -> Unit, onCollapse: () -> Unit) {
+    HydraTopAppBar(
+        title = stringResource(R.string.recomp_readme),
+        subtitle = details.repositoryName.takeIf { it.isNotBlank() }?.let { stringResource(R.string.recomp_readme_from, it) },
+        navigationIcon = {
+            HydraTopBarButton(
+                icon = HydraIcons.ArrowBack,
+                contentDescription = stringResource(R.string.recomp_back),
+                onClick = onBack,
+            )
+        },
+        actions = {
+            details.repositoryUrl?.let { GitHubButton(it) }
+            HydraTopBarButton(
+                icon = HydraIcons.ChevronUp,
+                contentDescription = stringResource(R.string.recomp_show_less),
+                onClick = onCollapse,
+            )
+        },
+    )
+}
+
+@Composable
+private fun GitHubButton(url: String) {
+    val uriHandler = LocalUriHandler.current
+    HydraButton(
+        text = stringResource(R.string.recomp_github),
+        onClick = { uriHandler.openUri(url) },
+        style = HydraButtonStyle.Outline,
+        height = 36.dp,
+    )
 }
 
 @Composable
 private fun ReadmeHeader(details: RecompilationDetails, expanded: Boolean, onCollapse: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
-    val statusBarTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(HydraColors.Background)
-            .padding(start = 16.dp, end = 16.dp, top = maxOf(24.dp, statusBarTop + 8.dp), bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -417,14 +464,7 @@ private fun ReadmeHeader(details: RecompilationDetails, expanded: Boolean, onCol
                 )
             }
         }
-        details.repositoryUrl?.let { url ->
-            HydraButton(
-                text = stringResource(R.string.recomp_github),
-                onClick = { uriHandler.openUri(url) },
-                style = HydraButtonStyle.Outline,
-                height = 36.dp,
-            )
-        }
+        details.repositoryUrl?.let { GitHubButton(it) }
         if (expanded) {
             HydraIconButton(
                 icon = HydraIcons.ChevronUp,
