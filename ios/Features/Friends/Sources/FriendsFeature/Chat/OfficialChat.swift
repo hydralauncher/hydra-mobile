@@ -213,7 +213,7 @@ private struct OfficialTitle: View {
         }
         .padding(.leading, 6)
         .padding(.trailing, 14)
-        .frame(minHeight: 48)
+        .frame(minHeight: 44)
         // The same glass as a friend's title, so the history scrolling under it stays legible.
         .background { Color.clear.glassEffect(.regular, in: Capsule()) }
         .accessibilityElement(children: .combine)

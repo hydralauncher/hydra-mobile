@@ -287,7 +287,7 @@ struct ConversationContent: View {
                 friendState: model.friendState,
                 typing: model.typing,
                 onProfileClick: openProfile,
-                onGameClick: { navigate(.game(gameId: $0)) }
+                onGameClick: { leave(for: .game(gameId: $0)) }
             )
         }
         if model.friendState != nil {
@@ -298,8 +298,13 @@ struct ConversationContent: View {
         }
     }
 
+    private func leave(for route: AppRoute) {
+        HydraKeyboard.dismiss()
+        navigate(route)
+    }
+
     private func openProfile() {
-        navigate(.profile(
+        leave(for: .profile(
             userId: friend.id,
             displayName: friend.displayName,
             avatarURL: friend.avatarUrl.flatMap(URL.init(string:)),
@@ -314,7 +319,7 @@ struct ConversationContent: View {
                 friend: state,
                 onViewProfile: { later(openProfile) },
                 onSendMessage: {},
-                onOpenGame: { gameId in later { navigate(.game(gameId: gameId)) } },
+                onOpenGame: { gameId in later { leave(for: .game(gameId: gameId)) } },
                 onUndoFriendship: { later { confirmation = FriendConfirmation(type: .undoFriendship, user: friend) } },
                 onBlock: { later { confirmation = FriendConfirmation(type: .block, user: friend) } },
                 showSendMessage: false
@@ -424,7 +429,7 @@ private struct ConversationTitle: View {
         }
         .padding(.leading, 6)
         .padding(.trailing, 14)
-        .frame(minHeight: 48)
+        .frame(minHeight: 44)
         // Glass behind the title, not around it: wrapping the avatar would tint it.
         .background { Color.clear.glassEffect(.regular, in: Capsule()) }
     }

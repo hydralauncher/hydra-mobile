@@ -102,6 +102,7 @@ final class ConversationViewModel {
         reacting = ActionCooldown(now: cooldownClock)
         // Plain reads of what the streams would replay first, so the first frame isn't a spinner.
         thread = chat.currentThread(friendId: friend.id)
+        friendState = friends.currentFriends.first { $0.user.id == friend.id }
         typing = chat.currentTyping.contains(friend.id)
         trustedHosts = chat.currentTrustedLinkHosts
         imagesEnabled = chat.currentImagesEnabled

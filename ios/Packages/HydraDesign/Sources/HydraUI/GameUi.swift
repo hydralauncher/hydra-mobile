@@ -138,6 +138,42 @@ struct ClassicsCover: View {
     }
 }
 
+public struct ClassicsArt: View {
+    private let url: String
+    @State private var loaded: ClassicsCover.Loaded?
+
+    public init(url: String) {
+        self.url = url
+    }
+
+    public var body: some View {
+        let shape = RoundedRectangle(cornerRadius: HydraRadius.extraSmall, style: .continuous)
+        ZStack {
+            Color.clear
+            if let image = ClassicsCover.image(for: url, loaded: loaded) {
+                Image(uiImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
+                    .transition(.opacity)
+            }
+        }
+        .task(id: url) { await load() }
+    }
+
+    private func load() async {
+        guard let request = RemoteImageRequest(url) else { return }
+        if let cached = RemoteImageLoader.shared.cachedImage(for: request) {
+            loaded = ClassicsCover.Loaded(request: request, image: cached)
+            return
+        }
+        guard let image = await RemoteImageLoader.shared.firstImage(from: [request]), !Task.isCancelled else { return }
+        withAnimation(HydraMotion.fade) { loaded = ClassicsCover.Loaded(request: request, image: image) }
+    }
+}
+
 /// Library compact and grid card, like the desktop's: cover, playtime pill, Steam and console
 /// badges, and achievement progress. No title; a long press, when given, opens the game's
 /// actions. Profiles add `playingNow`.

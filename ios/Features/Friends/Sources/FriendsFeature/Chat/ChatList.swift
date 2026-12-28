@@ -72,7 +72,7 @@ struct ChatList<Row: View>: View {
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .onScrollGeometryChange(for: Viewport.self, of: Viewport.init) { old, new in
-            if settled && phase != .interacting && new.height != old.height {
+            if settled && phase != .interacting && new.height != old.height && !new.fitsContent {
                 keepBottomEdge(in: new)
             } else {
                 kept.viewport = new
@@ -136,12 +136,14 @@ private struct Viewport: Equatable {
     let height: CGFloat
     let bottomEdge: CGFloat
     let belowBottomEdge: CGFloat
+    let fitsContent: Bool
 
     init(_ geometry: ScrollGeometry) {
         edges = ListEdges(geometry)
         height = geometry.containerSize.height
         bottomEdge = geometry.contentOffset.y + geometry.contentInsets.top + height
         belowBottomEdge = geometry.contentSize.height - bottomEdge
+        fitsContent = geometry.contentSize.height <= height
     }
 }
 

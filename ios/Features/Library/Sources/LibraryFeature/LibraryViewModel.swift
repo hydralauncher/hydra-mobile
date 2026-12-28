@@ -105,6 +105,7 @@ final class LibraryViewModel {
     private var sort: LibrarySort
     private var collectionKey = collectionAll
     private var viewMode: LibraryViewMode
+    private var sorting: Task<Void, Never>?
 
     private struct EditKey: Hashable {
         let gameId: String
@@ -117,6 +118,7 @@ final class LibraryViewModel {
     private static let collectionAll = "all"
     private static let collectionFavorites = "favorites"
     private static let searchMaxLength = 255
+    private static let chipAnimation: Duration = .milliseconds(250)
     /// How long Undo stays possible: the toast holds 4 s from when it shows, which is a moment after
     /// `requestRemove`, so the removal waits a little longer than the toast and never runs while
     /// Undo is still on screen.
@@ -186,7 +188,10 @@ final class LibraryViewModel {
     }
 
     private func observePreferences(_ stream: AsyncStream<DisplayPreferences>) async {
-        for await value in stream { favoritesFirst = value.libraryFavoritesFirst; got(.preferences) }
+        for await value in stream where value.libraryFavoritesFirst != favoritesFirst || !received.contains(.preferences) {
+            favoritesFirst = value.libraryFavoritesFirst
+            got(.preferences)
+        }
     }
 
     func takeMessages() -> [LibraryMessage] {
@@ -260,7 +265,22 @@ final class LibraryViewModel {
     func onSortSelect(_ sort: LibrarySort) {
         self.sort = sort
         if sort != .custom { displayPreferences.setLibrarySort(sort.rawValue) }
-        recompute()
+        let filters = currentFilters()
+        uiState.sort = filters.sort
+        guard showsGrid else { return }
+        sorting?.cancel()
+        sorting = Task { [games] in
+            async let sorted = Self.sorted(games, by: filters)
+            try? await Task.sleep(for: Self.chipAnimation)
+            let games = await sorted
+            guard !Task.isCancelled else { return }
+            uiState.games = games
+        }
+    }
+
+    @concurrent
+    private nonisolated static func sorted(_ games: [LibraryGame], by filters: LibraryFilters) async -> [LibraryGame] {
+        games.filterAndSort(filters)
     }
 
     func onFavoritesFirstToggle() {
@@ -544,32 +564,36 @@ final class LibraryViewModel {
         }
     }
 
-    private func recompute() {
+    private func currentFilters() -> LibraryFilters {
         let collection = resolveCollection(collectionKey, collections)
-        let effectiveSort = sort == .custom && collection.customID == nil ? LibrarySort.titleAsc : sort
-        let availableConsoles = games.consoles()
-        let activeConsoles = consoles.intersection(availableConsoles)
+        let shownSort = sort == .custom && collection.customID == nil ? LibrarySort.titleAsc : sort
+        return LibraryFilters(
+            query: query,
+            category: category,
+            consoles: consoles.intersection(games.consoles()),
+            sources: sources,
+            collection: collection,
+            sort: shownSort,
+            favoritesFirst: favoritesFirst && shownSort != .custom
+        )
+    }
+
+    private func recompute() {
+        sorting?.cancel()
+        let filters = currentFilters()
         uiState = LibraryUiState(
             isLoading: received.count < Input.allCases.count,
             me: me,
             query: query,
             category: category,
-            consoles: activeConsoles,
+            consoles: filters.consoles,
             sources: sources,
-            availableConsoles: availableConsoles,
-            sort: effectiveSort,
+            availableConsoles: games.consoles(),
+            sort: filters.sort,
             favoritesFirst: favoritesFirst,
-            collectionFilter: collection,
+            collectionFilter: filters.collection,
             viewMode: viewMode,
-            games: !showsGrid ? [] : games.filterAndSort(LibraryFilters(
-                query: query,
-                category: category,
-                consoles: activeConsoles,
-                sources: sources,
-                collection: collection,
-                sort: effectiveSort,
-                favoritesFirst: favoritesFirst && effectiveSort != .custom
-            )),
+            games: showsGrid ? games.filterAndSort(filters) : [],
             allGames: games,
             collections: collections,
             recentSearches: recent,
