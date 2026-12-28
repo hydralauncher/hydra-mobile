@@ -208,7 +208,7 @@ private struct PlayerCard: View {
                             .foregroundStyle(HydraColors.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(verbatim: "\(Int(progress * 100))%")
+                    Text(verbatim: "\(achievementPercent(unlocked: player.unlocked, total: player.total))%")
                         .font(HydraFont.titleSmall)
                         .foregroundStyle(HydraColors.muted)
                 }

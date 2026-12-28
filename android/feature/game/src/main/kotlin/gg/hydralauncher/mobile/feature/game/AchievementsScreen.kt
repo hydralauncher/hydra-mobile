@@ -103,13 +103,13 @@ import gg.hydralauncher.mobile.core.model.AddResult
 import gg.hydralauncher.mobile.core.ui.LocalAccountAccess
 import gg.hydralauncher.mobile.core.ui.LocalDisplayPreferences
 import gg.hydralauncher.mobile.core.ui.LocalSnackbarHostState
+import gg.hydralauncher.mobile.core.ui.achievementPercent
 import gg.hydralauncher.mobile.core.ui.formatPercent
 import gg.hydralauncher.mobile.core.ui.formatRelativeTime
 import gg.hydralauncher.mobile.core.ui.rememberSignInSnackbar
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
-import kotlin.math.roundToInt
 
 private val IconSize = 52.dp
 private val IconShape = RoundedCornerShape(6.dp)
@@ -347,7 +347,7 @@ private fun AchievementSearch(
 
 @Composable
 private fun ProgressSummary(progress: AchievementProgress, numbers: NumberFormat) {
-    val percent = percentOf(progress)
+    val percent = achievementPercent(progress.unlocked, progress.total)
     val percentLabel = stringResource(R.string.achievements_percent, percent)
     Row(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
@@ -409,17 +409,6 @@ private fun ProgressSummary(progress: AchievementProgress, numbers: NumberFormat
                 }
             }
         }
-    }
-}
-
-/** 9.6% reads as 10%, but never claims 0% or 100% for partial progress. */
-private fun percentOf(progress: AchievementProgress): Int {
-    if (progress.total == 0) return 0
-    val rounded = (progress.fraction * 100).roundToInt()
-    return when {
-        progress.unlocked == 0 -> 0
-        progress.unlocked == progress.total -> 100
-        else -> rounded.coerceIn(1, 99)
     }
 }
 

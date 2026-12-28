@@ -475,7 +475,7 @@ private struct AchievementProgress: View {
                     BadgeIcon(.trophy, size: iconSize + 1)
                         .foregroundStyle(platinum ? HydraColors.platinum : HydraColors.warning)
                 } else {
-                    Text(verbatim: "\(achievementPercent(entry))%")
+                    Text(verbatim: "\(achievementPercent(unlocked: entry.achievementsUnlocked, total: entry.achievementsTotal))%")
                         .font(textFont)
                         .foregroundStyle(HydraColors.body)
                 }
@@ -516,11 +516,11 @@ public var classicsRainbow: AngularGradient {
     )
 }
 
-/// The card's "NN%": Android's `(achievementProgress * 100).toInt()`, worked in `Float` as Kotlin
-/// does, so 29 of 100 reads "29%" (in `Double` it truncates to 28).
-func achievementPercent(_ entry: LibraryGame) -> Int {
-    guard entry.achievementsTotal > 0 else { return 0 }
-    return Int(Float(entry.achievementsUnlocked) / Float(entry.achievementsTotal) * 100)
+public func achievementPercent(unlocked: Int, total: Int) -> Int {
+    guard total > 0, unlocked > 0 else { return 0 }
+    guard unlocked < total else { return 100 }
+    let rounded = JavaFormat.roundToInt(Double(unlocked) * 100 / Double(total))
+    return min(max(rounded, 1), 99)
 }
 
 /// The desktop's card playtime: minutes under 2 hours, whole hours after; "45m" / "18h" when short.

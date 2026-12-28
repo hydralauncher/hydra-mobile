@@ -190,7 +190,7 @@ private struct ProgressSummary: View {
     let progress: AchievementProgress
 
     var body: some View {
-        let percent = percentOf(progress)
+        let percent = achievementPercent(unlocked: progress.unlocked, total: progress.total)
         let percentLabel = String(localized: "\(percent)%", bundle: #bundle)
         let completeLabel = String(localized: "complete", bundle: #bundle)
         HStack(spacing: 18) {

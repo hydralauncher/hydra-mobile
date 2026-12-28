@@ -283,15 +283,6 @@ func progressOf(_ achievements: [Achievement]) -> AchievementProgress {
     )
 }
 
-/// 9.6% reads as 10%, but never claims 0% or 100% for partial progress.
-func percentOf(_ progress: AchievementProgress) -> Int {
-    if progress.total == 0 { return 0 }
-    if progress.unlocked == 0 { return 0 }
-    if progress.unlocked == progress.total { return 100 }
-    let rounded = Int((progress.fraction * 100 + 0.5).rounded(.down))
-    return min(max(rounded, 1), 99)
-}
-
 /// Lowercased with the accents taken off, so "pokemon" finds "Pokémon".
 private func fold(_ text: String) -> String {
     let scalars = text.decomposedStringWithCanonicalMapping.unicodeScalars.filter { $0.properties.generalCategory != .nonspacingMark }
