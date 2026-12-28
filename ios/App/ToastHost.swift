@@ -28,8 +28,8 @@ struct ToastHost: View {
         }
         .animation(.spring(duration: 0.4, bounce: 0.25), value: center.toast?.id)
         .padding(.horizontal, 16)
-        .padding(.bottom, center.bottomInset)
-        .animation(HydraMotion.animation(HydraMotion.standard, reduceMotion: reduceMotion), value: center.bottomInset)
+        .padding(.bottom, center.bottomInset + center.barHeight)
+        .animation(HydraMotion.animation(HydraMotion.standard, reduceMotion: reduceMotion), value: center.bottomInset + center.barHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 }

@@ -14,6 +14,8 @@ public final class ToastCenter {
     /// The toast's padding from the bottom of the safe area. The shell keeps it on the tab bar or
     /// the banner (`ShellInsets.toastBottom(offline:bannerHeight:)`).
     public var bottomInset: CGFloat = ShellInsets.onTabBar.toast
+    public private(set) var barHeight: CGFloat = 0
+    @ObservationIgnored private var bars: [UUID: CGFloat] = [:]
 
     /// The toast's frame in its window, for hit-testing; `.null` until it's laid out.
     @ObservationIgnored public private(set) var frame: CGRect = .null
@@ -33,6 +35,12 @@ public final class ToastCenter {
     ) {
         self.hold = hold
         self.announce = announce
+    }
+
+    func setBar(_ id: UUID, height: CGFloat?) {
+        bars[id] = height
+        let tallest = bars.values.max() ?? 0
+        if tallest != barHeight { barHeight = tallest }
     }
 
     /// `@Environment(\.toast)` for the screens under the shell.
@@ -77,5 +85,29 @@ public final class ToastCenter {
     /// through to the app, sheets included.
     public func accepts(_ point: CGPoint) -> Bool {
         toast != nil && frame.contains(point)
+    }
+}
+
+private struct ToastsRestAbove: ViewModifier {
+    @Environment(ToastCenter.self) private var toasts: ToastCenter?
+    @State private var id = UUID()
+    @State private var height: CGFloat = 0
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+            .onAppear { shown = true }
+            .onDisappear {
+                shown = false
+                toasts?.setBar(id, height: nil)
+            }
+            .onChange(of: shown ? height : nil) { _, height in toasts?.setBar(id, height: height) }
+    }
+}
+
+extension View {
+    public func toastsRestAbove() -> some View {
+        modifier(ToastsRestAbove())
     }
 }

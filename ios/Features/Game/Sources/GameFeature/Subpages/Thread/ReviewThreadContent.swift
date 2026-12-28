@@ -123,6 +123,7 @@ struct ReviewThreadContent: View {
                 onCancel: model.cancelReply,
                 onSubmit: model.submitReply
             )
+            .toastsRestAbove()
         }
     }
 
