@@ -480,12 +480,11 @@ private struct ReplyBar: View {
             }
             if showSend {
                 sendButton
-                    .padding(.vertical, 6)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
         .padding(.leading, 18)
-        .padding(.trailing, 6)
+        .padding(.trailing, showSend ? 0 : 6)
         .frame(minHeight: 48)
         .hydraGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), interactive: false)
         .hydraAnimation(HydraMotion.morph, value: showSend)
@@ -506,7 +505,9 @@ private struct ReplyBar: View {
             .foregroundStyle(HydraColors.background)
             .frame(width: sendSize, height: sendSize)
             .background(HydraColors.muted, in: .circle)
-            .contentShape(.circle)
+            .padding([.vertical, .trailing], 6)
+            .padding(.leading, 2)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .disabled(draft.isSubmitting)
