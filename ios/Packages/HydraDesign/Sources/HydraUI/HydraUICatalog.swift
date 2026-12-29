@@ -44,7 +44,7 @@ public struct HydraUICatalog: View {
 
 /// The catalog's sections, separately renderable for snapshots.
 enum UICatalogSection: String, CaseIterable, Identifiable {
-    case library, badges, users, reviews, screenshots, gallery, leaderboard, tested, sheets, rows, account, mature
+    case library, badges, users, reviews, screenshots, gallery, leaderboard, tested, sheets, rows, account
 
     var id: String { rawValue }
 
@@ -61,7 +61,6 @@ enum UICatalogSection: String, CaseIterable, Identifiable {
         case .sheets: "Sort & filter sheet"
         case .rows: "Row paging"
         case .account: "Sign-in prompt"
-        case .mature: "Mature content"
         }
     }
 
@@ -79,7 +78,6 @@ enum UICatalogSection: String, CaseIterable, Identifiable {
         case .sheets: SheetSample()
         case .rows: RowsSample()
         case .account: SignInPrompt(icon: .library, title: "Sign in to see your library", message: "Your games, collections and playtime live in your Hydra account.")
-        case .mature: MatureSample()
         }
     }
 }
@@ -200,7 +198,7 @@ private struct GallerySample: View {
     private var items: [GalleryItem] {
         [
             .souvenir(SocialPreviews.souvenir(platinum: true)),
-            .souvenir(SocialPreviews.souvenir(rare: true, adultOnly: true)),
+            .souvenir(SocialPreviews.souvenir(rare: true)),
             .screenshot(FakeData.screenshots[0]),
             .screenshot({
                 var shot = FakeData.screenshots[1]
@@ -319,30 +317,6 @@ private struct RowsSample: View {
             .scrollIndicators(.hidden)
             .rowPager(pager)
         }
-    }
-}
-
-private struct MatureSample: View {
-    @State private var revealed = false
-    @State private var asking = false
-
-    var body: some View {
-        let blocked = isMatureContentBlocked(adultOnly: true, preferences: DisplayPreferences(), revealed: revealed)
-        RemoteImage(FakeData.eldenRing.heroUrl, placeholderColor: HydraColors.surfaceHigh)
-            .frame(height: 160)
-            .clipShape(.rect(cornerRadius: HydraRadius.card))
-            .matureCover(blocked, radius: 20, dim: 0.3)
-            .overlay {
-                if blocked {
-                    Button("Show") { asking = true }.hydraButton(.outline)
-                }
-            }
-            .matureGameDialog(isPresented: asking && blocked, gameTitle: FakeData.eldenRing.title) {
-                revealed = true
-                asking = false
-            } onGoBack: {
-                asking = false
-            }
     }
 }
 

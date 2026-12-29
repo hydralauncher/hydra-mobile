@@ -63,7 +63,7 @@ class OnboardingViewModel @Inject constructor(
             .withCovers(CLASSIC_COUNT)
 
     private fun List<Game>.withCovers(count: Int): List<Game> =
-        filter { it.coverUrl.isNotBlank() && !it.isAdultOnly }.distinctBy { it.id }.take(count)
+        filter { it.coverUrl.isNotBlank() }.distinctBy { it.id }.take(count)
 
     fun isAuthCallback(url: String): Boolean = sessionRepository.isAuthCallback(url)
 

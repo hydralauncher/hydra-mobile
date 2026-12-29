@@ -34,7 +34,7 @@ extension HydraDependencies {
         let uploadClient = HTTPClient(environment: environment)
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let friendSignals = FriendSignals()
-        let friends = NetworkFriendsRepository(api: api, session: session, offline: offline, network: network, friendSignals: friendSignals)
+        let friends = NetworkFriendsRepository(api: api, session: session, account: account, offline: offline, network: network, friendSignals: friendSignals)
         let chat = NetworkChatRepository(
             api: api,
             session: session,
@@ -46,7 +46,7 @@ extension HydraDependencies {
             imagePreparer: ImageIOChatImagePreparer(),
             friendSignals: friendSignals
         )
-        let library = NetworkLibraryRepository(api: api, session: session, uploadClient: uploadClient, offline: offline, network: network)
+        let library = NetworkLibraryRepository(api: api, session: session, account: account, uploadClient: uploadClient, offline: offline, network: network)
         let language = DeviceLocale.languageCode
         let catalogue = NetworkCatalogueRepository(
             api: api,

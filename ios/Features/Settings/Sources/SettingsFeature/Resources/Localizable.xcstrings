@@ -67,6 +67,28 @@
         }
       }
     },
+    "18+ games" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juegos 18+"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jogos 18+"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игры 18+"
+          }
+        }
+      }
+    },
     "About Hydra" : {
       "localizations" : {
         "es" : {
@@ -661,28 +683,6 @@
         }
       }
     },
-    "Disable mature content alert" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivar alerta de contenido para adultos"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desativar alerta de conteúdo adulto"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отключить предупреждение 18+"
-          }
-        }
-      }
-    },
     "Everyone" : {
       "localizations" : {
         "es" : {
@@ -811,6 +811,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Графит"
+          }
+        }
+      }
+    },
+    "Hidden. Change this in your account settings on app.hydralauncher.gg" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultos. Cámbialo en los ajustes de tu cuenta en app.hydralauncher.gg"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultos. Altere isso nas configurações da sua conta em app.hydralauncher.gg"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыты. Изменить это можно в настройках аккаунта на app.hydralauncher.gg"
           }
         }
       }
@@ -1475,6 +1497,28 @@
         }
       }
     },
+    "Shown. Change this in your account settings on app.hydralauncher.gg" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibles. Cámbialo en los ajustes de tu cuenta en app.hydralauncher.gg"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visíveis. Altere isso nas configurações da sua conta em app.hydralauncher.gg"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показаны. Изменить это можно в настройках аккаунта на app.hydralauncher.gg"
+          }
+        }
+      }
+    },
     "Shows their names and descriptions without tapping each one" : {
       "localizations" : {
         "es" : {
@@ -1515,28 +1559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выйти"
-          }
-        }
-      }
-    },
-    "Skip the warning on adult game pages and souvenirs" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Omitir el aviso en páginas de juegos para adultos y en recuerdos"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pular o aviso em páginas de jogos adultos e em lembranças"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пропускать предупреждение на страницах игр 18+ и при просмотре сувениров"
           }
         }
       }

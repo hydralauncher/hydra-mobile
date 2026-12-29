@@ -54,6 +54,7 @@ data class ReplyDraft(
 sealed interface ReviewThreadUiState {
     data object Loading : ReviewThreadUiState
     data object NotFound : ReviewThreadUiState
+    data object AdultContentHidden : ReviewThreadUiState
     data object Error : ReviewThreadUiState
     data class Success(
         val review: Review,
@@ -113,7 +114,11 @@ class ReviewThreadViewModel @Inject constructor(
         combine(review, feed, draft, playtimeMinutes) { review, feed, draft, playtime ->
             when (review) {
                 LoadState.Loading -> ReviewThreadUiState.Loading
-                is LoadState.Error -> if (review.isNotFound) ReviewThreadUiState.NotFound else ReviewThreadUiState.Error
+                is LoadState.Error -> when {
+                    review.isAdultContentHidden -> ReviewThreadUiState.AdultContentHidden
+                    review.isNotFound -> ReviewThreadUiState.NotFound
+                    else -> ReviewThreadUiState.Error
+                }
                 is LoadState.Success -> ReviewThreadUiState.Success(
                     review = review.data,
                     feed = feed,

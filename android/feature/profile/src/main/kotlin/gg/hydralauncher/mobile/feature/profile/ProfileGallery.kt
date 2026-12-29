@@ -373,10 +373,8 @@ private fun LazyListScope.galleryRows(items: List<IndexedValue<GalleryItem>>, on
 
 @Composable
 private fun GalleryTile(item: GalleryItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val warnMature = !LocalDisplayPreferences.current.disableMatureContentAlert
     val souvenir = (item as? GalleryItem.SouvenirItem)?.souvenir
     val screenshot = (item as? GalleryItem.ScreenshotItem)?.screenshot
-    val covered = (souvenir?.isAdultOnly == true && warnMature) || screenshot?.isSpoiler == true
     val label = souvenir?.achievementName ?: screenshot?.let { screenshotGameTitle(it) }.orEmpty()
     Box(
         modifier
@@ -389,7 +387,7 @@ private fun GalleryTile(item: GalleryItem, onClick: () -> Unit, modifier: Modifi
             contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
-                .matureCover(covered, radius = 12.dp, dim = 0.45f),
+                .matureCover(screenshot?.isSpoiler == true, radius = 12.dp, dim = 0.45f),
         )
         if (souvenir != null) {
             val tier = when {

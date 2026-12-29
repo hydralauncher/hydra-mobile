@@ -6,6 +6,7 @@ import gg.hydralauncher.mobile.core.model.CloudBackup
 import gg.hydralauncher.mobile.core.model.CloudBackupResult
 import gg.hydralauncher.mobile.core.model.CloudBackupsSummary
 import gg.hydralauncher.mobile.core.model.CloudGame
+import gg.hydralauncher.mobile.core.model.CloudGames
 import gg.hydralauncher.mobile.core.model.CloudGift
 import gg.hydralauncher.mobile.core.model.CloudSnapshot
 import gg.hydralauncher.mobile.core.model.CloudSnapshotFile
@@ -49,10 +50,10 @@ internal class NetworkCloudRepository @Inject constructor(
     private val changeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val changes: SharedFlow<Unit> = changeEvents.asSharedFlow()
 
-    override suspend fun cloudGames(): List<CloudGame> = coroutineScope {
-        val snapshots = async { api.cloudSavesUsage().cloudSaves }
+    override suspend fun cloudGames(): CloudGames = coroutineScope {
+        val usage = async { api.cloudSavesUsage() }
         val backups = async { attempt { api.subscriptionUsage().gameArtifacts }.orEmpty() }
-        val fromSnapshots = snapshots.await().map { save ->
+        val fromSnapshots = usage.await().cloudSaves.map { save ->
             CloudGame(
                 gameId = Game.id(save.shop, save.objectId),
                 title = save.title?.takeIf { it.isNotBlank() } ?: save.objectId,
@@ -79,8 +80,13 @@ internal class NetworkCloudRepository @Inject constructor(
             if (game.recompilationSlug == null) game.copy(backups = legacy[game.gameId]?.backups) else game
         }
         val covered = games.filter { it.recompilationSlug == null }.mapTo(mutableSetOf()) { it.gameId }
-        games.sortedByDescending { it.snapshot?.updatedAt ?: 0L } +
-            legacy.values.filter { it.gameId !in covered }.sortedBy { it.title.lowercase() }
+        val hidden = usage.await().hiddenAdultGames
+        CloudGames(
+            games = games.sortedByDescending { it.snapshot?.updatedAt ?: 0L } +
+                legacy.values.filter { it.gameId !in covered }.sortedBy { it.title.lowercase() },
+            hiddenAdultGames = hidden?.count ?: 0,
+            hiddenAdultBytes = hidden?.sizeInBytes ?: 0,
+        )
     }
 
     override suspend fun snapshot(gameId: String, recompilationSlug: String?): CloudSnapshot? =

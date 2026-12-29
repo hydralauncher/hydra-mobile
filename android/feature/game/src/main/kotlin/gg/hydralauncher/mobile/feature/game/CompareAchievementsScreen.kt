@@ -80,6 +80,7 @@ import gg.hydralauncher.mobile.core.model.ComparedAchievement
 import gg.hydralauncher.mobile.core.model.ComparedPlayer
 import gg.hydralauncher.mobile.core.model.ComparedUnlock
 import gg.hydralauncher.mobile.core.model.UserSummary
+import gg.hydralauncher.mobile.core.ui.AdultContentHiddenState
 import gg.hydralauncher.mobile.core.ui.UserAvatar
 import gg.hydralauncher.mobile.core.ui.achievementPercent
 import gg.hydralauncher.mobile.core.ui.formatPercent
@@ -134,7 +135,9 @@ internal fun CompareAchievementsContent(
                 GameTopBar(title = "", onBack = onBack)
             }
 
-            CompareUiState.Error, CompareUiState.NeedsCloud, CompareUiState.ProfileHidden, CompareUiState.GameHidden -> {
+            CompareUiState.Error, CompareUiState.NeedsCloud, CompareUiState.ProfileHidden, CompareUiState.GameHidden,
+            CompareUiState.AdultContentHidden,
+            -> {
                 Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = HydraTopBar.Height)) {
                     when (uiState) {
                         CompareUiState.NeedsCloud -> EmptyState(
@@ -149,6 +152,7 @@ internal fun CompareAchievementsContent(
                             message = stringResource(R.string.compare_hidden_message),
                             action = { HydraButton(stringResource(R.string.compare_open_game), onOpenGame, style = HydraButtonStyle.Outline) },
                         )
+                        CompareUiState.AdultContentHidden -> AdultContentHiddenState(stringResource(R.string.game_back), onBack)
                         else -> EmptyState(
                             icon = HydraIcons.Info,
                             title = stringResource(R.string.game_error),

@@ -43,22 +43,27 @@ struct GameScreenshotsContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HydraTabRow(
-                tabs: [HydraTab(String(localized: "My Screenshots", bundle: #bundle)), HydraTab(String(localized: "Community Screenshots", bundle: #bundle))],
-                selectedIndex: state.tab == .mine ? 0 : 1
-            ) { model.selectTab($0 == 0 ? .mine : .community) }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) { content }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 16)
-                    .padding(.bottom, 24)
+            if state.adultContentHidden {
+                AdultContentHiddenState()
+                    .frame(maxHeight: .infinity)
+            } else {
+                HydraTabRow(
+                    tabs: [HydraTab(String(localized: "My Screenshots", bundle: #bundle)), HydraTab(String(localized: "Community Screenshots", bundle: #bundle))],
+                    selectedIndex: state.tab == .mine ? 0 : 1
+                ) { model.selectTab($0 == 0 ? .mine : .community) }
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 16) { content }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 16)
+                        .padding(.bottom, 24)
+                }
+                .refreshable { await model.pullToRefresh() }
+                .scrollEdgeEffectStyle(.soft, for: .top)
             }
-            .refreshable { await model.pullToRefresh() }
-            .scrollEdgeEffectStyle(.soft, for: .top)
         }
         .background(HydraColors.background)
         .navigationTitle(String(localized: "Screenshots", bundle: #bundle))
-        .navigationSubtitle(state.title)
+        .navigationSubtitle(state.adultContentHidden ? "" : state.title)
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(String(localized: "Delete published screenshots?", bundle: #bundle), isPresented: $confirmDeleteAll, titleVisibility: .visible) {
             Button(String(localized: "Delete", bundle: #bundle), role: .destructive) { model.deleteAllMine() }

@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
@@ -40,6 +42,7 @@ import kotlinx.serialization.builtins.ListSerializer
 internal class NetworkFriendsRepository @Inject constructor(
     private val api: HydraApi,
     private val session: SessionRepository,
+    account: AccountRepository,
     @ApplicationScope private val scope: CoroutineScope,
     private val offline: OfflineStore,
     network: NetworkMonitor,
@@ -54,7 +57,7 @@ internal class NetworkFriendsRepository @Inject constructor(
 
     init {
         scope.launch {
-            session.signedIn.collectLatest { signedIn ->
+            combine(session.signedIn, account.showsAdultGames.filterNotNull(), ::Pair).collectLatest { (signedIn, _) ->
                 friendState.value = emptyList()
                 requestState.value = emptyList()
                 if (!signedIn) return@collectLatest
@@ -216,7 +219,7 @@ internal class NetworkFriendsRepository @Inject constructor(
         const val ACCEPTED = "ACCEPTED"
         const val REFUSED = "REFUSED"
 
-        const val FRIENDS_KEY = "friends"
+        const val FRIENDS_KEY = OfflineStore.FRIENDS_KEY
         const val GAME_SESSION_THROTTLE_MS = 10_000L
         const val REQUESTS_KEY = "friend-requests"
         val FRIENDS = ListSerializer(UserFriendDto.serializer())

@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import gg.hydralauncher.mobile.core.data.repository.ContentWithheldException
 import gg.hydralauncher.mobile.core.data.repository.NotFoundException
 import gg.hydralauncher.mobile.core.data.repository.ScreenshotsRepository
+import gg.hydralauncher.mobile.core.data.util.isAdultContentHidden
 import gg.hydralauncher.mobile.core.model.Screenshot
 import gg.hydralauncher.mobile.core.model.ScreenshotComment
 import gg.hydralauncher.mobile.core.model.ScreenshotCommentResult
@@ -43,6 +44,7 @@ sealed interface ScreenshotLoad {
     data object Loading : ScreenshotLoad
     data object Unavailable : ScreenshotLoad
     data object Withheld : ScreenshotLoad
+    data object AdultContentHidden : ScreenshotLoad
     data object Error : ScreenshotLoad
     data class Ready(val screenshot: Screenshot) : ScreenshotLoad
 }
@@ -165,8 +167,8 @@ class ScreenshotViewModel @Inject constructor(
                 ScreenshotLoad.Withheld
             } catch (_: NotFoundException) {
                 ScreenshotLoad.Unavailable
-            } catch (_: Exception) {
-                ScreenshotLoad.Error
+            } catch (failure: Exception) {
+                if (failure.isAdultContentHidden) ScreenshotLoad.AdultContentHidden else ScreenshotLoad.Error
             }
             if (quietly && load.value !== started) {
                 current?.let(repository::publish)

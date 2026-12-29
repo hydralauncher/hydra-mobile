@@ -75,6 +75,12 @@ class SettingsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState.Loading)
 
+    val showsAdultGames: StateFlow<Boolean?> = settingsRepository.showsAdultGames
+
+    init {
+        viewModelScope.launch { settingsRepository.refreshAccount() }
+    }
+
     private val badgeChecks = MutableStateFlow(0)
 
     val badgeNames: StateFlow<Set<String>> = combine(sessionRepository.signedIn, networkMonitor.isOnline, badgeChecks) { signedIn, _, _ -> signedIn }
@@ -147,8 +153,6 @@ class SettingsViewModel @Inject constructor(
     fun setHideClassicsBookmark(hide: Boolean) = displayPreferences.setHideClassicsBookmark(hide)
 
     fun setAutoplayTrailers(mode: TrailerAutoplay) = displayPreferences.setAutoplayTrailers(mode)
-
-    fun setDisableMatureContentAlert(disabled: Boolean) = displayPreferences.setDisableMatureContentAlert(disabled)
 
     fun setClassicsUseHeroLayout(enabled: Boolean) = displayPreferences.setClassicsUseHeroLayout(enabled)
 

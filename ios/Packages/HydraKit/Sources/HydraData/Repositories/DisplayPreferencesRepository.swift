@@ -19,7 +19,6 @@ public protocol DisplayPreferencesRepository: Sendable {
     func setHideClassicsBookmark(_ hide: Bool)
     func setClassicsUseHeroLayout(_ enabled: Bool)
     func setAutoplayTrailers(_ mode: TrailerAutoplay)
-    func setDisableMatureContentAlert(_ disabled: Bool)
     func setLeaderboardScope(_ scope: LeaderboardScope)
     func setUsageAnalytics(_ enabled: Bool)
     func setAppIcon(_ icon: AppIcon)

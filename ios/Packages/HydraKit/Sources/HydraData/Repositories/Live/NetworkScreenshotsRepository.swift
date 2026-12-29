@@ -15,6 +15,7 @@ public final class NetworkScreenshotsRepository: ScreenshotsRepository {
     private let changeEvents = SignalHub<ScreenshotChange>(buffer: NetworkScreenshotsRepository.changeBuffer)
     private let cache = Mutex(ScreenshotCache())
     private let observation: Task<Void, Never>
+    private let adultGamesObservation = Mutex<Task<Void, Never>?>(nil)
 
     public init(api: HydraAPI, account: AccountRepository, featureFlags: FeatureFlags) {
         self.api = api
@@ -27,10 +28,18 @@ public final class NetworkScreenshotsRepository: ScreenshotsRepository {
                 state.send(Self.features(enabled))
             }
         }
+        let showsAdultGames = account.showsAdultGames
+        let task = Task { [weak self] in
+            for await _ in showsAdultGames.dropFirst() {
+                self?.cache.withLock { $0.removeAll { _ in true } }
+            }
+        }
+        adultGamesObservation.withLock { $0 = task }
     }
 
     deinit {
         observation.cancel()
+        adultGamesObservation.withLock { $0 }?.cancel()
     }
 
     public var features: AsyncStream<ScreenshotFeatures> { state.stream() }
@@ -228,6 +237,7 @@ public final class NetworkScreenshotsRepository: ScreenshotsRepository {
         do {
             return try await block()
         } catch let error as APIError {
+            if error.isAdultContentHidden { throw AdultContentHiddenError() }
             if let status = error.status, status == 403 || status == 404 {
                 throw NotFoundError("Screenshots unavailable (\(status))")
             }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import gg.hydralauncher.mobile.core.data.repository.ScreenshotsRepository
+import gg.hydralauncher.mobile.core.data.util.isAdultContentHidden
 import gg.hydralauncher.mobile.core.model.Screenshot
 import gg.hydralauncher.mobile.core.model.ScreenshotBulkDeleteResult
 import gg.hydralauncher.mobile.core.model.ScreenshotChange
@@ -45,6 +46,7 @@ data class GameScreenshotsUiState(
     val community: ScreenshotFeed = ScreenshotFeed(),
     val mine: ScreenshotFeed = ScreenshotFeed(),
     val deletingMine: Boolean = false,
+    val adultContentHidden: Boolean = false,
 )
 
 @HiltViewModel
@@ -197,7 +199,8 @@ class GameScreenshotsViewModel @Inject constructor(
         block()
     } catch (cancellation: CancellationException) {
         throw cancellation
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        if (failure.isAdultContentHidden) _uiState.update { it.copy(adultContentHidden = true) }
         null
     }
 

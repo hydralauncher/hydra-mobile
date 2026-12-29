@@ -14,6 +14,9 @@ public final class AccountRepository: Sendable {
     private let locale: @Sendable () -> Locale
     private let state = ValueBroadcast<MeDTO?>(nil)
     private let confirmedMembershipState = ValueBroadcast<Bool?>(nil)
+    private let showsAdultGamesState = ValueBroadcast<Bool?>(nil)
+    private let applying = AsyncLock()
+    private let requests = Mutex((asked: 0, applied: 0))
     private let languageSynced = Mutex(false)
 
     /// Follows the session for as long as the app runs, like Android's `@Singleton`.
@@ -30,18 +33,24 @@ public final class AccountRepository: Sendable {
         self.offline = offline
         self.locale = locale
         Task { [self, session] in
+            for await restored in session.restored where restored { break }
             await session.signedIn.collectLatest { signedIn in
-                self.state.send(nil)
-                self.confirmedMembershipState.send(nil)
-                self.languageSynced.withLock { $0 = false }
+                await self.applying.withLock { await self.restore(signedIn: signedIn) }
                 if !signedIn { return }
-                if let saved = await self.offline.read(.account, key: Self.key, as: MeDTO.self) {
-                    self.state.send(saved)
-                }
                 _ = try? await self.refresh()
                 await network.whenBackOnline { _ = try? await self.refresh() }
             }
         }
+    }
+
+    private func restore(signedIn: Bool) async {
+        state.send(nil)
+        confirmedMembershipState.send(nil)
+        languageSynced.withLock { $0 = false }
+        let saved = signedIn ? await offline.read(.account, key: Self.key, as: MeDTO.self) : nil
+        if let saved, saved.showAdultGames == nil { await offline.forgetGames() }
+        state.send(saved)
+        showsAdultGamesState.send(saved?.showAdultGames == true)
     }
 
     /// Nil when signed out, or signed in but never loaded on this device. The current value, then every change.
@@ -50,6 +59,10 @@ public final class AccountRepository: Sendable {
     public var currentMe: MeDTO? { state.value }
 
     public var confirmedMembership: AsyncStream<Bool?> { confirmedMembershipState.stream() }
+
+    public var showsAdultGames: AsyncStream<Bool?> { showsAdultGamesState.stream() }
+
+    public var currentShowsAdultGames: Bool? { showsAdultGamesState.value }
 
     public var signedIn: AsyncStream<Bool> { session.signedIn }
 
@@ -63,15 +76,35 @@ public final class AccountRepository: Sendable {
     /// The account from the API, or the saved copy when offline. Throws only `CancellationError`.
     @discardableResult
     public func refresh() async throws -> MeDTO? {
-        let fresh = Mutex(true)
-        let me = try await attempt { [api, offline] in
-            try await offline.fetch(.account, key: Self.key, as: MeDTO.self, onFallback: { fresh.withLock { $0 = false } }) {
-                try await api.me()
-            }
+        if !session.currentSignedIn { return nil }
+        let number = requests.withLock { requests in
+            requests.asked += 1
+            return requests.asked
         }
-        guard let me else { return nil }
+        let since = offline.generation(.account, key: Self.key)
+        switch try await attemptResult({ try await api.me() }) {
+        case let .success(answer):
+            return await applying.withLock { await apply(answer, number: number, since: since) }
+        case let .failure(error):
+            guard OfflineStore.isOffline(error) else { return nil }
+            if let me = state.value { return me }
+            return await offline.read(.account, key: Self.key, as: MeDTO.self)
+        }
+    }
+
+    private func apply(_ answer: MeDTO, number: Int, since: Int64) async -> MeDTO? {
+        let outdated = number < requests.withLock { $0.applied }
+            || since != offline.generation(.account, key: Self.key)
+            || !session.currentSignedIn
+        if outdated { return state.value }
+        requests.withLock { $0.applied = number }
+        let shows = answer.showAdultGames == true
+        if shows != showsAdultGamesState.value { await offline.forgetGames() }
+        let me = answer.with(showAdultGames: shows)
         state.send(me)
-        if fresh.withLock({ $0 }) { confirmedMembershipState.send(me.cloudSubscription()?.active == true) }
+        showsAdultGamesState.send(shows)
+        confirmedMembershipState.send(me.cloudSubscription()?.active == true)
+        await offline.write(.account, key: Self.key, value: me, since: since)
         syncLanguage(me)
         return me
     }

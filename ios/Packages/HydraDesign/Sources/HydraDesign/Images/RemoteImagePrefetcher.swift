@@ -83,6 +83,12 @@ public final class RemoteImagePrefetcher: Sendable {
         }
     }
 
+    public func forgetImages() {
+        fetched.withLock { $0.removeAll() }
+        loader.memory.removeAll()
+        loader.disk.removeAll()
+    }
+
     /// Flattens URL groups in priority order, dropping missing, blank and repeated URLs.
     public static func order(_ groups: [[String?]]) -> [String] {
         var seen = Set<String>()

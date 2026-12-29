@@ -87,6 +87,7 @@ import gg.hydralauncher.mobile.core.model.LibraryGame
 import gg.hydralauncher.mobile.core.model.LibrarySort
 import gg.hydralauncher.mobile.core.model.UserSummary
 import gg.hydralauncher.mobile.core.ui.GameCover
+import gg.hydralauncher.mobile.core.ui.HiddenAdultGamesNote
 import gg.hydralauncher.mobile.core.ui.LibraryGameCard
 import gg.hydralauncher.mobile.core.ui.LibraryGameLargeCard
 import gg.hydralauncher.mobile.core.ui.LocalAccountAccess
@@ -393,6 +394,9 @@ internal fun LibraryContent(
                                     )
                                 }
                             }
+                        }
+                        if (uiState.hiddenAdultGames > 0) {
+                            fullWidthItem("hidden-adult-games") { HiddenAdultGamesNote(uiState.hiddenAdultGames) }
                         }
                     }
                 }

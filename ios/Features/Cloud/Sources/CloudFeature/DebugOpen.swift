@@ -42,7 +42,7 @@ struct DebugCloudRepository: CloudRepository {
     var confirmedMembership: AsyncStream<Bool?> { inner.confirmedMembership }
     var changes: AsyncStream<Void> { inner.changes }
 
-    func cloudGames() async throws -> [CloudGame] { try await load([]) { try await inner.cloudGames() } }
+    func cloudGames() async throws -> CloudGames { try await load(CloudGames(games: [])) { try await inner.cloudGames() } }
     func snapshot(gameId: String, recompilationSlug: String?) async throws -> CloudSnapshot? {
         try await load(nil) { try await inner.snapshot(gameId: gameId, recompilationSlug: recompilationSlug) }
     }

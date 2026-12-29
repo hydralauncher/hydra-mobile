@@ -147,7 +147,6 @@ internal fun detailedGame(
             )?.let(::plainText),
         pegi = steam?.pegiRating(),
         platform = classic?.platform?.takeIf { it.isNotBlank() },
-        isAdultOnly = steam?.contentDescriptors?.ids?.contains(STEAM_ADULT_ONLY_SEXUAL_CONTENT) == true,
     )
 }
 
@@ -430,12 +429,9 @@ internal fun SouvenirDto.toModel(): Souvenir? {
         isPlatinum = achievements.any { it.isPlatinum == true },
         otherAchievements = (achievements.size - 1).coerceAtLeast(0),
         visibility = visibility?.let(::visibilityOf),
-        isAdultOnly = gameContentDescriptorIds?.contains(STEAM_ADULT_ONLY_SEXUAL_CONTENT) == true,
         gameIconUrl = gameIconUrl?.takeIf { it.isNotBlank() },
     )
 }
-
-private const val STEAM_ADULT_ONLY_SEXUAL_CONTENT = 3
 
 internal fun LibraryGameDto.toLibraryGame(): LibraryGame {
     val defaults = LibraryArtwork(

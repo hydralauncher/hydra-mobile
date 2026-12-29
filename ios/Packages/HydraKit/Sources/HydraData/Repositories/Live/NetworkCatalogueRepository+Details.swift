@@ -134,15 +134,16 @@ extension NetworkCatalogueRepository {
     // MARK: The remote half
 
     private func remoteDetails(_ gameId: String) async throws -> CatalogueRemoteDetails {
-        if let cached = state.details.withLock({ $0[gameId] }), now() - cached.fetchedAt < catalogueDetailsTTLMillis {
+        let showsAdultGames = account.currentShowsAdultGames
+        if let cached = state.details.withLock({ $0[gameId] }), cached.showsAdultGames == showsAdultGames,
+           now() - cached.fetchedAt < catalogueDetailsTTLMillis {
             return cached
         }
         let (shop, objectId) = try split(gameId)
         let stale = CatalogueFlag()
-        let part = DetailsParts(repository: self, shop: shop, objectId: objectId, stale: stale)
+        let part = DetailsParts(repository: self, shop: shop, objectId: objectId, showsAdultGames: showsAdultGames, stale: stale)
 
-        async let assets = attemptResult { try await part.assets() }
-        async let store = attemptResult { try await part.steamStore() }
+        async let listing = part.listing()
         // Classics have no Steam page: LaunchBox's shop details carry their text and screenshots.
         async let classic = attemptResult { try await part.classic() }
         // Epic games read the Epic store page Hydra keeps, as the desktop does when Epic can't be reached.
@@ -156,8 +157,7 @@ extension NetworkCatalogueRepository {
         async let me = account.current()?.id
         async let similar = attempt { try await part.similar() }
 
-        let assetsResult = try await assets
-        let storeResult = try await store
+        let (assetsResult, storeResult) = try await listing
         let classicResult = try await classic
         let epicResult = try await epic
         let assetsDTO = (try? assetsResult.get()) ?? nil
@@ -204,6 +204,7 @@ extension NetworkCatalogueRepository {
             protonDb: try await protonDb,
             requirements: storeDTO?.requirements(),
             regions: regionsOf(skus: try await regions, platform: game.platform),
+            showsAdultGames: showsAdultGames,
             fetchedAt: now()
         )
         // A page pieced together from saved copies is fetched again on the next visit.
@@ -302,6 +303,7 @@ private struct DetailsParts: Sendable {
     let repository: NetworkCatalogueRepository
     let shop: String
     let objectId: String
+    let showsAdultGames: Bool?
     let stale: CatalogueFlag
 
     private func key(_ name: String) -> String { "game/\(shop)/\(objectId)/\(name)" }
@@ -320,18 +322,34 @@ private struct DetailsParts: Sendable {
         return try await repository.offline.fetchOptional(.browse, key: key(name), as: type, onFallback: { stale.raise() }, request: request)
     }
 
-    func assets() async throws -> ShopAssetsDTO? {
+    private func assets() async throws -> ShopAssetsDTO? {
         let (api, shop, objectId) = (repository.api, shop, objectId)
         return try await optionalPart("assets") { try await api.assets(shop: shop, objectId: objectId) }
     }
 
-    func steamStore() async throws -> SteamAppDetailsDTO? {
+    func listing() async throws -> (assets: Result<ShopAssetsDTO?, any Error>, store: Result<SteamAppDetailsDTO?, any Error>) {
+        let assets = try await attemptResult { try await self.assets() }
+        if case let .failure(error) = assets, error.isAdultContentHidden { throw error }
+        let isListed = if case .success(.some) = assets { true } else { false }
+        let store = try await attemptResult { try await self.steamStore(followsMarks: !isListed && self.showsAdultGames != true) }
+        if case let .failure(error) = store, error.isAdultContentHidden { throw error }
+        return (assets, store)
+    }
+
+    private static let steamAdultContent: Set = [3, 4]
+
+    private func steamStore(followsMarks: Bool) async throws -> SteamAppDetailsDTO? {
         if shop != "steam" { return nil }
+        @Sendable func visible(_ details: SteamAppDetailsDTO?) throws -> SteamAppDetailsDTO? {
+            let isAdult = (details?.contentDescriptors?.ids ?? []).contains { Self.steamAdultContent.contains($0) }
+            if followsMarks, isAdult { throw AdultContentHiddenError() }
+            return details
+        }
         let steamLocale = steamLanguage(locale: repository.locale)
         let (steam, objectId) = (repository.steam, objectId)
-        return try await optionalPart("steam-\(steamLocale)") {
-            try await steam.appDetails(appId: objectId, language: steamLocale)[objectId]?.data
-        }
+        return try visible(await optionalPart("steam-\(steamLocale)") {
+            try await visible(steam.appDetails(appId: objectId, language: steamLocale)[objectId]?.data)
+        })
     }
 
     func classic() async throws -> ShopDetailsDTO? {

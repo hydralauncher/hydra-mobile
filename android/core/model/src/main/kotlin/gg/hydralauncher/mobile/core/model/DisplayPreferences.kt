@@ -10,7 +10,6 @@ data class DisplayPreferences(
     val hideClassicsBookmark: Boolean = false,
     val classicsUseHeroLayout: Boolean = false,
     val autoplayTrailers: TrailerAutoplay = TrailerAutoplay.WifiOnly,
-    val disableMatureContentAlert: Boolean = false,
     val leaderboardScope: LeaderboardScope = LeaderboardScope.Global,
     val usageAnalytics: Boolean = true,
     val appIcon: AppIcon = AppIcon.Default,

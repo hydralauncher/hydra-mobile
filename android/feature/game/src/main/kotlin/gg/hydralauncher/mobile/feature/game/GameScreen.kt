@@ -128,12 +128,12 @@ import gg.hydralauncher.mobile.core.model.ScreenshotRef
 import gg.hydralauncher.mobile.core.model.SystemRequirements
 import gg.hydralauncher.mobile.core.model.TrailerAutoplay
 import gg.hydralauncher.mobile.core.model.UserSummary
+import gg.hydralauncher.mobile.core.ui.AdultContentHiddenState
 import gg.hydralauncher.mobile.core.ui.ClassicsArt
 import gg.hydralauncher.mobile.core.ui.GameCover
 import gg.hydralauncher.mobile.core.ui.LocalAccountAccess
 import gg.hydralauncher.mobile.core.ui.LocalDisplayPreferences
 import gg.hydralauncher.mobile.core.ui.LocalSnackbarHostState
-import gg.hydralauncher.mobile.core.ui.MatureGameDialog
 import gg.hydralauncher.mobile.core.ui.ReviewActions
 import gg.hydralauncher.mobile.core.ui.ReviewActionsHost
 import gg.hydralauncher.mobile.core.ui.ReviewCard
@@ -145,7 +145,6 @@ import gg.hydralauncher.mobile.core.ui.formatPercent
 import gg.hydralauncher.mobile.core.ui.formatPlaytime
 import gg.hydralauncher.mobile.core.ui.formatRating
 import gg.hydralauncher.mobile.core.ui.formatRelativeTime
-import gg.hydralauncher.mobile.core.ui.matureCover
 import gg.hydralauncher.mobile.core.ui.rememberReviewActions
 import gg.hydralauncher.mobile.core.ui.rememberSignInSnackbar
 import kotlinx.coroutines.launch
@@ -427,6 +426,13 @@ internal fun GameContent(
                 GameTopBar(title = "", onBack = onBack)
             }
 
+            GameUiState.AdultContentHidden -> {
+                Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = HydraTopBar.Height)) {
+                    AdultContentHiddenState(stringResource(R.string.game_back), onBack)
+                }
+                GameTopBar(title = "", onBack = onBack)
+            }
+
             GameUiState.Error -> {
                 Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = HydraTopBar.Height)) {
                     EmptyState(
@@ -444,38 +450,29 @@ internal fun GameContent(
                 val bar = rememberHeroBarState(listState, HydraTopBar.Height)
                 var ratingOpen by rememberSaveable { mutableStateOf(false) }
                 val display = LocalDisplayPreferences.current
-                var matureRevealed by rememberSaveable(uiState.details.game.id) { mutableStateOf(false) }
-                val matureBlocked = uiState.details.game.isAdultOnly && !display.disableMatureContentAlert && !matureRevealed
-                Box(Modifier.fillMaxSize().matureCover(matureBlocked, radius = 20.dp, dim = 0.3f)) {
-                    CompositionLocalProvider(LocalDisplayPreferences provides if (matureBlocked) display.copy(autoplayTrailers = TrailerAutoplay.Off) else display) {
-                        GameDetailsList(
-                            state = uiState,
-                            accent = accent,
-                            reviewActions = reviewActions,
-                            screenshots = screenshots,
-                            unmetered = unmetered,
-                            onScreenshotClick = onScreenshotClick,
-                            onScreenshotsClick = onScreenshotsClick,
-                            rankingSection = rankingSection,
-                            recompilationsSection = recompilationsSection,
-                            listState = listState,
-                            bar = bar,
-                            onAddToLibrary = onAddToLibrary,
-                            onProfileClick = onProfileClick,
-                            onSeeAllAchievements = onSeeAllAchievements,
-                            onSeeAllReviews = onSeeAllReviews,
-                            onReviewClick = onReviewClick,
-                            onRate = onRate,
-                            reviewGate = reviewGate,
-                            bottomOverlap = bottomOverlap,
-                            onGameClick = onGameClick,
-                            onRatingClick = { ratingOpen = true },
-                        )
-                    }
-                }
-                if (matureBlocked) {
-                    MatureGameDialog(uiState.details.game.title, onContinue = { matureRevealed = true }, onGoBack = onBack)
-                }
+                GameDetailsList(
+                    state = uiState,
+                    accent = accent,
+                    reviewActions = reviewActions,
+                    screenshots = screenshots,
+                    unmetered = unmetered,
+                    onScreenshotClick = onScreenshotClick,
+                    onScreenshotsClick = onScreenshotsClick,
+                    rankingSection = rankingSection,
+                    recompilationsSection = recompilationsSection,
+                    listState = listState,
+                    bar = bar,
+                    onAddToLibrary = onAddToLibrary,
+                    onProfileClick = onProfileClick,
+                    onSeeAllAchievements = onSeeAllAchievements,
+                    onSeeAllReviews = onSeeAllReviews,
+                    onReviewClick = onReviewClick,
+                    onRate = onRate,
+                    reviewGate = reviewGate,
+                    bottomOverlap = bottomOverlap,
+                    onGameClick = onGameClick,
+                    onRatingClick = { ratingOpen = true },
+                )
                 val details = uiState.details
                 val signedIn = LocalAccountAccess.current.signedIn
                 GameTopBar(

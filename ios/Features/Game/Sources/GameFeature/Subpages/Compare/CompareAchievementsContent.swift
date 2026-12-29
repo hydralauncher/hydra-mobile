@@ -26,6 +26,8 @@ struct CompareAchievementsContent: View {
                 SubpageLoading()
             case .error:
                 SubpageGameError(notFound: false, onRetry: model.retry)
+            case .adultContentHidden:
+                AdultContentHiddenState()
             case .needsCloud:
                 unavailable(icon: .cloud, title: String(localized: "Comparison unavailable", bundle: #bundle), message: String(localized: "Comparing achievements needs Hydra Cloud on their account.", bundle: #bundle))
             case .profileHidden, .gameHidden:

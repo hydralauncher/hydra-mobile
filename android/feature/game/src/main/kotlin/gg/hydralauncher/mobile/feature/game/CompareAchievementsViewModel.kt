@@ -9,6 +9,7 @@ import gg.hydralauncher.mobile.core.data.repository.CatalogueRepository
 import gg.hydralauncher.mobile.core.data.repository.DisplayPreferencesRepository
 import gg.hydralauncher.mobile.core.data.util.LoadState
 import gg.hydralauncher.mobile.core.data.util.asLoadState
+import gg.hydralauncher.mobile.core.data.util.isAdultContentHidden
 import gg.hydralauncher.mobile.core.model.AchievementComparison
 import gg.hydralauncher.mobile.core.model.AchievementSet
 import gg.hydralauncher.mobile.core.model.ComparedAchievement
@@ -50,6 +51,7 @@ sealed interface CompareUiState {
     data object NeedsCloud : CompareUiState
     data object ProfileHidden : CompareUiState
     data object GameHidden : CompareUiState
+    data object AdultContentHidden : CompareUiState
 
     data class Ready(
         val game: Game?,
@@ -67,6 +69,7 @@ sealed interface CompareUiState {
 private sealed interface CompareLoad {
     data object Loading : CompareLoad
     data object Failed : CompareLoad
+    data object AdultContentHidden : CompareLoad
     data class Done(val result: ComparisonResult) : CompareLoad
 }
 
@@ -86,13 +89,13 @@ class CompareAchievementsViewModel @Inject constructor(
         flow {
             emit(CompareLoad.Loading)
             val result = try {
-                catalogueRepository.compareAchievements(gameId, route.userId)
+                CompareLoad.Done(catalogueRepository.compareAchievements(gameId, route.userId))
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (_: Exception) {
-                null
+            } catch (failure: Exception) {
+                if (failure.isAdultContentHidden) CompareLoad.AdultContentHidden else CompareLoad.Failed
             }
-            emit(result?.let { CompareLoad.Done(it) } ?: CompareLoad.Failed)
+            emit(result)
         }
     }
 
@@ -120,6 +123,7 @@ class CompareAchievementsViewModel @Inject constructor(
         when (load) {
             CompareLoad.Loading -> CompareUiState.Loading
             CompareLoad.Failed -> CompareUiState.Error
+            CompareLoad.AdultContentHidden -> CompareUiState.AdultContentHidden
             is CompareLoad.Done -> when (val result = load.result) {
                 ComparisonResult.GameHidden -> CompareUiState.GameHidden
                 ComparisonResult.NeedsCloud -> CompareUiState.NeedsCloud

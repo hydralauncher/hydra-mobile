@@ -7,7 +7,7 @@ import HydraUI
 
 struct CloudSavesUiState: Equatable {
     var active: Bool
-    var games: CloudLoad<[CloudGame]> = .loading
+    var games: CloudLoad<CloudGames> = .loading
     var subscription: CloudSubscription?
 }
 

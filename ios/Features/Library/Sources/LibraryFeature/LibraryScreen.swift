@@ -239,6 +239,11 @@ struct LibraryContent: View {
                 .padding(.bottom, 24)
                 .animation(HydraMotion.standard, value: state.games.map(\.game.id))
             }
+            if state.hiddenAdultGames > 0 {
+                HiddenAdultGamesNote(count: state.hiddenAdultGames)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 24)
+            }
         }
         .scrollPosition($position)
         .scrollToTopOnTabReselect($position)

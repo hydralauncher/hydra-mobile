@@ -177,6 +177,15 @@ private fun HydraMainContent(viewModel: HydraAppViewModel) {
         if (destinationsKnown && currentTab !in destinations) currentTab = TopLevelDestination.Home
     }
 
+    val showsAdultGames by viewModel.showsAdultGames.collectAsStateWithLifecycle()
+    var stackShowsAdultGames by rememberSaveable { mutableStateOf(showsAdultGames) }
+    LaunchedEffect(showsAdultGames) {
+        if (showsAdultGames == stackShowsAdultGames) return@LaunchedEffect
+        stackShowsAdultGames = showsAdultGames
+        currentTab = TopLevelDestination.Home
+        navController.navigate(TabsRoute) { popUpTo(navController.graph.id) { inclusive = true } }
+    }
+
     val screenName = if (onTabs) currentTab.name.lowercase() else screenNameOf(backStackEntry?.destination?.route)
     val shownEntry = backStackEntry?.id
     LaunchedEffect(shownEntry, screenName) { if (shownEntry != null) viewModel.showScreen(screenName) }

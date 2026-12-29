@@ -39,6 +39,10 @@ public final class NetworkSettingsRepository: SettingsRepository {
         }
     }
 
+    public var showsAdultGames: AsyncStream<Bool?> { account.showsAdultGames }
+
+    public var currentShowsAdultGames: Bool? { account.currentShowsAdultGames }
+
     public func refreshAccount() async throws {
         try await account.refresh()
     }

@@ -14,6 +14,7 @@ public final class AppShellModel {
 
     /// What the app shows at the top level. The launch background stays up while `.loading`.
     public private(set) var launch: Launch = .loading
+    public private(set) var showsAdultGames: Bool?
     /// Guests get sign-in prompts in place of account-only screens and actions.
     public private(set) var signedIn = false
     /// Received friend requests plus unread messages, the Friends tab badge.
@@ -70,6 +71,7 @@ public final class AppShellModel {
         await withDiscardingTaskGroup { group in
             group.addTask { await self.observeOnboarding() }
             group.addTask { await self.observeRestored() }
+            group.addTask { await self.observeAdultGames() }
             group.addTask { await self.observeSignedIn() }
             group.addTask { await self.observeOffline() }
             group.addTask { await self.observeDisplayPreferences() }
@@ -103,6 +105,7 @@ public final class AppShellModel {
         refreshingCount = Task { [notifications = dependencies.notifications] in
             try? await notifications.refreshCount()
         }
+        Task { [settings = dependencies.settings] in try? await settings.refreshAccount() }
     }
 
     /// The tabs for a leaderboards flag. Android's `TopLevelDestination.entries.filter { … }`.
@@ -132,11 +135,18 @@ public final class AppShellModel {
         }
     }
 
+    private func observeAdultGames() async {
+        for await shows in dependencies.settings.showsAdultGames {
+            showsAdultGames = shows
+            updateLaunch()
+        }
+    }
+
     /// Onboarding (with the first-entrance splash) until it's finished once, then the tabs. Signing
     /// out resets onboarding, so it shows again.
     private func updateLaunch() {
         let next: Launch
-        if restored, let onboardingCompleted {
+        if restored, showsAdultGames != nil, let onboardingCompleted {
             next = onboardingCompleted ? .main : .onboarding
         } else {
             next = .loading

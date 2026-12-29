@@ -165,6 +165,9 @@ public final class HTTPClient: Sendable {
         urlRequest.httpMethod = request.method.rawValue
         urlRequest.httpBody = request.body
         urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
+        if url.host() == environment.apiURL.host() {
+            urlRequest.setValue("1", forHTTPHeaderField: "Hydra-Adult-Filter")
+        }
         for (name, value) in request.headers {
             urlRequest.setValue(value, forHTTPHeaderField: name)
         }

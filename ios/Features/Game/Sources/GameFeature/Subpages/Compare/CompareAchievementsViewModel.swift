@@ -61,12 +61,14 @@ enum CompareUiState: Sendable, Hashable {
     case needsCloud
     case profileHidden
     case gameHidden
+    case adultContentHidden
     case ready(CompareReady)
 }
 
 private enum CompareLoad {
     case loading
     case failed
+    case adultContentHidden
     case done(HydraModel.ComparisonResult)
 }
 
@@ -102,6 +104,7 @@ final class CompareAchievementsViewModel {
         switch load {
         case .loading: .loading
         case .failed: .error
+        case .adultContentHidden: .adultContentHidden
         case let .done(result):
             switch result {
             case .gameHidden: .gameHidden
@@ -124,7 +127,7 @@ final class CompareAchievementsViewModel {
             resolvedAttempt = attempt
         } catch {
             guard !Task.isCancelled else { return }
-            load = .failed
+            load = error.isAdultContentHidden ? .adultContentHidden : .failed
             resolvedAttempt = attempt
         }
     }

@@ -13,11 +13,13 @@ import Synchronization
 public final class NetworkLibraryRepository: LibraryRepository {
     private let api: HydraAPI
     private let session: any SessionRepository
+    private let account: AccountRepository
     private let uploadClient: HTTPClient
     private let offline: OfflineStore
 
     private let gameState = ValueBroadcast<[LibraryGame]>([])
     private let collectionState = ValueBroadcast<[GameCollection]>([])
+    private let hiddenAdultGamesState = ValueBroadcast(0)
 
     /// The pending reload that brings the offline copy up to date after edits.
     private let resync = Mutex<Task<Void, Never>?>(nil)
@@ -38,6 +40,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
     public init(
         api: HydraAPI,
         session: any SessionRepository,
+        account: AccountRepository,
         uploadClient: HTTPClient,
         offline: OfflineStore,
         network: any NetworkMonitor,
@@ -45,18 +48,20 @@ public final class NetworkLibraryRepository: LibraryRepository {
     ) {
         self.api = api
         self.session = session
+        self.account = account
         self.uploadClient = uploadClient
         self.offline = offline
         self.resyncDelay = resyncDelay
         let task = Task { [self] in
-            await session.signedIn.collectLatest { signedIn in
+            await StreamCombiner.latest(session.signedIn, account.showsAdultGames, transform: { ($0, $1) }).collectLatest { signedIn, showsAdultGames in
                 self.accountGeneration.withLock { $0 += 1 }
                 self.cancelResync()
                 self.synced.withLock { $0 = SyncedLibrary() }
                 self.pendingRemovals.withLock { $0.removeAll() }
                 self.gameState.send([])
                 self.collectionState.send([])
-                if !signedIn { return }
+                self.hiddenAdultGamesState.send(0)
+                if !signedIn || showsAdultGames == nil { return }
                 await self.restore()
                 _ = try? await self.load()
                 await network.whenBackOnline { _ = try? await self.load() }
@@ -70,6 +75,8 @@ public final class NetworkLibraryRepository: LibraryRepository {
     public func games() -> AsyncStream<[LibraryGame]> { gameState.stream() }
 
     public func collections() -> AsyncStream<[GameCollection]> { collectionState.stream() }
+
+    public func hiddenAdultGames() -> AsyncStream<Int> { hiddenAdultGamesState.stream() }
 
     public func isInLibrary(gameId: String) -> AsyncStream<Bool> {
         let games = gameState
@@ -521,6 +528,14 @@ public final class NetworkLibraryRepository: LibraryRepository {
         if let list = await offline.read(.account, key: Self.collectionsKey, as: [CollectionDTO].self) {
             collectionState.send(list.map { GameCollection(id: $0.id, name: $0.name) })
         }
+        if let count = await offline.read(.account, key: OfflineStore.libraryHiddenAdultGamesKey, as: Int.self) {
+            hiddenAdultGamesState.send(count)
+        }
+    }
+
+    private func showHiddenAdultGames(_ count: Int) async {
+        hiddenAdultGamesState.send(count)
+        await offline.write(.account, key: OfflineStore.libraryHiddenAdultGamesKey, value: count)
     }
 
     /// False when the API couldn't be reached, even if the saved copy stood in.
@@ -543,11 +558,12 @@ public final class NetworkLibraryRepository: LibraryRepository {
             }
         }
         guard let games, generation == currentGeneration else { return false }
+        showGames(games)
         if fresh.withLock({ $0 }) {
             let library = loaded.withLock { $0 }
             synced.withLock { $0 = library }
+            await showHiddenAdultGames(library.hiddenAdultGames)
         }
-        showGames(games)
         let collections = try await attempt {
             try await offline.fetch(.account, key: Self.collectionsKey, as: [CollectionDTO].self) {
                 try await api.collections()
@@ -572,6 +588,7 @@ public final class NetworkLibraryRepository: LibraryRepository {
             synced.withLock { $0 = changed }
             if classics == nil { showPcGames(pc.games) } else { showGames(changed.games) }
             await offline.write(.account, key: Self.gamesKey, value: changed.games)
+            await showHiddenAdultGames(changed.hiddenAdultGames)
             return classics == nil ? .failed : .saved
         }
     }
@@ -607,7 +624,8 @@ public final class NetworkLibraryRepository: LibraryRepository {
             games += page.games
             cursor = page.nextCursor
             if cursor == nil {
-                return games.count == page.total ? LibrarySlice(games: games, syncedAt: page.syncedAt) : nil
+                guard games.count == page.total else { return nil }
+                return LibrarySlice(games: games, syncedAt: page.syncedAt, hiddenAdultGames: page.hiddenAdultGames ?? 0)
             }
         }
     }
@@ -760,8 +778,8 @@ public final class NetworkLibraryRepository: LibraryRepository {
     private static let resyncAttempts = 3
     private static let artworkPageSize = 50
 
-    private static let gamesKey = "library/games"
-    private static let collectionsKey = "library/collections"
+    private static let gamesKey = OfflineStore.libraryGamesKey
+    private static let collectionsKey = OfflineStore.libraryCollectionsKey
 
     /// The desktop's upload limit.
     private static let maxArtworkBytes = 20 * 1024 * 1024
@@ -781,6 +799,7 @@ private enum ChangesResult {
 private struct LibrarySlice: Sendable {
     var games: [LibraryGameDTO] = []
     var syncedAt = "1970-01-01T00:00:00.000Z"
+    var hiddenAdultGames = 0
 }
 
 private struct SyncedLibrary: Sendable {
@@ -788,6 +807,7 @@ private struct SyncedLibrary: Sendable {
     var classics = LibrarySlice()
 
     var games: [LibraryGameDTO] { pc.games + classics.games }
+    var hiddenAdultGames: Int { pc.hiddenAdultGames + classics.hiddenAdultGames }
 }
 
 private extension LibraryGameDTO {

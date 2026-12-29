@@ -42,6 +42,8 @@ struct DebugSettingsRepository: SettingsRepository {
         }
     }
 
+    var showsAdultGames: AsyncStream<Bool?> { inner.showsAdultGames }
+    var currentShowsAdultGames: Bool? { inner.currentShowsAdultGames }
     func refreshAccount() async throws { try await inner.refreshAccount() }
     func setProfileVisibility(visibility: ProfileVisibility) async throws -> Bool { try await inner.setProfileVisibility(visibility: visibility) }
     func setSouvenirsVisibility(visibility: ProfileVisibility) async throws -> Bool { try await inner.setSouvenirsVisibility(visibility: visibility) }

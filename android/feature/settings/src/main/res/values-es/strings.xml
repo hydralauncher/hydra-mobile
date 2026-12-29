@@ -79,8 +79,9 @@
     <string name="settings_autoplay_trailers_off">Desactivado</string>
     <string name="settings_autoplay_trailers_wifi">Solo con Wi-Fi</string>
     <string name="settings_autoplay_trailers_always">Siempre</string>
-    <string name="settings_disable_mature_alert">Desactivar alerta de contenido para adultos</string>
-    <string name="settings_disable_mature_alert_subtitle">Omitir el aviso en páginas de juegos para adultos y en recuerdos</string>
+    <string name="settings_adult_games">Juegos 18+</string>
+    <string name="settings_adult_games_hidden">Ocultos. Cámbialo en los ajustes de tu cuenta en app.hydralauncher.gg</string>
+    <string name="settings_adult_games_shown">Visibles. Cámbialo en los ajustes de tu cuenta en app.hydralauncher.gg</string>
     <string name="settings_hide_classics_bookmark">Ocultar el marcador de Hydra Classics</string>
     <string name="settings_hide_classics_bookmark_subtitle">La cinta a rayas en la esquina de las páginas de juegos clásicos</string>
     <string name="settings_classics_hero_layout">Mostrar páginas de clásicos con logo + banner</string>

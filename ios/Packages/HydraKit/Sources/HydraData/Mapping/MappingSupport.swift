@@ -10,9 +10,6 @@ import HydraNetwork
 
 let steamAssets = "https://shared.steamstatic.com/store_item_assets/steam/apps"
 
-/// `SteamAppDetailsDto`'s content descriptor id for adult-only sexual content.
-let steamAdultOnlySexualContent = 3
-
 /// Same fallback the desktop uses when an entry has no cover (can 404 for older games).
 func fallbackCover(shop: String, objectId: String, _ alternatives: String?...) -> String {
     if shop == "steam" {

@@ -31,6 +31,7 @@ struct ReviewsPage: Sendable, Hashable {
 enum ReviewsUiState: Sendable, Hashable {
     case loading
     case notFound
+    case adultContentHidden
     case error
     case success(ReviewsPage)
 }
@@ -88,7 +89,7 @@ final class ReviewsViewModel {
         case .loading:
             return .loading
         case .failed:
-            return details.isNotFound ? .notFound : .error
+            return details.isAdultContentHidden ? .adultContentHidden : details.isNotFound ? .notFound : .error
         case let .loaded(data):
             let base = recompilationSlug == nil ? data.reviewSummary : (portSummary ?? ReviewSummary(average: nil, count: 0))
             var summary = base

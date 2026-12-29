@@ -60,6 +60,7 @@ final class AppServices {
     private var started = false
     private var prefetching: Task<Void, Never>?
     private var followingDepartures: Task<Void, Never>?
+    private var followingAdultGames: Task<Void, Never>?
 
     private init() {
         let preferences = UserDefaultsKeyValueStore()
@@ -82,6 +83,16 @@ final class AppServices {
         pushRegistrar.start()
         followingDepartures = Task { [dependencies, pushNotifier] in
             await dependencies.friends.followDepartures { await pushNotifier.forgetChat(friendId: $0) }
+        }
+        followingAdultGames = Task { [dependencies, pushNotifier] in
+            var shown = false
+            for await shows in dependencies.settings.showsAdultGames {
+                if shown, shows == false {
+                    pushNotifier.clearAll()
+                    RemoteImagePrefetcher.shared.forgetImages()
+                }
+                shown = shows == true
+            }
         }
         analytics.start()
         // Android's `imagePrefetcher.start(scope)`: library artwork and your pictures, on Wi-Fi only.

@@ -13,7 +13,7 @@ public protocol CloudRepository: Sendable {
     /// Fires when saves or backups changed (Kotlin's `changes: SharedFlow<Unit>`); no replay.
     var changes: AsyncStream<Void> { get }
 
-    func cloudGames() async throws -> [CloudGame]
+    func cloudGames() async throws -> CloudGames
 
     func snapshot(gameId: String, recompilationSlug: String?) async throws -> CloudSnapshot?
 

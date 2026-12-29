@@ -324,7 +324,7 @@ enum SocialPreviews {
         return review
     }()
 
-    static func souvenir(platinum: Bool = false, rare: Bool = false, adultOnly: Bool = false) -> Souvenir {
+    static func souvenir(platinum: Bool = false, rare: Bool = false) -> Souvenir {
         Souvenir(
             id: platinum ? "sv-plat" : rare ? "sv-rare" : "sv-1",
             game: FakeData.summary(FakeData.hades),
@@ -338,7 +338,6 @@ enum SocialPreviews {
             likedByMe: platinum,
             isRare: rare,
             isPlatinum: platinum,
-            isAdultOnly: adultOnly,
             gameIconUrl: FakeData.hades.iconUrl
         )
     }

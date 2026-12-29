@@ -15,6 +15,7 @@ import gg.hydralauncher.mobile.core.network.model.UpdateProfileRequestDto
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 
 /** Profile visibility and Hydra Cloud from your account. */
@@ -50,6 +51,8 @@ internal class NetworkSettingsRepository @Inject constructor(
             email = me?.email?.takeIf { it.isNotBlank() },
         )
     }
+
+    override val showsAdultGames: StateFlow<Boolean?> = account.showsAdultGames
 
     override suspend fun refreshAccount() {
         account.refresh()

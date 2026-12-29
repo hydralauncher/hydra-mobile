@@ -6,6 +6,8 @@ import HydraModel
 public protocol SettingsRepository: Sendable {
     /// Kotlin's `settings: Flow`; replays the current settings.
     func settings() -> AsyncStream<UserSettings>
+    var showsAdultGames: AsyncStream<Bool?> { get }
+    var currentShowsAdultGames: Bool? { get }
     func refreshAccount() async throws
     func setProfileVisibility(visibility: ProfileVisibility) async throws -> Bool
     func setSouvenirsVisibility(visibility: ProfileVisibility) async throws -> Bool

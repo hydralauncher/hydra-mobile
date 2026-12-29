@@ -38,6 +38,7 @@ enum SettingsEvent: Equatable {
 final class SettingsViewModel {
     private(set) var state: SettingsUiState = .loading
     private(set) var badgeNames: Set<String> = []
+    private(set) var showsAdultGames = false
 
     @ObservationIgnored private let eventQueue = EventQueue<SettingsEvent>()
 
@@ -118,7 +119,13 @@ final class SettingsViewModel {
         async let e: Void = consume(screenshots) { $0.screenshots = $1 }
         async let f: Void = observeBadgeInput(sessionRepository.signedIn) { $0.signedIn = $1 }
         async let g: Void = observeBadgeInput(networkMonitor.isOnline) { $0.online = $1 }
-        _ = await (a, b, c, d, e, f, g)
+        async let h: Void = observeAdultGames()
+        async let i: Void? = try? settingsRepository.refreshAccount()
+        _ = await (a, b, c, d, e, f, g, h, i)
+    }
+
+    private func observeAdultGames() async {
+        for await shows in settingsRepository.showsAdultGames { showsAdultGames = shows == true }
     }
 
     private func observeBadgeInput<Value: Sendable>(_ stream: AsyncStream<Value>, _ change: (inout BadgeInputs, Value) -> Void) async {
@@ -208,7 +215,6 @@ final class SettingsViewModel {
     func setHideCommunityScreenshots(_ hide: Bool) { displayPreferences.setHideCommunityScreenshots(hide) }
     func setHideClassicsBookmark(_ hide: Bool) { displayPreferences.setHideClassicsBookmark(hide) }
     func setAutoplayTrailers(_ mode: TrailerAutoplay) { displayPreferences.setAutoplayTrailers(mode) }
-    func setDisableMatureContentAlert(_ disabled: Bool) { displayPreferences.setDisableMatureContentAlert(disabled) }
     func setClassicsUseHeroLayout(_ enabled: Bool) { displayPreferences.setClassicsUseHeroLayout(enabled) }
     func setUsageAnalytics(_ enabled: Bool) { displayPreferences.setUsageAnalytics(enabled) }
     func setAppIcon(_ icon: AppIcon) { displayPreferences.setAppIcon(icon) }

@@ -89,7 +89,7 @@ struct CloudLoadFailed: View {
 
 /// The hero of the overview and of each game's page: subscription, games and size in the cloud.
 struct CloudSummary: View {
-    let games: [CloudGame]
+    let saves: CloudGames
     let subscription: CloudSubscription?
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -115,10 +115,10 @@ struct CloudSummary: View {
             HydraDivider(color: HydraColors.border).padding(.horizontal, 14)
             let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
             layout {
-                CloudSummaryStat(value: "\(games.count)", label: CloudFormat.gamesWithSaves(games.count))
+                CloudSummaryStat(value: "\(saves.games.count)", label: CloudFormat.gamesWithSaves(saves.games.count))
                     .padding(.leading, 14)
                 if !stacked { HydraVerticalDivider(color: HydraColors.border) }
-                CloudSummaryStat(value: CloudFormat.bytes(CloudFormat.totalSize(games)), label: String(localized: "in the cloud", bundle: #bundle))
+                CloudSummaryStat(value: CloudFormat.bytes(CloudFormat.totalSize(saves.games) + saves.hiddenAdultBytes), label: String(localized: "in the cloud", bundle: #bundle))
                     .padding(.leading, stacked ? 14 : 16)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -146,7 +146,7 @@ private struct CloudSummaryStat: View {
 
 #Preview("Summary") {
     VStack(spacing: 8) {
-        CloudSummary(games: [], subscription: CloudSubscription(expiresAt: 1_800_000_000_000, active: true, renewing: true))
+        CloudSummary(saves: CloudGames(games: []), subscription: CloudSubscription(expiresAt: 1_800_000_000_000, active: true, renewing: true))
         CloudPcNote()
         CloudLoadFailed {}
     }

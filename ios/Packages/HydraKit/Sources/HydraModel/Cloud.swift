@@ -23,6 +23,18 @@ public struct CloudGame: Sendable, Hashable {
     }
 }
 
+public struct CloudGames: Sendable, Hashable {
+    public var games: [CloudGame]
+    public var hiddenAdultGames: Int
+    public var hiddenAdultBytes: Int64
+
+    public init(games: [CloudGame], hiddenAdultGames: Int = 0, hiddenAdultBytes: Int64 = 0) {
+        self.games = games
+        self.hiddenAdultGames = hiddenAdultGames
+        self.hiddenAdultBytes = hiddenAdultBytes
+    }
+}
+
 public struct CloudSnapshotSummary: Sendable, Hashable {
     public var fileCount: Int
     public var sizeBytes: Int64

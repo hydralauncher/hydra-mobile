@@ -1126,7 +1126,6 @@ public struct SouvenirDTO: Codable, Sendable {
     public let likeCount: Int?
     public let likedByMe: Bool?
     public let visibility: String?
-    public let gameContentDescriptorIds: [Int]?
 
     public init(
         id: String? = nil,
@@ -1140,8 +1139,7 @@ public struct SouvenirDTO: Codable, Sendable {
         gameIconUrl: String? = nil,
         likeCount: Int? = nil,
         likedByMe: Bool? = nil,
-        visibility: String? = nil,
-        gameContentDescriptorIds: [Int]? = nil
+        visibility: String? = nil
     ) {
         self.id = id
         self.imageUrl = imageUrl
@@ -1155,7 +1153,6 @@ public struct SouvenirDTO: Codable, Sendable {
         self.likeCount = likeCount
         self.likedByMe = likedByMe
         self.visibility = visibility
-        self.gameContentDescriptorIds = gameContentDescriptorIds
     }
 }
 

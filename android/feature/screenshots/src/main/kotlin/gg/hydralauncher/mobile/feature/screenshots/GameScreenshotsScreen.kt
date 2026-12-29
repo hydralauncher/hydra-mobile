@@ -57,6 +57,7 @@ import gg.hydralauncher.mobile.core.model.ScreenshotBulkDeleteResult
 import gg.hydralauncher.mobile.core.model.ScreenshotRef
 import gg.hydralauncher.mobile.core.model.ScreenshotSort
 import gg.hydralauncher.mobile.core.model.ref
+import gg.hydralauncher.mobile.core.ui.AdultContentHiddenState
 import gg.hydralauncher.mobile.core.ui.LocalAccountAccess
 import gg.hydralauncher.mobile.core.ui.LocalDisplayPreferences
 import gg.hydralauncher.mobile.core.ui.LocalSnackbarHostState
@@ -131,7 +132,7 @@ internal fun GameScreenshotsScreen(
     Column(Modifier.fillMaxSize().background(HydraColors.Background)) {
         HydraTopAppBar(
             title = stringResource(R.string.screenshots_title),
-            subtitle = state.title,
+            subtitle = state.title.takeUnless { state.adultContentHidden },
             navigationIcon = {
                 HydraTopBarButton(
                     icon = HydraIcons.ArrowBack,
@@ -140,6 +141,10 @@ internal fun GameScreenshotsScreen(
                 )
             },
         )
+        if (state.adultContentHidden) {
+            AdultContentHiddenState(stringResource(R.string.screenshots_back), onBack)
+            return@Column
+        }
         HydraTabRow(
             tabs = listOf(
                 HydraTab(stringResource(R.string.screenshots_tab_mine)),

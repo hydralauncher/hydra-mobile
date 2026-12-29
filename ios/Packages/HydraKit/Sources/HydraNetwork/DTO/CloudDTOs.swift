@@ -2,9 +2,21 @@ import Foundation
 
 public struct CloudSavesUsageDTO: Codable, Sendable {
     public let cloudSaves: [CloudSaveUsageDTO]?
+    public let hiddenAdultGames: HiddenAdultSavesDTO?
 
-    public init(cloudSaves: [CloudSaveUsageDTO]? = nil) {
+    public init(cloudSaves: [CloudSaveUsageDTO]? = nil, hiddenAdultGames: HiddenAdultSavesDTO? = nil) {
         self.cloudSaves = cloudSaves
+        self.hiddenAdultGames = hiddenAdultGames
+    }
+}
+
+public struct HiddenAdultSavesDTO: Codable, Sendable {
+    public let count: Int?
+    public let sizeInBytes: Int64?
+
+    public init(count: Int? = nil, sizeInBytes: Int64? = nil) {
+        self.count = count
+        self.sizeInBytes = sizeInBytes
     }
 }
 

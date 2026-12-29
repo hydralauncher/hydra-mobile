@@ -37,6 +37,7 @@ internal annotation class AuthenticatedClient
 internal object NetworkModule {
 
     private const val UNKNOWN_APP_VERSION = "0.0.0"
+    private const val ADULT_FILTER_HEADER = "Hydra-Adult-Filter"
 
     @Provides
     @Singleton
@@ -44,6 +45,7 @@ internal object NetworkModule {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .addInterceptor(userAgentInterceptor(context))
+        .addInterceptor(adultFilterInterceptor(BuildConfig.HYDRA_API_URL.toHttpUrl().host))
         .apply {
             if (BuildConfig.DEBUG) {
                 addInterceptor(
@@ -62,6 +64,11 @@ internal object NetworkModule {
         return Interceptor { chain ->
             chain.proceed(chain.request().newBuilder().header("User-Agent", userAgent).build())
         }
+    }
+
+    private fun adultFilterInterceptor(apiHost: String) = Interceptor { chain ->
+        val request = chain.request()
+        chain.proceed(if (request.url.host == apiHost) request.newBuilder().header(ADULT_FILTER_HEADER, "1").build() else request)
     }
 
     /** Shares the base client's pool; the auth interceptor goes first so the logger sees the signed request. */

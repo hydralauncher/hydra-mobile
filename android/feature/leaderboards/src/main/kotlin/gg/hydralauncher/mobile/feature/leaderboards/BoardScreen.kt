@@ -77,6 +77,7 @@ import gg.hydralauncher.mobile.core.model.LeaderboardReportContext
 import gg.hydralauncher.mobile.core.model.LeaderboardScope
 import gg.hydralauncher.mobile.core.model.LibraryGame
 import gg.hydralauncher.mobile.core.model.UserSummary
+import gg.hydralauncher.mobile.core.ui.AdultContentHiddenState
 import gg.hydralauncher.mobile.core.ui.GameCover
 import gg.hydralauncher.mobile.core.ui.MedalInk
 import gg.hydralauncher.mobile.core.ui.RankGapMarker
@@ -137,6 +138,10 @@ internal fun BoardScreen(
             onSearchClick = onSearchClick,
             onNotificationsClick = onNotificationsClick,
         ) { BackButton(onBack) }
+        if (state.adultContentHidden) {
+            AdultContentHiddenState(stringResource(R.string.leaderboards_back), onBack)
+            return@Column
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),

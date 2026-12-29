@@ -15,7 +15,7 @@ final class NetworkFriendsRepository: FriendsRepository {
     static let pageSize = 100
     static let accepted = "ACCEPTED"
     static let refused = "REFUSED"
-    static let friendsKey = "friends"
+    static let friendsKey = OfflineStore.friendsKey
     static let gameSessionThrottleMillis: Int64 = 10_000
     static let requestsKey = "friend-requests"
 
@@ -28,6 +28,7 @@ final class NetworkFriendsRepository: FriendsRepository {
     init(
         api: HydraAPI,
         session: any SessionRepository,
+        account: AccountRepository,
         offline: OfflineStore,
         network: any NetworkMonitor,
         friendSignals: FriendSignals = FriendSignals()
@@ -36,10 +37,10 @@ final class NetworkFriendsRepository: FriendsRepository {
         self.session = session
         self.offline = offline
         Task { [self, session, network, friendSignals] in
-            await session.signedIn.collectLatest { signedIn in
+            await StreamCombiner.latest(session.signedIn, account.showsAdultGames, transform: { ($0, $1) }).collectLatest { signedIn, showsAdultGames in
                 self.friendState.send([])
                 self.requestState.send([])
-                if !signedIn { return }
+                if !signedIn || showsAdultGames == nil { return }
                 await self.restore()
                 // Subscribed here, before anything can send a signal this session should see.
                 let signals = friendSignals.signals()

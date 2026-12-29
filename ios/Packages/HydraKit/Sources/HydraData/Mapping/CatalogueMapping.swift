@@ -90,8 +90,7 @@ func detailedGame(
         releaseYear: epic?.releaseYear ?? rawReleaseDate.flatMap(firstFourDigitNumber),
         description: description.map(plainText),
         pegi: steam?.pegiRating(),
-        platform: classic?.platform.nonBlank,
-        isAdultOnly: steam?.contentDescriptors?.ids?.contains(steamAdultOnlySexualContent) == true
+        platform: classic?.platform.nonBlank
     )
 }
 

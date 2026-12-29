@@ -1,9 +1,11 @@
 package gg.hydralauncher.mobile.core.data.network
 
 import gg.hydralauncher.mobile.core.data.di.ApplicationScope
+import gg.hydralauncher.mobile.core.data.repository.AdultContentHiddenException
 import gg.hydralauncher.mobile.core.data.repository.ContentWithheldException
 import gg.hydralauncher.mobile.core.data.repository.NotFoundException
 import gg.hydralauncher.mobile.core.data.repository.ScreenshotsRepository
+import gg.hydralauncher.mobile.core.data.util.isAdultContentHidden
 import gg.hydralauncher.mobile.core.model.Screenshot
 import gg.hydralauncher.mobile.core.model.ScreenshotBulkDeleteResult
 import gg.hydralauncher.mobile.core.model.ScreenshotChange
@@ -42,8 +44,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.HttpException
@@ -65,6 +69,10 @@ internal class NetworkScreenshotsRepository @Inject constructor(
 
     private val cache = object : LinkedHashMap<String, CachedScreenshot>(CACHE_SIZE, CACHE_LOAD_FACTOR, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedScreenshot>) = size > CACHE_SIZE
+    }
+
+    init {
+        scope.launch { account.showsAdultGames.drop(1).collect { synchronized(cache) { cache.clear() } } }
     }
 
     override fun publish(screenshot: Screenshot) {
@@ -235,6 +243,7 @@ internal class NetworkScreenshotsRepository @Inject constructor(
     private suspend inline fun <T> notFoundOn404(block: () -> T): T = try {
         block()
     } catch (error: HttpException) {
+        if (error.isAdultContentHidden) throw AdultContentHiddenException()
         when (error.code()) {
             403, 404 -> throw NotFoundException("Screenshots unavailable (${error.code()})")
             else -> throw error

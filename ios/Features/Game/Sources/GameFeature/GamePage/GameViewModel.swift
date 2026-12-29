@@ -13,6 +13,7 @@ struct GameScreenshotPreview: Sendable, Hashable {
 enum GameUiState {
     case loading
     case notFound
+    case adultContentHidden
     case error
     case success(details: GameDetails, draft: ReviewDraft)
 
@@ -41,7 +42,7 @@ final class GameViewModel {
     var uiState: GameUiState {
         switch details {
         case .loading: .loading
-        case .failed: details.isNotFound ? .notFound : .error
+        case .failed: details.isAdultContentHidden ? .adultContentHidden : details.isNotFound ? .notFound : .error
         case let .loaded(value): .success(details: value, draft: composer.draft)
         }
     }

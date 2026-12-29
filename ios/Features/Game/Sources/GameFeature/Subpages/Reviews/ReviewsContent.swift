@@ -30,6 +30,8 @@ struct ReviewsContent: View {
             switch state {
             case .loading:
                 SubpageLoading()
+            case .adultContentHidden:
+                AdultContentHiddenState()
             case .notFound, .error:
                 SubpageGameError(notFound: state == .notFound, onRetry: model.retry)
             case let .success(page):

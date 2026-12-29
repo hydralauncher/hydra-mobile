@@ -1,28 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ contains content that may not be suitable for all ages. Are you sure you want to continue?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ tiene contenido que puede no ser apto para todas las edades. ¿Seguro que quieres continuar?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ contém conteúdo que pode não ser adequado para todas as idades. Tem certeza de que quer continuar?"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ содержит контент, который может не подходить для всех возрастов. Вы уверены, что хотите продолжить?"
-          }
-        }
-      }
-    },
     "%@ h" : {
       "localizations" : {
         "es" : {
@@ -41,28 +19,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ч"
-          }
-        }
-      }
-    },
-    "%@ may contain content that is not suitable for all ages. Are you sure you want to view this souvenir?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ puede tener contenido no apto para todas las edades. ¿Seguro que quieres ver este recuerdo?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ pode conter conteúdo que não é adequado para todas as idades. Tem certeza de que quer ver esta lembrança?"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ может содержать контент, который не подходит для всех возрастов. Вы уверены, что хотите посмотреть этот сувенир?"
           }
         }
       }
@@ -426,6 +382,106 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld голоса против"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld games aren't available in the app" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld game isn't available in the app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld games aren't available in the app"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld de juegos no están disponibles en la app"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld juego no está disponible en la app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld juegos no están disponibles en la app"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld de jogos não estão disponíveis no app"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld jogo não está disponível no app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld jogos não estão disponíveis no app"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld игры недоступны в приложении"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld игр недоступно в приложении"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld игра недоступна в приложении"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld игры недоступны в приложении"
                 }
               }
             }
@@ -1043,6 +1099,50 @@
         }
       }
     },
+    "18+ games are hidden. You can change this in your account settings on app.hydralauncher.gg." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los juegos 18+ están ocultos. Puedes cambiarlo en los ajustes de tu cuenta en app.hydralauncher.gg."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jogos 18+ estão ocultos. Você pode mudar isso nas configurações da sua conta em app.hydralauncher.gg."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Игры 18+ скрыты. Это можно изменить в настройках аккаунта на app.hydralauncher.gg."
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atrás"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назад"
+          }
+        }
+      }
+    },
     "Bronze" : {
       "localizations" : {
         "es" : {
@@ -1127,28 +1227,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Закрыть"
-          }
-        }
-      }
-    },
-    "Continue" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Продолжить"
           }
         }
       }
@@ -1413,28 +1491,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Действия с игрой"
-          }
-        }
-      }
-    },
-    "Go back" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voltar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Назад"
           }
         }
       }
@@ -2451,24 +2507,24 @@
         }
       }
     },
-    "This game contains inappropriate content" : {
+    "This game isn't available in the app" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este juego tiene contenido inapropiado"
+            "value" : "Este juego no está disponible en la app"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este jogo contém conteúdo inapropriado"
+            "value" : "Este jogo não está disponível no app"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эта игра содержит контент для взрослых"
+            "value" : "Эта игра недоступна в приложении"
           }
         }
       }
@@ -2513,28 +2569,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Время в игре обновлено вручную"
-          }
-        }
-      }
-    },
-    "This souvenir may contain inappropriate content" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este recuerdo puede tener contenido inapropiado"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta lembrança pode conter conteúdo inapropriado"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этот сувенир может содержать контент для взрослых"
           }
         }
       }

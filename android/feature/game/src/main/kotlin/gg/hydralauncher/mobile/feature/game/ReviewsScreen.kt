@@ -56,6 +56,7 @@ import gg.hydralauncher.mobile.core.designsystem.theme.HydraColors
 import gg.hydralauncher.mobile.core.model.ReviewSort
 import gg.hydralauncher.mobile.core.model.ReviewSummary
 import gg.hydralauncher.mobile.core.model.UserSummary
+import gg.hydralauncher.mobile.core.ui.AdultContentHiddenState
 import gg.hydralauncher.mobile.core.ui.LocalAccountAccess
 import gg.hydralauncher.mobile.core.ui.LocalSnackbarHostState
 import gg.hydralauncher.mobile.core.ui.ReviewActions
@@ -159,6 +160,13 @@ internal fun ReviewsContent(
         when (uiState) {
             ReviewsUiState.Loading -> {
                 SubpageLoading()
+                GameTopBar(title = "", onBack = onBack)
+            }
+
+            ReviewsUiState.AdultContentHidden -> {
+                Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = HydraTopBar.Height)) {
+                    AdultContentHiddenState(stringResource(R.string.game_back), onBack)
+                }
                 GameTopBar(title = "", onBack = onBack)
             }
 

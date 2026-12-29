@@ -11,7 +11,7 @@
 // Android's game page has no collections or share actions, so there's no `game.collections`.
 //
 // `-HydraGameFixture <name>` reshapes the fake game: `full` (trailer, logo, languages,
-// requirements, in the library), `bare` (nothing optional), `mature`, `classic`, `prompt` (the
+// requirements, in the library), `bare` (nothing optional), `classic`, `prompt` (the
 // review prompt), `loading`, `error`, `notFound`. The fake details follow the fake library and
 // session, so "Add to library" is `-HydraSignedOut YES` (nothing is in a guest's library) or removing
 // the game in the options. Add `-HydraOffline YES` for no network, `-HydraGameScroll <points>` to see further

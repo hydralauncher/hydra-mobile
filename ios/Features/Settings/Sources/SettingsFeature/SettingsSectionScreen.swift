@@ -143,11 +143,13 @@ struct SettingsSectionContent: View {
                 options: TrailerAutoplay.allCases.map { ($0, $0.label) }, current: display.autoplayTrailers,
                 onSelect: model.setAutoplayTrailers
             )
-            SettingsSwitchRow(
-                icon: .eyeOff, title: String(localized: "Disable mature content alert", bundle: #bundle),
-                subtitle: String(localized: "Skip the warning on adult game pages and souvenirs", bundle: #bundle),
-                isOn: Binding(get: { display.disableMatureContentAlert }, set: model.setDisableMatureContentAlert)
+            SettingsRowLabel(
+                icon: .eyeOff, title: String(localized: "18+ games", bundle: #bundle),
+                subtitle: model.showsAdultGames
+                    ? String(localized: "Shown. Change this in your account settings on app.hydralauncher.gg", bundle: #bundle)
+                    : String(localized: "Hidden. Change this in your account settings on app.hydralauncher.gg", bundle: #bundle)
             )
+            .accessibilityElement(children: .combine)
             if state.screenshotsEnabled {
                 SettingsSwitchRow(
                     icon: .image, title: String(localized: "Hide community screenshots on game pages", bundle: #bundle),

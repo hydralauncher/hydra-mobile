@@ -64,6 +64,7 @@ public final class NetworkCatalogueRepository: CatalogueRepository, Sendable {
         let state = state
         let signedIn = account.signedIn
         let me = account.me
+        let showsAdultGames = account.showsAdultGames
         observers = [
             Task {
                 var first = true
@@ -73,6 +74,11 @@ public final class NetworkCatalogueRepository: CatalogueRepository, Sendable {
                         continue
                     }
                     state.forgetAccount()
+                }
+            },
+            Task {
+                for await _ in showsAdultGames.dropFirst() {
+                    state.forgetGames()
                 }
             },
             Task {
@@ -101,7 +107,11 @@ public final class NetworkCatalogueRepository: CatalogueRepository, Sendable {
         let year = String(Calendar.current.component(.year, from: Date()))
         let lists = ["hidden_gems", year, "top250", "most_played"]
         let steam250 = steam250
-        return try await state.surprise.next {
+        return try await state.surprise.next(accepting: { [api, account] objectId in
+            if account.currentShowsAdultGames == true { return true }
+            guard case let .failure(error) = try await attemptResult({ try await api.assets(shop: "steam", objectId: objectId) }) else { return true }
+            return !error.isAdultContentHidden
+        }) {
             try await withThrowingTaskGroup(of: (Int, [String]?).self) { group in
                 for (index, list) in lists.enumerated() {
                     group.addTask { (index, try await attempt { steam250AppIds(try await steam250.list(list: list)) }) }
