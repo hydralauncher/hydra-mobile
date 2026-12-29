@@ -298,6 +298,10 @@ extension NetworkCatalogueRepository {
     }
 }
 
+extension SteamAppDetailsDTO {
+    var isAdult: Bool { contentDescriptors?.ids?.contains { $0 == 3 || $0 == 4 } == true }
+}
+
 /// The requests of one game page; offline, the copy saved on the last visit stands in for each.
 private struct DetailsParts: Sendable {
     let repository: NetworkCatalogueRepository
@@ -336,13 +340,10 @@ private struct DetailsParts: Sendable {
         return (assets, store)
     }
 
-    private static let steamAdultContent: Set = [3, 4]
-
     private func steamStore(followsMarks: Bool) async throws -> SteamAppDetailsDTO? {
         if shop != "steam" { return nil }
         @Sendable func visible(_ details: SteamAppDetailsDTO?) throws -> SteamAppDetailsDTO? {
-            let isAdult = (details?.contentDescriptors?.ids ?? []).contains { Self.steamAdultContent.contains($0) }
-            if followsMarks, isAdult { throw AdultContentHiddenError() }
+            if followsMarks, details?.isAdult == true { throw AdultContentHiddenError() }
             return details
         }
         let steamLocale = steamLanguage(locale: repository.locale)

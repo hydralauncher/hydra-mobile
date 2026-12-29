@@ -69,6 +69,7 @@ public final class RemoteImageLoader: Sendable {
     private let animations = RequestCoalescer<String, RemoteAnimatedImage?>()
     /// Disk keys whose bytes turned out to be an animation when their still decoded.
     private let animatedKeys = Mutex<Set<String>>([])
+    private let timesCleared = Mutex(0)
 
     public init(
         memory: RemoteImageMemoryCache = RemoteImageMemoryCache(),
@@ -78,6 +79,18 @@ public final class RemoteImageLoader: Sendable {
         self.memory = memory
         self.disk = disk
         self.fetcher = fetcher
+    }
+
+    public func clearCaches() {
+        timesCleared.withLock { count in
+            count += 1
+            memory.removeAll()
+            disk.removeAll()
+        }
+    }
+
+    private func store(unlessClearedSince count: Int, _ write: () -> Void) {
+        timesCleared.withLock { if $0 == count { write() } }
     }
 
     /// The decoded image if it's in memory: lets a view show it on its first frame.
@@ -91,15 +104,18 @@ public final class RemoteImageLoader: Sendable {
         let key = request.memoryKey
         if let image = memory.image(forKey: key) { return image }
         return try await images.value(for: key) { [self] in
+            let cleared = timesCleared.withLock { $0 }
             if let image = memory.image(forKey: key) { return image }
             if let data = disk.data(for: request), let image = await decodeStill(data, for: request) {
-                memory.insert(image, forKey: key)
+                store(unlessClearedSince: cleared) { memory.insert(image, forKey: key) }
                 return image
             }
             let (data, response) = try await fetch(request.url)
             guard let image = await decodeStill(data, for: request) else { throw RemoteImageError.undecodable }
-            disk.store(data, response: response, for: request)
-            memory.insert(image, forKey: key)
+            store(unlessClearedSince: cleared) {
+                disk.store(data, response: response, for: request)
+                memory.insert(image, forKey: key)
+            }
             return image
         }
     }
@@ -151,20 +167,21 @@ public final class RemoteImageLoader: Sendable {
         let key = request.memoryKey
         if let cached = memory.animation(forKey: key), cached.covers(longSide) { return cached }
         return try await animations.value(for: "\(key)@\(longSide)") { [self] in
+            let cleared = timesCleared.withLock { $0 }
             if let cached = memory.animation(forKey: key), cached.covers(longSide) { return cached }
             let data: Data
             if let onDisk = disk.data(for: request) {
                 data = onDisk
             } else {
                 let (fetched, response) = try await fetch(request.url)
-                disk.store(fetched, response: response, for: request)
+                store(unlessClearedSince: cleared) { disk.store(fetched, response: response, for: request) }
                 data = fetched
             }
             guard let animation = await Self.decodeAnimation(data, longSide: longSide, budget: memory.animationBudget) else {
                 try Task.checkCancellation()
                 return nil
             }
-            memory.insert(animation, forKey: key)
+            store(unlessClearedSince: cleared) { memory.insert(animation, forKey: key) }
             return animation
         }
     }
@@ -179,9 +196,10 @@ public final class RemoteImageLoader: Sendable {
     public func download(_ request: RemoteImageRequest) async throws {
         if disk.contains(request) { return }
         _ = try await downloads.value(for: request.key) { [self] in
+            let cleared = timesCleared.withLock { $0 }
             if disk.contains(request) { return true }
             let (data, response) = try await fetch(request.url)
-            disk.store(data, response: response, for: request)
+            store(unlessClearedSince: cleared) { disk.store(data, response: response, for: request) }
             return true
         }
     }

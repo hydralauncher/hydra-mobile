@@ -76,22 +76,25 @@ internal class NetworkScreenshotsRepository @Inject constructor(
     }
 
     override fun publish(screenshot: Screenshot) {
-        keep(listOf(screenshot), account.me.value?.id)
+        val key = cacheKey(screenshot.owner.id, screenshot.id)
+        synchronized(cache) { cache[key]?.let { cache[key] = CachedScreenshot(it.viewer, screenshot) } }
         changeEvents.tryEmit(ScreenshotChange.Updated(screenshot))
     }
 
     override fun cached(ownerId: String, screenshotId: String): Screenshot? {
         val entry = synchronized(cache) { cache[cacheKey(ownerId, screenshotId)] } ?: return null
-        return entry.screenshot.takeIf { entry.viewerId == account.me.value?.id }
+        return entry.screenshot.takeIf { entry.viewer == Viewer(account.me.value?.id, account.showsAdultGames.value) }
     }
 
-    private fun keep(screenshots: List<Screenshot>, viewerId: String?) {
+    private suspend fun viewer() = Viewer(myId(), account.showsAdultGames.value)
+
+    private fun keep(screenshots: List<Screenshot>, viewer: Viewer) {
         synchronized(cache) {
-            screenshots.forEach { cache[cacheKey(it.owner.id, it.id)] = CachedScreenshot(viewerId, it) }
+            screenshots.forEach { cache[cacheKey(it.owner.id, it.id)] = CachedScreenshot(viewer, it) }
         }
     }
 
-    private fun ScreenshotPage.kept(viewerId: String?): ScreenshotPage = also { keep(screenshots, viewerId) }
+    private fun ScreenshotPage.kept(viewer: Viewer): ScreenshotPage = also { keep(screenshots, viewer) }
 
     override suspend fun userScreenshots(
         userId: String,
@@ -99,8 +102,8 @@ internal class NetworkScreenshotsRepository @Inject constructor(
         game: ScreenshotGameFilter?,
         cursor: String?,
     ): ScreenshotPage {
-        val viewerId = myId()
-        return visibleScreenshotPage(cursor, viewerId) { from ->
+        val viewer = viewer()
+        return visibleScreenshotPage(cursor, viewer.id) { from ->
             notFoundOn404 {
                 api.userScreenshots(
                     userId = userId,
@@ -110,7 +113,7 @@ internal class NetworkScreenshotsRepository @Inject constructor(
                     objectId = game?.objectId,
                 )
             }
-        }.kept(viewerId)
+        }.kept(viewer)
     }
 
     override suspend fun userScreenshotGames(userId: String): List<ScreenshotGameFilter> =
@@ -119,18 +122,18 @@ internal class NetworkScreenshotsRepository @Inject constructor(
         }
 
     override suspend fun screenshot(ownerId: String, screenshotId: String): Screenshot {
-        val viewerId = myId()
-        val screenshot = notFoundOn404 { api.screenshot(ownerId, screenshotId) }.toModel(viewerId)
+        val viewer = viewer()
+        val screenshot = notFoundOn404 { api.screenshot(ownerId, screenshotId) }.toModel(viewer.id)
         if (screenshot.isWithheld) throw ContentWithheldException("Screenshot $screenshotId is sensitive")
-        return screenshot.also { keep(listOf(it), viewerId) }
+        return screenshot.also { keep(listOf(it), viewer) }
     }
 
     override suspend fun gameScreenshots(gameId: String, sort: ScreenshotSort, cursor: String?): ScreenshotPage {
         val shop = gameId.substringBefore(':')
         val objectId = gameId.substringAfter(':')
-        val viewerId = myId()
-        return visibleScreenshotPage(cursor, viewerId) { from -> api.gameScreenshots(shop, objectId, sort.apiValue, from) }
-            .kept(viewerId)
+        val viewer = viewer()
+        return visibleScreenshotPage(cursor, viewer.id) { from -> api.gameScreenshots(shop, objectId, sort.apiValue, from) }
+            .kept(viewer)
     }
 
     override suspend fun myGameScreenshots(gameId: String, cursor: String?): ScreenshotPage? {
@@ -396,6 +399,8 @@ private const val CACHE_LOAD_FACTOR = 0.75f
 
 private fun cacheKey(ownerId: String, screenshotId: String) = "$ownerId/$screenshotId"
 
-private class CachedScreenshot(val viewerId: String?, val screenshot: Screenshot)
+private data class Viewer(val id: String?, val showsAdultGames: Boolean?)
+
+private class CachedScreenshot(val viewer: Viewer, val screenshot: Screenshot)
 private const val HIDDEN = "hidden"
 private const val GAME_DELETION_RATE_LIMITED = "screenshots/game-deletion-rate-limited"

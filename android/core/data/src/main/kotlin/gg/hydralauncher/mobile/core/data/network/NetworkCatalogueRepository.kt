@@ -174,13 +174,17 @@ internal class NetworkCatalogueRepository @Inject constructor(
                 surpriseIndex = 0
             }
             val objectId = surprisePool[surpriseIndex++]
-            if (account.showsAdultGames.value == true || !isAdultContentHidden("steam", objectId)) return@withLock "steam:$objectId"
+            if (account.showsAdultGames.value == true || !isHiddenOnSteam(objectId)) return@withLock "steam:$objectId"
         }
         null
     }
 
-    private suspend fun isAdultContentHidden(shop: String, objectId: String): Boolean =
-        attemptResult { api.assets(shop, objectId) }.exceptionOrNull()?.isAdultContentHidden == true
+    private suspend fun isHiddenOnSteam(objectId: String): Boolean {
+        val listed = attemptResult { api.assets("steam", objectId) }
+        if (listed.exceptionOrNull()?.isAdultContentHidden == true) return true
+        if (listed.getOrNull() != null) return false
+        return attempt { steam.appDetails(objectId, steamLanguage())[objectId]?.data }?.isAdult == true
+    }
 
     /** Every review loaded this session, so a thread opens without another request. */
     private val knownReviews = ConcurrentHashMap<String, Review>()

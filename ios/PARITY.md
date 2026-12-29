@@ -87,7 +87,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 - [x] ⚠︎ On foreground the account is read again (`GET /profile/me`), so a change to "Show 18+ games" made on the web shows up; a failed read keeps the last known value — `HydraAppViewModel.kt`, `AccountRepository.kt`
 - [x] ⚠︎ `Hydra-Adult-Filter: 1` on every Hydra API request, guests and token refresh included, and on no other host (Steam, steam250, upload addresses, images) — `NetworkModule.kt`
 - [x] ⚠︎ When the setting changes, or someone else signs in with another value: saved copies with games in them are deleted and in-flight answers are dropped, the library, friends and catalogue load again, and navigation goes back to a fresh Home — `AccountRepository.kt`, `OfflineStore.kt`, `HydraApp.kt`
-- [ ] Turning 18+ games off also clears the delivered notifications and the image cache — `ImagePrefetcher.kt`
+- [x] Turning 18+ games off also clears the delivered notifications and the image cache — `ImagePrefetcher.kt`
 - [x] Launch waits for the saved account, so a restart draws the right games at once — `HydraAppViewModel.kt`
 - [ ] Offline banner shows `offline_banner` "You're offline · showing saved data" with wifi-off icon (16 dp) on `SurfaceHigh` strip; fade + expand/shrink from bottom — `OfflineBanner.kt:28`
   ↳ iOS: same text and wifi-off icon, fading and moving up from the bottom, but in a glass capsule rather than a `SurfaceHigh` strip (canvas)

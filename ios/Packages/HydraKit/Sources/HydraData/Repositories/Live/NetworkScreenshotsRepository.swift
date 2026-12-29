@@ -49,36 +49,45 @@ public final class NetworkScreenshotsRepository: ScreenshotsRepository {
     public var changes: AsyncStream<ScreenshotChange> { changeEvents.stream() }
 
     public func publish(screenshot: Screenshot) {
-        keep([screenshot], viewerId: account.currentMe?.id)
+        let key = Self.cacheKey(screenshot.owner.id, screenshot.id)
+        cache.withLock { cache in
+            guard let entry = cache.get(key) else { return }
+            cache.put(key, CachedScreenshot(viewer: entry.viewer, screenshot: screenshot))
+        }
         changeEvents.emit(.updated(screenshot: screenshot))
     }
 
     public func cached(ownerId: String, screenshotId: String) -> Screenshot? {
         guard let entry = cache.withLock({ $0.get(Self.cacheKey(ownerId, screenshotId)) }) else { return nil }
-        return entry.viewerId == account.currentMe?.id ? entry.screenshot : nil
+        return entry.viewer == Viewer(id: account.currentMe?.id, showsAdultGames: account.currentShowsAdultGames) ? entry.screenshot : nil
     }
 
-    private func keep(_ screenshots: [Screenshot], viewerId: String?) {
+    private func viewer() async throws -> Viewer {
+        let id = try await myId()
+        return Viewer(id: id, showsAdultGames: account.currentShowsAdultGames)
+    }
+
+    private func keep(_ screenshots: [Screenshot], viewer: Viewer) {
         cache.withLock { cache in
             for screenshot in screenshots {
-                cache.put(Self.cacheKey(screenshot.owner.id, screenshot.id), CachedScreenshot(viewerId: viewerId, screenshot: screenshot))
+                cache.put(Self.cacheKey(screenshot.owner.id, screenshot.id), CachedScreenshot(viewer: viewer, screenshot: screenshot))
             }
         }
     }
 
-    private func kept(_ page: ScreenshotPage, viewerId: String?) -> ScreenshotPage {
-        keep(page.screenshots, viewerId: viewerId)
+    private func kept(_ page: ScreenshotPage, viewer: Viewer) -> ScreenshotPage {
+        keep(page.screenshots, viewer: viewer)
         return page
     }
 
     public func userScreenshots(userId: String, sort: ScreenshotSort, game: ScreenshotGameFilter?, cursor: String?) async throws -> ScreenshotPage {
-        let viewerId = try await myId()
-        let page = try await visibleScreenshotPage(cursor: cursor, viewerId: viewerId) { from in
+        let viewer = try await viewer()
+        let page = try await visibleScreenshotPage(cursor: cursor, viewerId: viewer.id) { from in
             try await Self.notFoundOn404 {
                 try await self.api.userScreenshots(userId: userId, sort: sort.apiValue, cursor: from, shop: game?.shop, objectId: game?.objectId)
             }
         }
-        return kept(page, viewerId: viewerId)
+        return kept(page, viewer: viewer)
     }
 
     public func userScreenshotGames(userId: String) async throws -> [ScreenshotGameFilter] {
@@ -88,21 +97,21 @@ public final class NetworkScreenshotsRepository: ScreenshotsRepository {
     }
 
     public func screenshot(ownerId: String, screenshotId: String) async throws -> Screenshot {
-        let viewerId = try await myId()
-        let screenshot = try await Self.notFoundOn404 { try await api.screenshot(userId: ownerId, id: screenshotId) }.toModel(myId: viewerId)
+        let viewer = try await viewer()
+        let screenshot = try await Self.notFoundOn404 { try await api.screenshot(userId: ownerId, id: screenshotId) }.toModel(myId: viewer.id)
         if screenshot.isWithheld { throw ContentWithheldError("Screenshot \(screenshotId) is sensitive") }
-        keep([screenshot], viewerId: viewerId)
+        keep([screenshot], viewer: viewer)
         return screenshot
     }
 
     public func gameScreenshots(gameId: String, sort: ScreenshotSort, cursor: String?) async throws -> ScreenshotPage {
         let shop = gameId.substringBefore(":")
         let objectId = Self.substringAfterColon(gameId)
-        let viewerId = try await myId()
-        let page = try await visibleScreenshotPage(cursor: cursor, viewerId: viewerId) { from in
+        let viewer = try await viewer()
+        let page = try await visibleScreenshotPage(cursor: cursor, viewerId: viewer.id) { from in
             try await self.api.gameScreenshots(shop: shop, objectId: objectId, sort: sort.apiValue, cursor: from)
         }
-        return kept(page, viewerId: viewerId)
+        return kept(page, viewer: viewer)
     }
 
     public func myGameScreenshots(gameId: String, cursor: String?) async throws -> ScreenshotPage? {
@@ -292,8 +301,13 @@ public final class NetworkScreenshotsRepository: ScreenshotsRepository {
     }
 }
 
+private struct Viewer: Equatable {
+    let id: String?
+    let showsAdultGames: Bool?
+}
+
 private struct CachedScreenshot: Sendable {
-    let viewerId: String?
+    let viewer: Viewer
     let screenshot: Screenshot
 }
 
