@@ -273,6 +273,8 @@ private fun HydraMainContent(viewModel: HydraAppViewModel) {
                                 if (initialState.destination.hasRoute(SearchRoute::class)) SearchFadeIn else NavMotion.popEnter(this)
                             },
                         ) {
+                            val openedShowingAdultGames by rememberSaveable { mutableStateOf(showsAdultGames) }
+                            if (openedShowingAdultGames != showsAdultGames) return@composable
                             ProvideNavTransition {
                                 HydraTabsShell(
                                     destinations = destinations,
