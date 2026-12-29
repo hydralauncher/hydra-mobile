@@ -19,6 +19,7 @@ public struct MeDTO: Codable, Sendable {
     public let screenshotsVisibility: String?
     public let screenshotCommentsPolicy: String?
     public let allowCloudGifts: Bool?
+    public let showAdultGames: Bool?
 
     public init(
         id: String,
@@ -34,7 +35,8 @@ public struct MeDTO: Codable, Sendable {
         souvenirsVisibility: String? = nil,
         screenshotsVisibility: String? = nil,
         screenshotCommentsPolicy: String? = nil,
-        allowCloudGifts: Bool? = nil
+        allowCloudGifts: Bool? = nil,
+        showAdultGames: Bool? = nil
     ) {
         self.id = id
         self.username = username
@@ -50,6 +52,7 @@ public struct MeDTO: Codable, Sendable {
         self.screenshotsVisibility = screenshotsVisibility
         self.screenshotCommentsPolicy = screenshotCommentsPolicy
         self.allowCloudGifts = allowCloudGifts
+        self.showAdultGames = showAdultGames
     }
 }
 
@@ -247,6 +250,7 @@ public struct LibraryChangesDTO: Codable, Sendable {
     public let total: Int
     public let syncedAt: String
     public let nextCursor: String?
+    public let hiddenAdultGames: Int?
 }
 
 public struct RemovedLibraryGameDTO: Codable, Sendable {

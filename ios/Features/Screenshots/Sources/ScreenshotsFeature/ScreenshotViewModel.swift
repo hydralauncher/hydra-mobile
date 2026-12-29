@@ -9,6 +9,7 @@ enum ScreenshotLoad: Equatable {
     case loading
     case unavailable
     case withheld
+    case adultContentHidden
     case error
     case ready(Screenshot)
 
@@ -175,7 +176,7 @@ final class ScreenshotViewModel {
             } catch is NotFoundError {
                 result = .unavailable
             } catch {
-                result = .error
+                result = error.isAdultContentHidden ? .adultContentHidden : .error
             }
             if quietly && loadVersion != startedAt {
                 if let current { repository.publish(screenshot: current) }

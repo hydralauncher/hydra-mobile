@@ -27,6 +27,9 @@ struct AchievementsContent: View {
             case .loading:
                 SubpageLoading()
                     .subpageNavigation(title: String(localized: "Achievements", bundle: #bundle), bar: nil)
+            case .adultContentHidden:
+                AdultContentHiddenState()
+                    .subpageNavigation(title: String(localized: "Achievements", bundle: #bundle), bar: nil)
             case .notFound, .error:
                 SubpageGameError(notFound: state == .notFound, onRetry: model.retry)
                     .subpageNavigation(title: String(localized: "Achievements", bundle: #bundle), bar: nil)

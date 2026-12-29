@@ -10,6 +10,7 @@ let catalogueMinPageSize = 5
 let catalogueMaxPageSize = 100
 let catalogueMaxReviewLookupPages = 5
 let catalogueSurpriseLists = 4
+let catalogueSurpriseAttempts = 5
 let catalogueCombinedTimeoutMillis = 5_000
 let catalogueSteamDescriptionsTimeoutMillis = 4_000
 let catalogueSubscriptionRequired = "subscription/active-subscription-required"
@@ -48,6 +49,7 @@ struct CatalogueRemoteDetails: Sendable {
     var protonDb: ProtonDbRating?
     var requirements: SystemRequirements?
     var regions: [GameRegion]
+    var showsAdultGames: Bool?
     var fetchedAt: Int64
 }
 
@@ -130,7 +132,7 @@ actor CatalogueSurpriseDeck {
     }
 
     /// `load` fetches every list in parallel; a list that failed is nil.
-    func next(load: @Sendable () async throws -> [[String]?]) async throws -> String? {
+    func next(accepting: @Sendable (String) async throws -> Bool, load: @Sendable () async throws -> [[String]?]) async throws -> String? {
         await lock()
         defer { unlock() }
         if pool.isEmpty || listsLoaded < catalogueSurpriseLists {
@@ -143,12 +145,16 @@ actor CatalogueSurpriseDeck {
             }
         }
         if pool.isEmpty { return nil }
-        if index >= pool.count {
-            pool = pool.shuffled()
-            index = 0
+        for _ in 0..<catalogueSurpriseAttempts {
+            if index >= pool.count {
+                pool = pool.shuffled()
+                index = 0
+            }
+            let objectId = pool[index]
+            index += 1
+            if try await accepting(objectId) { return "steam:\(objectId)" }
         }
-        defer { index += 1 }
-        return "steam:\(pool[index])"
+        return nil
     }
 }
 
@@ -170,6 +176,13 @@ final class CatalogueState: Sendable {
         unlocks.withLock { $0.removeAll() }
         knownReviews.withLock { $0.removeAll() }
         updatedReviews.send([:])
+    }
+
+    func forgetGames() {
+        forgetAccount()
+        cardStats.withLock { $0 = CatalogueCardStatsCache() }
+        filterOptions.withLock { $0.removeAll() }
+        classicsFilters.withLock { $0 = nil }
     }
 }
 

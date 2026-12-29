@@ -269,16 +269,15 @@ private struct GroupHeader: View {
 }
 
 /// A square thumbnail: a souvenir's tier border and trophy, a screenshot's visibility badge, and
-/// the mature or spoiler cover.
+/// the spoiler cover.
 private struct GalleryTile: View {
     let item: GalleryItem
     let onClick: @MainActor () -> Void
-    @Environment(\.displayPreferences) private var display
 
     var body: some View {
         let souvenir = item.souvenirValue
         let screenshot = item.screenshotValue
-        let covered = (souvenir?.isAdultOnly == true && !display.disableMatureContentAlert) || screenshot?.isSpoiler == true
+        let covered = screenshot?.isSpoiler == true
         let label = souvenir?.achievementName ?? screenshot.map(screenshotGameTitle) ?? ""
         Button(action: onClick) {
             Color.clear

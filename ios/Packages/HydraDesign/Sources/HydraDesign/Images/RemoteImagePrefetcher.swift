@@ -79,8 +79,13 @@ public final class RemoteImagePrefetcher: Sendable {
             if !done {
                 done = (try? await loader.download(request)) != nil
             }
-            if done { _ = fetched.withLock { $0.insert(url) } }
+            if done { fetched.withLock { if !Task.isCancelled { $0.insert(url) } } }
         }
+    }
+
+    public func forgetImages() {
+        fetched.withLock { $0.removeAll() }
+        loader.clearCaches()
     }
 
     /// Flattens URL groups in priority order, dropping missing, blank and repeated URLs.

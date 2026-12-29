@@ -63,10 +63,11 @@ private struct CloudSavesContent: View {
         }
     }
 
-    private func list(_ games: [CloudGame], subscription: CloudSubscription?) -> some View {
-        ScrollView {
+    private func list(_ saves: CloudGames, subscription: CloudSubscription?) -> some View {
+        let games = saves.games
+        return ScrollView {
             LazyVStack(spacing: 8) {
-                CloudSummary(games: games, subscription: subscription)
+                CloudSummary(saves: saves, subscription: subscription)
                 CloudPcNote()
                 CloudSectionTitle(title: String(localized: "Your games", bundle: #bundle), count: "\(games.count)")
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,6 +78,7 @@ private struct CloudSavesContent: View {
                 ForEach(games, id: \.listId) { game in
                     CloudGameCard(game: game)
                 }
+                if saves.hiddenAdultGames > 0 { HiddenAdultGamesNote(count: saves.hiddenAdultGames) }
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)

@@ -147,7 +147,6 @@ public struct Souvenir: Sendable, Hashable {
     /// Achievements unlocked in the same moment, besides the main one.
     public var otherAchievements: Int
     public var visibility: ProfileVisibility?
-    public var isAdultOnly: Bool
     public var gameIconUrl: String?
 
     public init(
@@ -165,7 +164,6 @@ public struct Souvenir: Sendable, Hashable {
         isPlatinum: Bool = false,
         otherAchievements: Int = 0,
         visibility: ProfileVisibility? = nil,
-        isAdultOnly: Bool = false,
         gameIconUrl: String? = nil
     ) {
         self.id = id
@@ -182,7 +180,6 @@ public struct Souvenir: Sendable, Hashable {
         self.isPlatinum = isPlatinum
         self.otherAchievements = otherAchievements
         self.visibility = visibility
-        self.isAdultOnly = isAdultOnly
         self.gameIconUrl = gameIconUrl
     }
 }

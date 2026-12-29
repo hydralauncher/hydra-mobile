@@ -20,7 +20,6 @@ public struct Game: Sendable, Hashable {
     /// LaunchBox console for classics, e.g. "Sony Playstation 2"; nil for PC games or when unknown.
     public var platform: String?
     public var hasRecompilation: Bool
-    public var isAdultOnly: Bool
 
     public init(
         id: String,
@@ -37,8 +36,7 @@ public struct Game: Sendable, Hashable {
         description: String? = nil,
         pegi: PegiRating? = nil,
         platform: String? = nil,
-        hasRecompilation: Bool = false,
-        isAdultOnly: Bool = false
+        hasRecompilation: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -55,7 +53,6 @@ public struct Game: Sendable, Hashable {
         self.pegi = pegi
         self.platform = platform
         self.hasRecompilation = hasRecompilation
-        self.isAdultOnly = isAdultOnly
     }
 
     /// Everything before the first `:`, or the whole id when there is none (Kotlin's `substringBefore`).

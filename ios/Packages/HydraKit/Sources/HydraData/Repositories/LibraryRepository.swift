@@ -15,6 +15,7 @@ public protocol LibraryRepository: Sendable {
     func games() -> AsyncStream<[LibraryGame]>
     /// Kotlin's `collections: Flow`; replays the current list.
     func collections() -> AsyncStream<[GameCollection]>
+    func hiddenAdultGames() -> AsyncStream<Int>
     func isInLibrary(gameId: String) -> AsyncStream<Bool>
     func addToLibrary(game: Game) async throws -> Bool
     func removeFromLibrary(gameId: String) async throws -> Bool

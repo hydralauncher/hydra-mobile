@@ -8,7 +8,9 @@ import gg.hydralauncher.mobile.core.data.repository.SessionRepository
 import gg.hydralauncher.mobile.core.network.HydraApi
 import gg.hydralauncher.mobile.core.network.model.MeDto
 import gg.hydralauncher.mobile.core.network.model.UpdateProfileRequestDto
+import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -16,8 +18,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.serializer
 import retrofit2.HttpException
 
@@ -37,6 +42,14 @@ internal class AccountRepository @Inject constructor(
 
     private val confirmedMembershipState = MutableStateFlow<Boolean?>(null)
 
+    private val showsAdultGamesState = MutableStateFlow<Boolean?>(null)
+
+    private val applying = Mutex()
+
+    private val asked = AtomicLong()
+
+    private var applied = 0L
+
     @Volatile private var languageSynced = false
 
     /** Null when signed out, or signed in but never loaded on this device. */
@@ -44,20 +57,30 @@ internal class AccountRepository @Inject constructor(
 
     val confirmedMembership: StateFlow<Boolean?> = confirmedMembershipState.asStateFlow()
 
+    val showsAdultGames: StateFlow<Boolean?> = showsAdultGamesState.asStateFlow()
+
     val signedIn: StateFlow<Boolean> get() = session.signedIn
 
     init {
         scope.launch {
+            session.restored.first { it }
             session.signedIn.collectLatest { signedIn ->
-                state.value = null
-                confirmedMembershipState.value = null
-                languageSynced = false
+                applying.withLock { restore(signedIn) }
                 if (!signedIn) return@collectLatest
-                offline.read(Shelf.Account, KEY, MeDto.serializer())?.let { state.value = it }
                 refresh()
                 network.whenBackOnline { refresh() }
             }
         }
+    }
+
+    private suspend fun restore(signedIn: Boolean) {
+        state.value = null
+        confirmedMembershipState.value = null
+        languageSynced = false
+        val saved = if (signedIn) offline.read(Shelf.Account, KEY, MeDto.serializer()) else null
+        if (saved != null && saved.showAdultGames == null) offline.forgetGames()
+        state.value = saved
+        showsAdultGamesState.value = saved?.showAdultGames == true
     }
 
     /** The account, loading it first if it hasn't been yet; null when that fails or signed out. */
@@ -65,11 +88,26 @@ internal class AccountRepository @Inject constructor(
 
     /** The account from the API, or the saved copy when offline. */
     suspend fun refresh(): MeDto? {
-        var fresh = true
-        return attempt { offline.fetch(Shelf.Account, KEY, MeDto.serializer(), onFallback = { fresh = false }) { api.me() } }?.also {
-            state.value = it
-            if (fresh) confirmedMembershipState.value = it.cloudSubscription()?.active == true
-            syncLanguage(it)
+        if (!session.signedIn.value) return null
+        val number = asked.incrementAndGet()
+        val since = offline.generation(Shelf.Account, KEY)
+        val answer = attemptResult { api.me() }.getOrElse { failure ->
+            if (failure !is IOException) return null
+            return state.value ?: offline.read(Shelf.Account, KEY, MeDto.serializer())
+        }
+        return applying.withLock {
+            val outdated = number < applied || since != offline.generation(Shelf.Account, KEY) || !session.signedIn.value
+            if (outdated) return@withLock state.value
+            applied = number
+            val shows = answer.showAdultGames == true
+            if (shows != showsAdultGamesState.value) offline.forgetGames()
+            val me = answer.copy(showAdultGames = shows)
+            state.value = me
+            showsAdultGamesState.value = shows
+            confirmedMembershipState.value = me.cloudSubscription()?.active == true
+            offline.write(Shelf.Account, KEY, MeDto.serializer(), me, since)
+            syncLanguage(me)
+            me
         }
     }
 

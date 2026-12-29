@@ -9,7 +9,8 @@ extension MeDTO {
             profileImageUrl: profileImageUrl, backgroundImageUrl: backgroundImageUrl, bio: bio,
             profileVisibility: profileVisibility, language: language, subscription: subscription,
             souvenirsVisibility: souvenirsVisibility, screenshotsVisibility: screenshotsVisibility,
-            screenshotCommentsPolicy: screenshotCommentsPolicy, allowCloudGifts: allowCloudGifts
+            screenshotCommentsPolicy: screenshotCommentsPolicy, allowCloudGifts: allowCloudGifts,
+            showAdultGames: showAdultGames
         )
     }
 
@@ -40,7 +41,19 @@ extension MeDTO {
             souvenirsVisibility: souvenirsVisibility ?? self.souvenirsVisibility,
             screenshotsVisibility: screenshotsVisibility ?? self.screenshotsVisibility,
             screenshotCommentsPolicy: screenshotCommentsPolicy ?? self.screenshotCommentsPolicy,
-            allowCloudGifts: allowCloudGifts ?? self.allowCloudGifts
+            allowCloudGifts: allowCloudGifts ?? self.allowCloudGifts,
+            showAdultGames: showAdultGames
+        )
+    }
+
+    func with(showAdultGames: Bool) -> MeDTO {
+        MeDTO(
+            id: id, username: username, email: email, displayName: displayName,
+            profileImageUrl: profileImageUrl, backgroundImageUrl: backgroundImageUrl, bio: bio,
+            profileVisibility: profileVisibility, language: language, subscription: subscription,
+            souvenirsVisibility: souvenirsVisibility, screenshotsVisibility: screenshotsVisibility,
+            screenshotCommentsPolicy: screenshotCommentsPolicy, allowCloudGifts: allowCloudGifts,
+            showAdultGames: showAdultGames
         )
     }
 }

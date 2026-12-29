@@ -88,7 +88,6 @@ extension SouvenirDTO {
             isPlatinum: items.contains { $0.isPlatinum == true },
             otherAchievements: max(items.count - 1, 0),
             visibility: visibility.map(visibilityOf),
-            isAdultOnly: gameContentDescriptorIds?.contains(steamAdultOnlySexualContent) == true,
             gameIconUrl: gameIconUrl.nonBlank
         )
     }

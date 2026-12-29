@@ -66,9 +66,11 @@ import gg.hydralauncher.mobile.core.designsystem.component.NetworkImage
 import gg.hydralauncher.mobile.core.designsystem.icon.HydraIcons
 import gg.hydralauncher.mobile.core.designsystem.theme.HydraColors
 import gg.hydralauncher.mobile.core.model.CloudGame
+import gg.hydralauncher.mobile.core.model.CloudGames
 import gg.hydralauncher.mobile.core.model.CloudGift
 import gg.hydralauncher.mobile.core.model.CloudSubscription
 import gg.hydralauncher.mobile.core.model.UserSummary
+import gg.hydralauncher.mobile.core.ui.HiddenAdultGamesNote
 import gg.hydralauncher.mobile.core.ui.LocalAppCoroutineScope
 import gg.hydralauncher.mobile.core.ui.LocalSnackbarHostState
 import gg.hydralauncher.mobile.core.ui.UserAvatar
@@ -207,8 +209,8 @@ internal fun CloudSavesScreen(
                     ) {
                         item(key = "summary") { CloudSummary(games.value, state.subscription) }
                         item(key = "pc-note") { PcNote() }
-                        item(key = "title") { SectionTitle(stringResource(R.string.cloud_your_games), games.value.size.toString(), Modifier.padding(top = 12.dp)) }
-                        if (games.value.isEmpty()) {
+                        item(key = "title") { SectionTitle(stringResource(R.string.cloud_your_games), games.value.games.size.toString(), Modifier.padding(top = 12.dp)) }
+                        if (games.value.games.isEmpty()) {
                             item(key = "empty") {
                                 EmptyState(
                                     icon = HydraIcons.Cloud,
@@ -217,8 +219,11 @@ internal fun CloudSavesScreen(
                                 )
                             }
                         }
-                        items(games.value, key = { it.gameId + (it.recompilationSlug ?: "") }) { game ->
+                        items(games.value.games, key = { it.gameId + (it.recompilationSlug ?: "") }) { game ->
                             CloudGameCard(game)
+                        }
+                        if (games.value.hiddenAdultGames > 0) {
+                            item(key = "hidden-adult-games") { HiddenAdultGamesNote(games.value.hiddenAdultGames) }
                         }
                     }
                 }
@@ -228,8 +233,9 @@ internal fun CloudSavesScreen(
 }
 
 @Composable
-private fun CloudSummary(games: List<CloudGame>, subscription: CloudSubscription?) {
-    val total = games.sumOf { (it.snapshot?.sizeBytes ?: 0L) + (it.backups?.sizeBytes ?: 0L) }
+private fun CloudSummary(saves: CloudGames, subscription: CloudSubscription?) {
+    val games = saves.games
+    val total = games.sumOf { (it.snapshot?.sizeBytes ?: 0L) + (it.backups?.sizeBytes ?: 0L) } + saves.hiddenAdultBytes
     Column(
         modifier = Modifier
             .fillMaxWidth()

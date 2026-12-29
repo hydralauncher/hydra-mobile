@@ -48,6 +48,7 @@ data class ReviewFeed(
 sealed interface ReviewsUiState {
     data object Loading : ReviewsUiState
     data object NotFound : ReviewsUiState
+    data object AdultContentHidden : ReviewsUiState
     data object Error : ReviewsUiState
     data class Success(
         val game: Game,
@@ -91,7 +92,11 @@ class ReviewsViewModel @Inject constructor(
     ) { details, feed, draft, (updated, port, hasReviewed) ->
         when (details) {
             LoadState.Loading -> ReviewsUiState.Loading
-            is LoadState.Error -> if (details.isNotFound) ReviewsUiState.NotFound else ReviewsUiState.Error
+            is LoadState.Error -> when {
+                    details.isAdultContentHidden -> ReviewsUiState.AdultContentHidden
+                    details.isNotFound -> ReviewsUiState.NotFound
+                    else -> ReviewsUiState.Error
+                }
             is LoadState.Success -> {
                 val summary = if (slug == null) details.data.reviewSummary else port ?: ReviewSummary(average = null, count = 0)
                 ReviewsUiState.Success(

@@ -28,6 +28,7 @@ import SettingsFeature
 struct TabShell: View {
     let dependencies: HydraDependencies
     let model: AppShellModel
+    let startsFresh: Bool
     /// Writes `SavedNavigation` to the scene storage `RootView` restored it from.
     let save: @MainActor (Data) -> Void
 
@@ -55,9 +56,10 @@ struct TabShell: View {
 
     /// `restored`: the stacks iOS ended the app with, already checked by `RootView`, so the first
     /// frame shows them (Android rebuilds its back stack).
-    init(dependencies: HydraDependencies, model: AppShellModel, restored: SavedNavigation?, save: @escaping @MainActor (Data) -> Void) {
+    init(dependencies: HydraDependencies, model: AppShellModel, restored: SavedNavigation?, startsFresh: Bool, save: @escaping @MainActor (Data) -> Void) {
         self.dependencies = dependencies
         self.model = model
+        self.startsFresh = startsFresh
         self.save = save
         let paths = restored?.paths ?? [:]
         _navigation = State(initialValue: TabNavigation(paths: paths))
@@ -156,14 +158,12 @@ struct TabShell: View {
             let defaults = UserDefaults.standard
             if defaults.bool(forKey: "HydraFakes"), !defaults.bool(forKey: "HydraRestore") { return }
             #endif
-            if let saved = AppTab(rawValue: savedTab) { navigation.restore(saved, in: model.tabs) }
+            if startsFresh {
+                savedTab = AppTab.home.rawValue
+            } else if let saved = AppTab(rawValue: savedTab) { navigation.restore(saved, in: model.tabs) }
         }
         .onChange(of: model.tabs, initial: true) { keepSelection() }
         .onChange(of: model.tabsKnown) { keepSelection() }
-        // Android's `LifecycleStartEffect`: on screen from start to stop. An inactive app (Control
-        // Center, the app switcher) still counts, as a started activity does.
-        .onChange(of: scenePhase != .background, initial: true) { _, foreground in model.setForeground(foreground) }
-        .onDisappear { model.setForeground(false) }
         .task {
             #if DEBUG
             // Fake runs are for screenshots: no system permission alert over them.

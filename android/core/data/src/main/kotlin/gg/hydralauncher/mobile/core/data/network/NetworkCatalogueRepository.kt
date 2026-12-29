@@ -3,10 +3,13 @@ package gg.hydralauncher.mobile.core.data.network
 import gg.hydralauncher.mobile.core.data.di.ApplicationScope
 import gg.hydralauncher.mobile.core.data.local.OfflineStore
 import gg.hydralauncher.mobile.core.data.local.OfflineStore.Shelf
+import gg.hydralauncher.mobile.core.data.repository.AdultContentHiddenException
 import gg.hydralauncher.mobile.core.data.repository.CatalogueRepository
 import gg.hydralauncher.mobile.core.data.repository.FriendsRepository
 import gg.hydralauncher.mobile.core.data.repository.LibraryRepository
 import gg.hydralauncher.mobile.core.data.repository.NotFoundException
+import gg.hydralauncher.mobile.core.data.util.ADULT_CONTENT_HIDDEN
+import gg.hydralauncher.mobile.core.data.util.isAdultContentHidden
 import gg.hydralauncher.mobile.core.model.Achievement
 import gg.hydralauncher.mobile.core.model.CatalogueCategory
 import gg.hydralauncher.mobile.core.model.CatalogueEntry
@@ -139,6 +142,7 @@ internal class NetworkCatalogueRepository @Inject constructor(
         val protonDb: ProtonDbRating?,
         val requirements: SystemRequirements? = null,
         val regions: List<GameRegion> = emptyList(),
+        val showsAdultGames: Boolean?,
         val fetchedAt: Long = System.currentTimeMillis(),
     )
 
@@ -164,11 +168,22 @@ internal class NetworkCatalogueRepository @Inject constructor(
             }
         }
         if (surprisePool.isEmpty()) return@withLock null
-        if (surpriseIndex >= surprisePool.size) {
-            surprisePool = surprisePool.shuffled()
-            surpriseIndex = 0
+        repeat(SURPRISE_ATTEMPTS) {
+            if (surpriseIndex >= surprisePool.size) {
+                surprisePool = surprisePool.shuffled()
+                surpriseIndex = 0
+            }
+            val objectId = surprisePool[surpriseIndex++]
+            if (account.showsAdultGames.value == true || !isHiddenOnSteam(objectId)) return@withLock "steam:$objectId"
         }
-        "steam:${surprisePool[surpriseIndex++]}"
+        null
+    }
+
+    private suspend fun isHiddenOnSteam(objectId: String): Boolean {
+        val listed = attemptResult { api.assets("steam", objectId) }
+        if (listed.exceptionOrNull()?.isAdultContentHidden == true) return true
+        if (listed.getOrNull() != null) return false
+        return attempt { steam.appDetails(objectId, steamLanguage())[objectId]?.data }?.isAdult == true
     }
 
     /** Every review loaded this session, so a thread opens without another request. */
@@ -181,6 +196,15 @@ internal class NetworkCatalogueRepository @Inject constructor(
 
     init {
         scope.launch { account.signedIn.drop(1).collect { forgetAccount() } }
+        scope.launch {
+            account.showsAdultGames.drop(1).collect {
+                forgetAccount()
+                synchronized(cardStatsCache) { cardStatsCache.clear() }
+                filterOptionsCache.clear()
+                genreLabels.clear()
+                classicsFilters = null
+            }
+        }
         scope.launch { account.me.mapNotNull { it?.id }.distinctUntilChanged().drop(1).collect { forgetAccount() } }
     }
 
@@ -474,7 +498,7 @@ internal class NetworkCatalogueRepository @Inject constructor(
         val page = try {
             api.reviewAnswers(shop, objectId, reviewId, take = size, skip = skip)
         } catch (error: HttpException) {
-            if (error.code() == 404) throw NotFoundException("Unknown review $reviewId") else throw error
+            if (error.code() == 404 && !error.isAdultContentHidden) throw NotFoundException("Unknown review $reviewId") else throw error
         }
         val next = skip + page.answers.size
         return ReplyPage(
@@ -602,6 +626,7 @@ internal class NetworkCatalogueRepository @Inject constructor(
             return when {
                 SUBSCRIPTION_REQUIRED in error -> ComparisonResult.NeedsCloud
                 PROFILE_NOT_VISIBLE in error -> ComparisonResult.ProfileHidden
+                ADULT_CONTENT_HIDDEN in error -> throw AdultContentHiddenException()
                 else -> throw failure
             }
         }
@@ -622,7 +647,10 @@ internal class NetworkCatalogueRepository @Inject constructor(
     }
 
     private suspend fun remoteDetails(gameId: String): RemoteDetails {
-        detailsCache[gameId]?.takeIf { System.currentTimeMillis() - it.fetchedAt < DETAILS_TTL_MS }?.let { return it }
+        val showsAdultGames = account.showsAdultGames.value
+        detailsCache[gameId]
+            ?.takeIf { it.showsAdultGames == showsAdultGames && System.currentTimeMillis() - it.fetchedAt < DETAILS_TTL_MS }
+            ?.let { return it }
         val (shop, objectId) = split(gameId)
         val stale = AtomicBoolean(false)
 
@@ -633,12 +661,20 @@ internal class NetworkCatalogueRepository @Inject constructor(
         return coroutineScope {
             val assets = async { attemptResult { part("assets", ShopAssetsDto.serializer().nullable) { api.assets(shop, objectId) } } }
             val store = async {
-                if (shop != "steam") return@async Result.success(null)
+                val listed = assets.await()
+                if (shop != "steam" || listed.exceptionOrNull()?.isAdultContentHidden == true) return@async Result.success(null)
+                val followsSteamMarks = showsAdultGames != true && listed.getOrNull() == null
                 val steamLocale = steamLanguage()
+                fun visible(details: SteamAppDetailsDto?): SteamAppDetailsDto? {
+                    if (followsSteamMarks && details?.isAdult == true) throw AdultContentHiddenException()
+                    return details
+                }
                 attemptResult {
-                    part("steam-$steamLocale", SteamAppDetailsDto.serializer().nullable) {
-                        steam.appDetails(objectId, steamLocale)[objectId]?.data
-                    }
+                    visible(
+                        part("steam-$steamLocale", SteamAppDetailsDto.serializer().nullable) {
+                            visible(steam.appDetails(objectId, steamLocale)[objectId]?.data)
+                        },
+                    )
                 }
             }
             // Classics have no Steam page: LaunchBox's shop details carry their text and screenshots.
@@ -704,8 +740,8 @@ internal class NetworkCatalogueRepository @Inject constructor(
                 }.orEmpty()
             }
 
-            val assetsResult = assets.await()
-            val storeResult = store.await()
+            val assetsResult = assets.await().alsoThrowIfAdultContentHidden()
+            val storeResult = store.await().alsoThrowIfAdultContentHidden()
             val classicResult = classic.await()
             val epicResult = epic.await()
             val assetsDto = assetsResult.getOrNull()
@@ -745,6 +781,7 @@ internal class NetworkCatalogueRepository @Inject constructor(
                 protonDb = protonDb.await(),
                 requirements = storeDto?.requirements(),
                 regions = regionsOf(regions.await(), game.platform),
+                showsAdultGames = showsAdultGames,
             ).also {
                 // A page pieced together from saved copies is fetched again on the next visit.
                 if (!stale.get()) detailsCache[gameId] = it
@@ -811,6 +848,7 @@ private const val MIN_PAGE_SIZE = 5
 private const val MAX_PAGE_SIZE = 100
 private const val MAX_REVIEW_LOOKUP_PAGES = 5
 private const val SURPRISE_LISTS = 4
+private const val SURPRISE_ATTEMPTS = 5
 private const val COMBINED_TIMEOUT_MS = 5_000L
 private const val STEAM_DESCRIPTIONS_TIMEOUT_MS = 4_000L
 private const val GENRE_LABELS_WAIT_MS = 500L
@@ -862,6 +900,13 @@ private fun JsonElement.toPlatformOption(): CatalogueFilterOption? = when (this)
     is JsonPrimitive -> contentOrNull?.let { CatalogueFilterOption(it, it) }
     else -> null
 }
+
+private val STEAM_ADULT_CONTENT = setOf(3, 4)
+
+private val SteamAppDetailsDto.isAdult: Boolean get() = contentDescriptors?.ids.orEmpty().any { it in STEAM_ADULT_CONTENT }
+
+private fun <T> Result<T>.alsoThrowIfAdultContentHidden(): Result<T> =
+    onFailure { if (it.isAdultContentHidden) throw it }
 
 internal fun Throwable.isNotFound(): Boolean =
     this is NotFoundException || (this is HttpException && code() in setOf(400, 404))

@@ -6,8 +6,8 @@ import HydraModel
 // the defaults below.
 
 extension EnvironmentValues {
-    /// Android's `LocalDisplayPreferences`: how this device shows things (mature-content alert,
-    /// community screenshots, trailer autoplay, hidden achievement descriptions). Defaults to
+    /// Android's `LocalDisplayPreferences`: how this device shows things (community
+    /// screenshots, trailer autoplay, hidden achievement descriptions). Defaults to
     /// `DisplayPreferences()`, as on Android.
     @Entry public var displayPreferences = DisplayPreferences()
 

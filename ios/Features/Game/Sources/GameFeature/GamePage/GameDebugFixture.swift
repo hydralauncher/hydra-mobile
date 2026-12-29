@@ -11,8 +11,6 @@ enum GameDebugFixture: String, CaseIterable {
     case full
     /// Nothing optional: no media, stats, reviews, achievements, about, similar games or rating.
     case bare
-    /// An adults-only game, behind the mature dialog.
-    case mature
     /// A classic (LaunchBox) game with its own hero and bookmark.
     case classic
     /// In the library with an hour played and no review yet: the review prompt shows.
@@ -105,8 +103,6 @@ enum GameDebugFixture: String, CaseIterable {
             details.reviewSummary = ReviewSummary(average: nil, count: 0)
             details.reviews = []
             details.similar = []
-        case .mature:
-            details.game.isAdultOnly = true
         case .classic:
             details = FakeData.details(for: FakeData.classic)
         case .prompt:

@@ -24,6 +24,7 @@ data class MeDto(
     val screenshotsVisibility: String? = null,
     val screenshotCommentsPolicy: String? = null,
     val allowCloudGifts: Boolean? = null,
+    val showAdultGames: Boolean? = null,
 )
 
 @Serializable
@@ -115,6 +116,7 @@ data class LibraryChangesDto(
     val total: Int,
     val syncedAt: String,
     val nextCursor: String? = null,
+    val hiddenAdultGames: Int? = null,
 )
 
 @Serializable

@@ -120,6 +120,8 @@ struct ScreenshotContent: View {
                 ScreenshotSkeleton(previous: previous.map { r in { onBrowse(r) } }, next: next.map { r in { onBrowse(r) } })
             case .unavailable:
                 EmptyState(icon: .lock, title: String(localized: "This screenshot is no longer available", bundle: #bundle), message: String(localized: "It may have been deleted, or its owner made it private.", bundle: #bundle))
+            case .adultContentHidden:
+                AdultContentHiddenState()
             case .withheld:
                 EmptyState(icon: .eyeOff, title: String(localized: "This screenshot isn't available on mobile", bundle: #bundle), message: String(localized: "It's marked as sensitive. You can see it in Hydra on your PC.", bundle: #bundle))
             case .error:

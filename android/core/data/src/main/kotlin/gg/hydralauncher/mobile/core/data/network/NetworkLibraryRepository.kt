@@ -47,13 +47,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import okhttp3.OkHttpClient
 import retrofit2.HttpException
 
@@ -61,10 +64,15 @@ private const val NEVER_SYNCED = "1970-01-01T00:00:00.000Z"
 
 private enum class ChangesResult { Saved, Failed, Mismatch }
 
-private class LibrarySlice(val games: List<LibraryGameDto> = emptyList(), val syncedAt: String = NEVER_SYNCED)
+private class LibrarySlice(
+    val games: List<LibraryGameDto> = emptyList(),
+    val syncedAt: String = NEVER_SYNCED,
+    val hiddenAdultGames: Int = 0,
+)
 
 private class SyncedLibrary(val pc: LibrarySlice = LibrarySlice(), val classics: LibrarySlice = LibrarySlice()) {
     val games: List<LibraryGameDto> get() = pc.games + classics.games
+    val hiddenAdultGames: Int get() = pc.hiddenAdultGames + classics.hiddenAdultGames
 }
 
 /**
@@ -78,6 +86,7 @@ private class SyncedLibrary(val pc: LibrarySlice = LibrarySlice(), val classics:
 internal class NetworkLibraryRepository @Inject constructor(
     private val api: HydraApi,
     private val session: SessionRepository,
+    private val account: AccountRepository,
     @ApplicationScope private val scope: CoroutineScope,
     private val uploadClient: OkHttpClient,
     private val offline: OfflineStore,
@@ -87,7 +96,10 @@ internal class NetworkLibraryRepository @Inject constructor(
     private val gameState = MutableStateFlow<List<LibraryGame>>(emptyList())
     private val collectionState = MutableStateFlow<List<GameCollection>>(emptyList())
 
+    private val hiddenAdultGamesState = MutableStateFlow(0)
+
     override val games: StateFlow<List<LibraryGame>> = gameState.asStateFlow()
+    override val hiddenAdultGames: StateFlow<Int> = hiddenAdultGamesState.asStateFlow()
     override val collections: Flow<List<GameCollection>> = collectionState.asStateFlow()
 
     /** The pending reload that brings the offline copy up to date after edits. */
@@ -113,13 +125,14 @@ internal class NetworkLibraryRepository @Inject constructor(
 
     init {
         scope.launch {
-            session.signedIn.collectLatest { signedIn ->
+            combine(session.signedIn, account.showsAdultGames.filterNotNull(), ::Pair).collectLatest { (signedIn, _) ->
                 accountGeneration.incrementAndGet()
                 resync.getAndSet(null)?.cancel()
                 synced = SyncedLibrary()
                 pendingRemovals.clear()
                 gameState.value = emptyList()
                 collectionState.value = emptyList()
+                hiddenAdultGamesState.value = 0
                 if (!signedIn) return@collectLatest
                 restore()
                 load()
@@ -471,6 +484,12 @@ internal class NetworkLibraryRepository @Inject constructor(
     private suspend fun restore() {
         offline.read(Shelf.Account, GAMES_KEY, GAMES)?.let(::showGames)
         offline.read(Shelf.Account, COLLECTIONS_KEY, COLLECTIONS)?.let { list -> collectionState.value = list.map(CollectionDto::toModel) }
+        offline.read(Shelf.Account, OfflineStore.LIBRARY_HIDDEN_ADULT_GAMES_KEY, Int.serializer())?.let { hiddenAdultGamesState.value = it }
+    }
+
+    private suspend fun showHiddenAdultGames(count: Int) {
+        hiddenAdultGamesState.value = count
+        offline.write(Shelf.Account, OfflineStore.LIBRARY_HIDDEN_ADULT_GAMES_KEY, Int.serializer(), count)
     }
 
     /** False when the API couldn't be reached, even if the saved copy stood in. */
@@ -488,8 +507,11 @@ internal class NetworkLibraryRepository @Inject constructor(
             }
         } ?: return@withLock false
         if (generation != accountGeneration.get()) return@withLock false
-        if (fresh) synced = loaded
         showGames(games)
+        if (fresh) {
+            synced = loaded
+            showHiddenAdultGames(loaded.hiddenAdultGames)
+        }
         attempt { offline.fetch(Shelf.Account, COLLECTIONS_KEY, COLLECTIONS) { api.collections() } }
             ?.let { list -> collectionState.value = list.map(CollectionDto::toModel) }
         fresh
@@ -507,6 +529,7 @@ internal class NetworkLibraryRepository @Inject constructor(
         synced = changed
         if (classics == null) showPcGames(pc.games) else showGames(changed.games)
         offline.write(Shelf.Account, GAMES_KEY, GAMES, changed.games)
+        showHiddenAdultGames(changed.hiddenAdultGames)
         if (classics == null) ChangesResult.Failed else ChangesResult.Saved
     }
 
@@ -554,7 +577,7 @@ internal class NetworkLibraryRepository @Inject constructor(
             page.removed.forEach { games.remove(Game.id(it.shop, it.objectId)) }
             page.games.forEach { games[Game.id(it.shop, it.objectId)] = it }
             cursor = page.nextCursor
-                ?: return LibrarySlice(games.values.toList(), page.syncedAt).takeIf { games.size == page.total }
+                ?: return LibrarySlice(games.values.toList(), page.syncedAt, page.hiddenAdultGames ?: 0).takeIf { games.size == page.total }
         }
     }
 
@@ -644,8 +667,8 @@ internal class NetworkLibraryRepository @Inject constructor(
         val PC_SHOPS = listOf("steam", LibraryGame.EPIC_SHOP)
         val CLASSICS_SHOPS = listOf(LibraryGame.CLASSICS_SHOP)
 
-        const val GAMES_KEY = "library/games"
-        const val COLLECTIONS_KEY = "library/collections"
+        const val GAMES_KEY = OfflineStore.LIBRARY_GAMES_KEY
+        const val COLLECTIONS_KEY = OfflineStore.LIBRARY_COLLECTIONS_KEY
         val GAMES = ListSerializer(LibraryGameDto.serializer())
         val COLLECTIONS = ListSerializer(CollectionDto.serializer())
 

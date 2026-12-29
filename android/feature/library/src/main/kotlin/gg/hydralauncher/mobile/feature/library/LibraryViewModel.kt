@@ -53,6 +53,7 @@ data class LibraryUiState(
     val collections: List<GameCollection> = emptyList(),
     val recentSearches: List<String> = emptyList(),
     val isSyncing: Boolean = false,
+    val hiddenAdultGames: Int = 0,
 ) {
     val hasActiveFilters: Boolean
         get() = query.isNotBlank() || category != LibraryCategory.All || consoles.isNotEmpty() || sources.isNotEmpty() ||
@@ -133,7 +134,8 @@ class LibraryViewModel @Inject constructor(
         libraryRepository.collections,
         savedFilters,
         account,
-    ) { games, collections, saved, (me, recent, isSyncing, favoritesFirst) ->
+        libraryRepository.hiddenAdultGames,
+    ) { games, collections, saved, (me, recent, isSyncing, favoritesFirst), hiddenAdultGames ->
         val collection = resolveCollection(saved.collectionKey, collections)
         val sort = saved.sort.takeUnless { it == LibrarySort.Custom && collection !is CollectionFilter.Custom } ?: LibrarySort.TitleAsc
         val availableConsoles = games.consoles()
@@ -165,6 +167,7 @@ class LibraryViewModel @Inject constructor(
             collections = collections,
             recentSearches = recent,
             isSyncing = isSyncing,
+            hiddenAdultGames = hiddenAdultGames,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 

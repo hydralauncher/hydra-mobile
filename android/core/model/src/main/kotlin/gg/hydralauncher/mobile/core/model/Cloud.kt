@@ -9,6 +9,12 @@ data class CloudGame(
     val backups: CloudBackupsSummary?,
 )
 
+data class CloudGames(
+    val games: List<CloudGame>,
+    val hiddenAdultGames: Int,
+    val hiddenAdultBytes: Long,
+)
+
 data class CloudSnapshotSummary(
     val fileCount: Int,
     val sizeBytes: Long,

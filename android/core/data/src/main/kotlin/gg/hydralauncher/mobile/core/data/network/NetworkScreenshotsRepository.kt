@@ -1,9 +1,11 @@
 package gg.hydralauncher.mobile.core.data.network
 
 import gg.hydralauncher.mobile.core.data.di.ApplicationScope
+import gg.hydralauncher.mobile.core.data.repository.AdultContentHiddenException
 import gg.hydralauncher.mobile.core.data.repository.ContentWithheldException
 import gg.hydralauncher.mobile.core.data.repository.NotFoundException
 import gg.hydralauncher.mobile.core.data.repository.ScreenshotsRepository
+import gg.hydralauncher.mobile.core.data.util.isAdultContentHidden
 import gg.hydralauncher.mobile.core.model.Screenshot
 import gg.hydralauncher.mobile.core.model.ScreenshotBulkDeleteResult
 import gg.hydralauncher.mobile.core.model.ScreenshotChange
@@ -42,8 +44,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.HttpException
@@ -67,23 +71,30 @@ internal class NetworkScreenshotsRepository @Inject constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedScreenshot>) = size > CACHE_SIZE
     }
 
+    init {
+        scope.launch { account.showsAdultGames.drop(1).collect { synchronized(cache) { cache.clear() } } }
+    }
+
     override fun publish(screenshot: Screenshot) {
-        keep(listOf(screenshot), account.me.value?.id)
+        val key = cacheKey(screenshot.owner.id, screenshot.id)
+        synchronized(cache) { cache[key]?.let { cache[key] = CachedScreenshot(it.viewer, screenshot) } }
         changeEvents.tryEmit(ScreenshotChange.Updated(screenshot))
     }
 
     override fun cached(ownerId: String, screenshotId: String): Screenshot? {
         val entry = synchronized(cache) { cache[cacheKey(ownerId, screenshotId)] } ?: return null
-        return entry.screenshot.takeIf { entry.viewerId == account.me.value?.id }
+        return entry.screenshot.takeIf { entry.viewer == Viewer(account.me.value?.id, account.showsAdultGames.value) }
     }
 
-    private fun keep(screenshots: List<Screenshot>, viewerId: String?) {
+    private suspend fun viewer() = Viewer(myId(), account.showsAdultGames.value)
+
+    private fun keep(screenshots: List<Screenshot>, viewer: Viewer) {
         synchronized(cache) {
-            screenshots.forEach { cache[cacheKey(it.owner.id, it.id)] = CachedScreenshot(viewerId, it) }
+            screenshots.forEach { cache[cacheKey(it.owner.id, it.id)] = CachedScreenshot(viewer, it) }
         }
     }
 
-    private fun ScreenshotPage.kept(viewerId: String?): ScreenshotPage = also { keep(screenshots, viewerId) }
+    private fun ScreenshotPage.kept(viewer: Viewer): ScreenshotPage = also { keep(screenshots, viewer) }
 
     override suspend fun userScreenshots(
         userId: String,
@@ -91,8 +102,8 @@ internal class NetworkScreenshotsRepository @Inject constructor(
         game: ScreenshotGameFilter?,
         cursor: String?,
     ): ScreenshotPage {
-        val viewerId = myId()
-        return visibleScreenshotPage(cursor, viewerId) { from ->
+        val viewer = viewer()
+        return visibleScreenshotPage(cursor, viewer.id) { from ->
             notFoundOn404 {
                 api.userScreenshots(
                     userId = userId,
@@ -102,7 +113,7 @@ internal class NetworkScreenshotsRepository @Inject constructor(
                     objectId = game?.objectId,
                 )
             }
-        }.kept(viewerId)
+        }.kept(viewer)
     }
 
     override suspend fun userScreenshotGames(userId: String): List<ScreenshotGameFilter> =
@@ -111,18 +122,18 @@ internal class NetworkScreenshotsRepository @Inject constructor(
         }
 
     override suspend fun screenshot(ownerId: String, screenshotId: String): Screenshot {
-        val viewerId = myId()
-        val screenshot = notFoundOn404 { api.screenshot(ownerId, screenshotId) }.toModel(viewerId)
+        val viewer = viewer()
+        val screenshot = notFoundOn404 { api.screenshot(ownerId, screenshotId) }.toModel(viewer.id)
         if (screenshot.isWithheld) throw ContentWithheldException("Screenshot $screenshotId is sensitive")
-        return screenshot.also { keep(listOf(it), viewerId) }
+        return screenshot.also { keep(listOf(it), viewer) }
     }
 
     override suspend fun gameScreenshots(gameId: String, sort: ScreenshotSort, cursor: String?): ScreenshotPage {
         val shop = gameId.substringBefore(':')
         val objectId = gameId.substringAfter(':')
-        val viewerId = myId()
-        return visibleScreenshotPage(cursor, viewerId) { from -> api.gameScreenshots(shop, objectId, sort.apiValue, from) }
-            .kept(viewerId)
+        val viewer = viewer()
+        return visibleScreenshotPage(cursor, viewer.id) { from -> api.gameScreenshots(shop, objectId, sort.apiValue, from) }
+            .kept(viewer)
     }
 
     override suspend fun myGameScreenshots(gameId: String, cursor: String?): ScreenshotPage? {
@@ -235,6 +246,7 @@ internal class NetworkScreenshotsRepository @Inject constructor(
     private suspend inline fun <T> notFoundOn404(block: () -> T): T = try {
         block()
     } catch (error: HttpException) {
+        if (error.isAdultContentHidden) throw AdultContentHiddenException()
         when (error.code()) {
             403, 404 -> throw NotFoundException("Screenshots unavailable (${error.code()})")
             else -> throw error
@@ -387,6 +399,8 @@ private const val CACHE_LOAD_FACTOR = 0.75f
 
 private fun cacheKey(ownerId: String, screenshotId: String) = "$ownerId/$screenshotId"
 
-private class CachedScreenshot(val viewerId: String?, val screenshot: Screenshot)
+private data class Viewer(val id: String?, val showsAdultGames: Boolean?)
+
+private class CachedScreenshot(val viewer: Viewer, val screenshot: Screenshot)
 private const val HIDDEN = "hidden"
 private const val GAME_DELETION_RATE_LIMITED = "screenshots/game-deletion-rate-limited"

@@ -50,6 +50,7 @@ struct GameScreenshotsUiState: Equatable {
     var community = ScreenshotFeed()
     var mine = ScreenshotFeed()
     var deletingMine = false
+    var adultContentHidden = false
 }
 
 enum GameScreenshotsEvent: Equatable {
@@ -222,7 +223,7 @@ final class GameScreenshotsViewModel {
         communityTask?.cancel()
         state.community = state.community.starting(reset: reset && !keepShown)
         let task = Task { [repository, gameId] in
-            let page = try? await repository.gameScreenshots(gameId: gameId, sort: sort, cursor: cursor)
+            let page = await load { try await repository.gameScreenshots(gameId: gameId, sort: sort, cursor: cursor) }
             guard !Task.isCancelled else { return }
             state.community = state.community.merging(page, reset: reset)
         }
@@ -236,12 +237,21 @@ final class GameScreenshotsViewModel {
         mineTask?.cancel()
         state.mine = state.mine.starting(reset: reset && !keepShown)
         let task = Task { [repository, gameId] in
-            let page = (try? await repository.myGameScreenshots(gameId: gameId, cursor: cursor)) ?? nil
+            let page = await load { try await repository.myGameScreenshots(gameId: gameId, cursor: cursor) }
             guard !Task.isCancelled else { return }
             state.mine = state.mine.merging(page, reset: reset)
         }
         mineTask = task
         return task
+    }
+
+    private func load(_ request: () async throws -> ScreenshotPage?) async -> ScreenshotPage? {
+        do {
+            return try await request()
+        } catch {
+            if error.isAdultContentHidden { state.adultContentHidden = true }
+            return nil
+        }
     }
 
     private func replace(_ screenshot: Screenshot) {

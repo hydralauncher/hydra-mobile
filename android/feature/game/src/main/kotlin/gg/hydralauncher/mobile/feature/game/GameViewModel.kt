@@ -54,6 +54,7 @@ data class GameScreenshotPreview(
 sealed interface GameUiState {
     data object Loading : GameUiState
     data object NotFound : GameUiState
+    data object AdultContentHidden : GameUiState
     data object Error : GameUiState
     data class Success(
         val details: GameDetails,
@@ -122,7 +123,11 @@ class GameViewModel @Inject constructor(
     val uiState: StateFlow<GameUiState> = combine(details, composer.draft, cloudRepository.confirmedMembership) { details, draft, cloudMember ->
         when (details) {
             LoadState.Loading -> GameUiState.Loading
-            is LoadState.Error -> if (details.isNotFound) GameUiState.NotFound else GameUiState.Error
+            is LoadState.Error -> when {
+                    details.isAdultContentHidden -> GameUiState.AdultContentHidden
+                    details.isNotFound -> GameUiState.NotFound
+                    else -> GameUiState.Error
+                }
             is LoadState.Success -> GameUiState.Success(
                 details = details.data,
                 draft = draft,

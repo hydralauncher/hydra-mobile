@@ -40,10 +40,10 @@ public final class NetworkCloudRepository: CloudRepository {
 
     public var changes: AsyncStream<Void> { changeEvents.stream() }
 
-    public func cloudGames() async throws -> [CloudGame] {
-        async let snapshots = api.cloudSavesUsage().cloudSaves ?? []
+    public func cloudGames() async throws -> CloudGames {
+        async let usage = api.cloudSavesUsage()
         async let backups = attempt { try await api.subscriptionUsage().gameArtifacts }
-        let fromSnapshots = try await snapshots.map { save in
+        let fromSnapshots = (try await usage.cloudSaves ?? []).map { save in
             CloudGame(
                 gameId: Game.id(shop: save.shop, objectId: save.objectId),
                 title: save.title.nonBlank ?? save.objectId,
@@ -78,10 +78,15 @@ public final class NetworkCloudRepository: CloudRepository {
         }
         let covered = Set(games.filter { $0.recompilationSlug == nil }.map(\.gameId))
         let uncovered = legacy.values.filter { !covered.contains($0.gameId) }
-        return stableSorted(games) { ($0.snapshot?.updatedAt ?? 0) > ($1.snapshot?.updatedAt ?? 0) }
-            + stableSorted(uncovered.sorted { $0.gameId.kotlinLess(than: $1.gameId) }) {
-                $0.title.lowercased().kotlinLess(than: $1.title.lowercased())
-            }
+        let hidden = try await usage.hiddenAdultGames
+        return CloudGames(
+            games: stableSorted(games) { ($0.snapshot?.updatedAt ?? 0) > ($1.snapshot?.updatedAt ?? 0) }
+                + stableSorted(uncovered.sorted { $0.gameId.kotlinLess(than: $1.gameId) }) {
+                    $0.title.lowercased().kotlinLess(than: $1.title.lowercased())
+                },
+            hiddenAdultGames: hidden?.count ?? 0,
+            hiddenAdultBytes: hidden?.sizeInBytes ?? 0
+        )
     }
 
     public func snapshot(gameId: String, recompilationSlug: String?) async throws -> CloudSnapshot? {

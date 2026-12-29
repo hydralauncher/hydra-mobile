@@ -146,7 +146,7 @@ final class OnboardingViewModel {
 extension [Game] {
     func withCovers(_ count: Int) -> [Game] {
         var seen = Set<String>()
-        return filter { !$0.coverUrl.trimmingCharacters(in: .whitespaces).isEmpty && !$0.isAdultOnly }
+        return filter { !$0.coverUrl.trimmingCharacters(in: .whitespaces).isEmpty }
             .filter { seen.insert($0.id).inserted }
             .prefix(count)
             .map { $0 }

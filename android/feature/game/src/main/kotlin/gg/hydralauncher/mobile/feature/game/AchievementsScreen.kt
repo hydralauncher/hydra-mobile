@@ -100,6 +100,7 @@ import gg.hydralauncher.mobile.core.designsystem.icon.HydraIcons
 import gg.hydralauncher.mobile.core.designsystem.theme.HydraColors
 import gg.hydralauncher.mobile.core.model.Achievement
 import gg.hydralauncher.mobile.core.model.AddResult
+import gg.hydralauncher.mobile.core.ui.AdultContentHiddenState
 import gg.hydralauncher.mobile.core.ui.LocalAccountAccess
 import gg.hydralauncher.mobile.core.ui.LocalDisplayPreferences
 import gg.hydralauncher.mobile.core.ui.LocalSnackbarHostState
@@ -182,6 +183,13 @@ internal fun AchievementsContent(
         when (uiState) {
             AchievementsUiState.Loading -> {
                 SubpageLoading()
+                GameTopBar(title = "", onBack = onBack)
+            }
+
+            AchievementsUiState.AdultContentHidden -> {
+                Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = HydraTopBar.Height)) {
+                    AdultContentHiddenState(stringResource(R.string.game_back), onBack)
+                }
                 GameTopBar(title = "", onBack = onBack)
             }
 

@@ -41,6 +41,8 @@ struct ReviewThreadContent: View {
                 PageSpinner()
                     .padding(.top, 32)
                     .frame(maxHeight: .infinity, alignment: .top)
+            case .adultContentHidden:
+                AdultContentHiddenState()
             case .notFound:
                 EmptyState(icon: .message, title: String(localized: "Review not found", bundle: #bundle), message: String(localized: "It may have been deleted.", bundle: #bundle))
             case .error:

@@ -88,6 +88,7 @@ import gg.hydralauncher.mobile.core.model.ScreenshotCommentSort
 import gg.hydralauncher.mobile.core.model.ScreenshotRef
 import gg.hydralauncher.mobile.core.model.UserSummary
 import gg.hydralauncher.mobile.core.model.Vote
+import gg.hydralauncher.mobile.core.ui.AdultContentHiddenState
 import gg.hydralauncher.mobile.core.ui.LocalAccountAccess
 import gg.hydralauncher.mobile.core.ui.LocalAppCoroutineScope
 import gg.hydralauncher.mobile.core.ui.LocalSnackbarHostState
@@ -199,6 +200,7 @@ internal fun ScreenshotScreen(
                 title = stringResource(R.string.screenshots_withheld),
                 message = stringResource(R.string.screenshots_withheld_message),
             )
+            ScreenshotLoad.AdultContentHidden -> AdultContentHiddenState(stringResource(R.string.screenshots_back), onBack)
             ScreenshotLoad.Error -> EmptyState(
                 icon = HydraIcons.WifiOff,
                 title = stringResource(R.string.screenshots_load_failed),

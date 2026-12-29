@@ -17,6 +17,7 @@ import gg.hydralauncher.mobile.core.data.repository.OnboardingRepository
 import gg.hydralauncher.mobile.core.data.repository.ProfileRepository
 import gg.hydralauncher.mobile.core.data.repository.PushRepository
 import gg.hydralauncher.mobile.core.data.repository.SessionRepository
+import gg.hydralauncher.mobile.core.data.repository.SettingsRepository
 import gg.hydralauncher.mobile.core.model.AppIconRequirement
 import gg.hydralauncher.mobile.core.model.DisplayPreferences
 import gg.hydralauncher.mobile.core.model.FriendRequest
@@ -61,6 +62,7 @@ class HydraAppViewModel @Inject constructor(
     private val pushNotifier: PushNotifier,
     private val analytics: Analytics,
     private val crashReports: CrashReports,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     init {
@@ -106,13 +108,22 @@ class HydraAppViewModel @Inject constructor(
     fun setForeground(foreground: Boolean) {
         chatRepository.setForeground(foreground)
         officialChatRepository.setForeground(foreground)
-        if (foreground) viewModelScope.launch { notificationsRepository.refreshCount() }
+        if (foreground) {
+            viewModelScope.launch { notificationsRepository.refreshCount() }
+            viewModelScope.launch { settingsRepository.refreshAccount() }
+        }
     }
 
+    val showsAdultGames: StateFlow<Boolean?> = settingsRepository.showsAdultGames
+
     /** Onboarding (with the first-entrance splash) until it's finished once, then Main. */
-    val launchState: StateFlow<LaunchState> = combine(onboardingRepository.completed, sessionRepository.restored) { completed, restored ->
+    val launchState: StateFlow<LaunchState> = combine(
+        onboardingRepository.completed,
+        sessionRepository.restored,
+        settingsRepository.showsAdultGames,
+    ) { completed, restored, showsAdultGames ->
         when {
-            !restored -> LaunchState.Loading
+            !restored || showsAdultGames == null -> LaunchState.Loading
             completed -> LaunchState.Main
             else -> LaunchState.Onboarding
         }

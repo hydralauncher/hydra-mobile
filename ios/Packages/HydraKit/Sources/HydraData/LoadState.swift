@@ -25,6 +25,8 @@ public enum LoadState<Value> {
         return error is NotFoundError || (error as? APIError)?.isNotFound == true
     }
 
+    public var isAdultContentHidden: Bool { error?.isAdultContentHidden == true }
+
     public var isOffline: Bool {
         (error as? APIError)?.isOffline == true
     }
@@ -44,6 +46,16 @@ public struct NotFoundError: Error, Sendable, Equatable {
 
     public init(_ message: String) {
         self.message = message
+    }
+}
+
+public struct AdultContentHiddenError: Error, Sendable, Equatable {
+    public init() {}
+}
+
+extension Error {
+    public var isAdultContentHidden: Bool {
+        self is AdultContentHiddenError || (self as? APIError)?.serverMessage == "game/adult-content-hidden"
     }
 }
 

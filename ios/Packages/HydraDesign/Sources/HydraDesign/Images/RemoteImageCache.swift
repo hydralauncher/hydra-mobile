@@ -134,6 +134,7 @@ public protocol RemoteImageDiskCache: Sendable {
     func data(for request: RemoteImageRequest) -> Data?
     func store(_ data: Data, response: URLResponse, for request: RemoteImageRequest)
     func contains(_ request: RemoteImageRequest) -> Bool
+    func removeAll()
     /// Bytes on disk now.
     var currentUsage: Int { get }
     /// Bytes the cache may hold.
@@ -169,6 +170,10 @@ public final class URLCacheImageStore: RemoteImageDiskCache {
 
     public func contains(_ request: RemoteImageRequest) -> Bool {
         cache.cachedResponse(for: Self.urlRequest(for: request)) != nil
+    }
+
+    public func removeAll() {
+        cache.removeAllCachedResponses()
     }
 
     public var currentUsage: Int { cache.currentDiskUsage }

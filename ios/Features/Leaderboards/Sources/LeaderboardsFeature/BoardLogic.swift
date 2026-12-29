@@ -15,6 +15,7 @@ enum Load<Value: Sendable>: Sendable {
     case loading
     case failed
     case unavailable
+    case adultContentHidden
     case ready(Value)
 
     var value: Value? {
@@ -40,7 +41,7 @@ func load<Value: Sendable>(_ block: @Sendable () async throws -> Value) async th
     } catch is LeaderboardUnavailableError {
         return .unavailable
     } catch {
-        return .failed
+        return error.isAdultContentHidden ? .adultContentHidden : .failed
     }
 }
 

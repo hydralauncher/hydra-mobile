@@ -9,18 +9,23 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import gg.hydralauncher.mobile.core.data.repository.LibraryRepository
 import gg.hydralauncher.mobile.core.data.repository.NetworkMonitor
 import gg.hydralauncher.mobile.core.data.repository.ProfileRepository
+import gg.hydralauncher.mobile.core.data.repository.SettingsRepository
 import gg.hydralauncher.mobile.core.model.LibraryGame
 import gg.hydralauncher.mobile.core.model.UserProfile
 import gg.hydralauncher.mobile.core.ui.avatarImageUrl
+import gg.hydralauncher.mobile.push.PushNotifier
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Downloads your library's artwork and your own avatar and banner into Coil's disk cache while
@@ -33,20 +38,39 @@ class ImagePrefetcher @Inject constructor(
     private val library: LibraryRepository,
     private val profile: ProfileRepository,
     private val network: NetworkMonitor,
+    private val settings: SettingsRepository,
+    private val notifier: PushNotifier,
 ) {
     /** Urls already on disk, so later library changes only fetch what's new. */
     private val cached = ConcurrentHashMap.newKeySet<String>()
 
-    @OptIn(FlowPreview::class)
     fun start(scope: CoroutineScope) {
         scope.launch {
-            combine(library.games, profile.me, network.isOnline, network.unmetered) { games, me, online, unmetered ->
-                if (online && unmetered) urls(games, me) else emptyList()
+            var shown = false
+            settings.showsAdultGames.filterNotNull().collectLatest { shows ->
+                if (shown && !shows) forgetWhatWasShown()
+                shown = shows
+                prefetchWhatIsInLibrary()
             }
-                // The library arrives in a burst of updates on launch; wait for it to settle.
-                .debounce(SETTLE_MILLIS)
-                .collectLatest(::prefetch)
         }
+    }
+
+    private suspend fun forgetWhatWasShown() {
+        notifier.clearAll()
+        cached.clear()
+        val loader = SingletonImageLoader.get(context)
+        loader.memoryCache?.clear()
+        withContext(Dispatchers.IO) { loader.diskCache?.clear() }
+    }
+
+    @OptIn(FlowPreview::class)
+    private suspend fun prefetchWhatIsInLibrary() {
+        combine(library.games, profile.me, network.isOnline, network.unmetered) { games, me, online, unmetered ->
+            if (online && unmetered) urls(games, me) else emptyList()
+        }
+            // The library arrives in a burst of updates on launch; wait for it to settle.
+            .debounce(SETTLE_MILLIS)
+            .collectLatest(::prefetch)
     }
 
     private suspend fun prefetch(urls: List<String>) {

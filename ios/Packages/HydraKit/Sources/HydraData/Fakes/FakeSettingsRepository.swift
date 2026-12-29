@@ -25,6 +25,8 @@ public final class FakeSettingsRepository: SettingsRepository {
     }
 
     public func settings() -> AsyncStream<UserSettings> { faults.stream(.settings, state.stream()) }
+    public var showsAdultGames: AsyncStream<Bool?> { state.stream { _ in false } }
+    public var currentShowsAdultGames: Bool? { false }
     public func refreshAccount() async throws { try await faults.check(.settings) }
 
     public func setProfileVisibility(visibility: ProfileVisibility) async throws -> Bool {

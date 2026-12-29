@@ -24,6 +24,7 @@ import gg.hydralauncher.mobile.core.model.ChatThread
 import gg.hydralauncher.mobile.core.model.CloudBackup
 import gg.hydralauncher.mobile.core.model.CloudBackupResult
 import gg.hydralauncher.mobile.core.model.CloudGame
+import gg.hydralauncher.mobile.core.model.CloudGames
 import gg.hydralauncher.mobile.core.model.CloudGift
 import gg.hydralauncher.mobile.core.model.CloudSnapshot
 import gg.hydralauncher.mobile.core.model.CloudSnapshotFile
@@ -210,6 +211,7 @@ interface PendingRemoval {
 interface LibraryRepository {
     val games: Flow<List<LibraryGame>>
     val collections: Flow<List<GameCollection>>
+    val hiddenAdultGames: Flow<Int>
     fun isInLibrary(gameId: String): Flow<Boolean>
     suspend fun addToLibrary(game: Game): AddResult
     suspend fun removeFromLibrary(gameId: String): Boolean
@@ -436,7 +438,7 @@ interface CloudRepository {
 
     val changes: SharedFlow<Unit>
 
-    suspend fun cloudGames(): List<CloudGame>
+    suspend fun cloudGames(): CloudGames
 
     suspend fun snapshot(gameId: String, recompilationSlug: String?): CloudSnapshot?
 
@@ -573,7 +575,6 @@ interface DisplayPreferencesRepository {
     fun setHideClassicsBookmark(hide: Boolean)
     fun setClassicsUseHeroLayout(enabled: Boolean)
     fun setAutoplayTrailers(mode: TrailerAutoplay)
-    fun setDisableMatureContentAlert(disabled: Boolean)
     fun setLeaderboardScope(scope: LeaderboardScope)
     fun setUsageAnalytics(enabled: Boolean)
     fun setAppIcon(icon: AppIcon)
@@ -590,6 +591,8 @@ interface SearchHistoryRepository {
 
 interface SettingsRepository {
     val settings: Flow<UserSettings>
+
+    val showsAdultGames: StateFlow<Boolean?>
     suspend fun refreshAccount()
     suspend fun setProfileVisibility(visibility: ProfileVisibility): Boolean
     suspend fun setSouvenirsVisibility(visibility: ProfileVisibility): Boolean
@@ -652,5 +655,7 @@ interface NetworkMonitor {
 }
 
 class NotFoundException(message: String) : Exception(message)
+
+class AdultContentHiddenException : Exception("game/adult-content-hidden")
 
 class ContentWithheldException(message: String) : Exception(message)

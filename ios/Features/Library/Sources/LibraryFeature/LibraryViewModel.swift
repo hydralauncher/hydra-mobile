@@ -24,6 +24,7 @@ struct LibraryUiState {
     var collections: [GameCollection] = []
     var recentSearches: [String] = []
     var isSyncing = false
+    var hiddenAdultGames = 0
 
     var hasActiveFilters: Bool {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || category != .all || !consoles.isEmpty
@@ -75,7 +76,7 @@ enum LibraryCopy {
 
 @MainActor @Observable
 final class LibraryViewModel {
-    private enum Input: CaseIterable { case games, collections, me, recent, preferences }
+    private enum Input: CaseIterable { case games, collections, me, recent, preferences, hiddenAdultGames }
 
     private(set) var uiState = LibraryUiState()
     /// Toasts waiting to be shown; the screen drains them with `takeMessages()`.
@@ -93,6 +94,7 @@ final class LibraryViewModel {
     private var received: Set<Input> = []
     private var games: [LibraryGame] = []
     private var collections: [GameCollection] = []
+    private var hiddenAdultGames = 0
     private var me: UserSummary?
     private var recent: [String] = []
     private var favoritesFirst = true
@@ -162,17 +164,23 @@ final class LibraryViewModel {
         let me = profile.me()
         let recent = searchHistory.recentSearches
         let preferences = displayPreferences.preferences
+        let hiddenAdultGames = library.hiddenAdultGames()
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.observeGames(games) }
             group.addTask { await self.observeCollections(collections) }
             group.addTask { await self.observeMe(me) }
             group.addTask { await self.observeRecent(recent) }
             group.addTask { await self.observePreferences(preferences) }
+            group.addTask { await self.observeHiddenAdultGames(hiddenAdultGames) }
         }
     }
 
     private func observeGames(_ stream: AsyncStream<[LibraryGame]>) async {
         for await value in stream { games = value; got(.games) }
+    }
+
+    private func observeHiddenAdultGames(_ stream: AsyncStream<Int>) async {
+        for await value in stream { hiddenAdultGames = value; got(.hiddenAdultGames) }
     }
 
     private func observeCollections(_ stream: AsyncStream<[GameCollection]>) async {
@@ -597,7 +605,8 @@ final class LibraryViewModel {
             allGames: games,
             collections: collections,
             recentSearches: recent,
-            isSyncing: syncing
+            isSyncing: syncing,
+            hiddenAdultGames: hiddenAdultGames
         )
     }
 }

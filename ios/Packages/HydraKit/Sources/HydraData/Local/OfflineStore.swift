@@ -23,6 +23,7 @@ public final class OfflineStore: Sendable {
     private struct State {
         /// Bumped by `clear()`, so a response that arrives after sign-out isn't saved.
         var generation: Int64 = 0
+        var gamesGeneration: Int64 = 0
         var trimmed = false
     }
 
@@ -52,6 +53,13 @@ public final class OfflineStore: Sendable {
 
     private static let directoryName = "offline"
 
+    static let libraryGamesKey = "library/games"
+    static let libraryCollectionsKey = "library/collections"
+    static let libraryHiddenAdultGamesKey = "library/hidden-adult-games"
+    static let friendsKey = "friends"
+
+    private static let accountKeysWithGames: Set = [libraryGamesKey, libraryCollectionsKey, libraryHiddenAdultGamesKey, friendsKey]
+
     /// The saved copy, or nil if there's none or it no longer decodes.
     @concurrent
     public func read<T: Decodable>(_ shelf: Shelf, key: String, as type: T.Type = T.self) async -> T? {
@@ -70,7 +78,7 @@ public final class OfflineStore: Sendable {
     }
 
     public func write<T: Encodable & Sendable>(_ shelf: Shelf, key: String, value: T) async {
-        let since = state.withLock { $0.generation }
+        let since = generation(shelf, key: key)
         await write(shelf, key: key, value: value, since: since)
     }
 
@@ -84,7 +92,7 @@ public final class OfflineStore: Sendable {
         onFallback: @Sendable () -> Void = {},
         request: @Sendable () async throws -> T
     ) async throws -> T {
-        let since = state.withLock { $0.generation }
+        let since = generation(shelf, key: key)
         let fresh: T
         do {
             fresh = try await request()
@@ -115,9 +123,27 @@ public final class OfflineStore: Sendable {
     public func clear() {
         state.withLock { state in
             state.generation += 1
+            state.gamesGeneration += 1
             try? FileManager.default.removeItem(at: accountDirectory)
             try? FileManager.default.removeItem(at: browseDirectory)
         }
+    }
+
+    @concurrent
+    func forgetGames() async {
+        state.withLock { state in
+            state.gamesGeneration += 1
+            for key in Self.accountKeysWithGames { try? FileManager.default.removeItem(at: file(.account, key)) }
+            try? FileManager.default.removeItem(at: browseDirectory)
+        }
+    }
+
+    func generation(_ shelf: Shelf, key: String) -> Int64 {
+        state.withLock { Self.generation(of: $0, shelf, key) }
+    }
+
+    private static func generation(of state: State, _ shelf: Shelf, _ key: String) -> Int64 {
+        shelf == .browse || accountKeysWithGames.contains(key) ? state.gamesGeneration : state.generation
     }
 
     /// The failures Android's `IOException` covers: no connection and other transport errors.
@@ -137,12 +163,12 @@ public final class OfflineStore: Sendable {
     }
 
     @concurrent
-    private func write<T: Encodable & Sendable>(_ shelf: Shelf, key: String, value: T, since: Int64) async {
+    func write<T: Encodable & Sendable>(_ shelf: Shelf, key: String, value: T, since: Int64) async {
         guard let data = try? HydraJSON.encoder().encode(value) else { return }
         let directory = directory(shelf)
         let file = file(shelf, key)
         let trim = state.withLock { state -> Bool in
-            guard state.generation == since else { return false }
+            guard Self.generation(of: state, shelf, key) == since else { return false }
             do {
                 try Self.makeDirectory(directory)
                 // Written aside and moved into place, so a reader never sees half a file.

@@ -6,7 +6,11 @@ import kotlinx.serialization.json.JsonPrimitive
 @Serializable
 data class CloudSavesUsageDto(
     val cloudSaves: List<CloudSaveUsageDto> = emptyList(),
+    val hiddenAdultGames: HiddenAdultSavesDto? = null,
 )
+
+@Serializable
+data class HiddenAdultSavesDto(val count: Int = 0, val sizeInBytes: Long = 0)
 
 @Serializable
 data class CloudSaveUsageDto(

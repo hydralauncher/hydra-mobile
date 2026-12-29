@@ -78,6 +78,7 @@ import gg.hydralauncher.mobile.core.model.Review
 import gg.hydralauncher.mobile.core.model.ReviewReply
 import gg.hydralauncher.mobile.core.model.UserSummary
 import gg.hydralauncher.mobile.core.model.Vote
+import gg.hydralauncher.mobile.core.ui.AdultContentHiddenState
 import gg.hydralauncher.mobile.core.ui.BlockedNotice
 import gg.hydralauncher.mobile.core.ui.LocalAccountAccess
 import gg.hydralauncher.mobile.core.ui.LocalAppCoroutineScope
@@ -242,6 +243,7 @@ internal fun ReviewThreadContent(
                 title = stringResource(R.string.thread_not_found),
                 message = stringResource(R.string.thread_not_found_message),
             )
+            ReviewThreadUiState.AdultContentHidden -> AdultContentHiddenState(stringResource(R.string.game_back), onBack)
             ReviewThreadUiState.Error -> EmptyState(
                 icon = HydraIcons.Info,
                 title = stringResource(R.string.game_error),

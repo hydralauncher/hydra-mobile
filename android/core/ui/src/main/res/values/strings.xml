@@ -108,13 +108,12 @@
     <string name="core_ui_tested_untested">Untested</string>
     <string name="core_ui_value_minutes">%1$s min</string>
     <string name="core_ui_value_hours">%1$s h</string>
-    <string name="core_ui_mature_continue">Continue</string>
-    <string name="core_ui_mature_go_back">Go back</string>
-    <string name="core_ui_mature_game_title">This game contains inappropriate content</string>
-    <string name="core_ui_mature_game_message">%1$s contains content that may not be suitable for all ages. Are you sure you want to continue?</string>
-    <string name="core_ui_mature_souvenir_title">This souvenir may contain inappropriate content</string>
-    <string name="core_ui_mature_souvenir_message">%1$s may contain content that is not suitable for all ages. Are you sure you want to view this souvenir?</string>
-    <string name="core_ui_mature_unknown_game">Unknown game</string>
+    <string name="core_ui_adult_hidden_title">This game isn\'t available in the app</string>
+    <string name="core_ui_adult_hidden_message">18+ games are hidden. You can change this in your account settings on app.hydralauncher.gg.</string>
+    <plurals name="core_ui_adult_hidden_games">
+        <item quantity="one">%d game isn\'t available in the app</item>
+        <item quantity="other">%d games aren\'t available in the app</item>
+    </plurals>
     <plurals name="core_ui_leaderboard_days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>

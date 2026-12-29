@@ -58,6 +58,7 @@ struct AchievementProgress: Sendable, Hashable {
 enum AchievementsUiState: Sendable, Hashable {
     case loading
     case notFound
+    case adultContentHidden
     case error
     case success(AchievementsPage)
 }
@@ -140,7 +141,7 @@ final class AchievementsViewModel {
         case .loading:
             return .loading
         case .failed:
-            return details.isNotFound ? .notFound : .error
+            return details.isAdultContentHidden ? .adultContentHidden : details.isNotFound ? .notFound : .error
         case let .loaded(data):
             let activeFilter = data.inLibrary ? filter : .all
             let revealedSet = Set(revealed)

@@ -56,12 +56,19 @@ struct BoardContent: View {
     var body: some View {
         let players = board?.players(me: model.me) ?? []
         let mine = players.first { $0.user.id == model.me?.id }
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                BoardHero(model: model, metric: metric, onGameClick: openGame) { hero(players: players, mine: mine) }
-                content(players: players, mine: mine)
+        Group {
+            if case .adultContentHidden = model.boards {
+                AdultContentHiddenState()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        BoardHero(model: model, metric: metric, onGameClick: openGame) { hero(players: players, mine: mine) }
+                        content(players: players, mine: mine)
+                    }
+                    .padding(.bottom, 24)
+                }
             }
-            .padding(.bottom, 24)
         }
         .background(HydraColors.background)
         .navigationBarTitleDisplayMode(.inline)
@@ -134,7 +141,7 @@ struct BoardContent: View {
             ForEach(0..<skeletonRows, id: \.self) { _ in
                 SkeletonRow(height: rowHeight).padding(.horizontal, 16).padding(.top, 8)
             }
-        case .failed, .unavailable:
+        case .failed, .unavailable, .adultContentHidden:
             BoardFailure(load: model.boards, onRetry: model.retry)
         case .ready:
             if let metric, let board {

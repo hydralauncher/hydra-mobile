@@ -149,11 +149,8 @@ fun GalleryViewer(
         var chromeVisible by rememberSaveable { mutableStateOf(true) }
         val zoom = remember { ZoomState() }
         val toggleLabel = stringResource(if (chromeVisible) R.string.core_ui_souvenir_hide_details else R.string.core_ui_souvenir_show_details)
-        val warnMature = !LocalDisplayPreferences.current.disableMatureContentAlert
         val revealed = remember { mutableStateListOf<String>() }
-        val isMature = { item: GalleryItem -> warnMature && item is GalleryItem.SouvenirItem && item.souvenir.isAdultOnly && item.key !in revealed }
         val isSpoiler = { item: GalleryItem -> item is GalleryItem.ScreenshotItem && item.screenshot.isSpoiler && item.key !in revealed }
-        var lastUncoveredPage by remember { mutableStateOf<Int?>(null) }
         val scope = rememberCoroutineScope()
 
         // A new page always opens at 1×; nearing the end asks for more.
@@ -165,11 +162,6 @@ fun GalleryViewer(
         LaunchedEffect(pagerState) {
             snapshotFlow { pagerState.currentPage to currentItems.size }
                 .collect { (page, size) -> if (page >= size - LOAD_MORE_THRESHOLD) currentOnLoadMore() }
-        }
-        val currentIsMature by rememberUpdatedState(isMature)
-        LaunchedEffect(pagerState) {
-            snapshotFlow { pagerState.settledPage to currentItems.getOrNull(pagerState.settledPage)?.let(currentIsMature) }
-                .collect { (page, covered) -> if (covered == false) lastUncoveredPage = page }
         }
 
         Box(
@@ -185,8 +177,7 @@ fun GalleryViewer(
             ) { page ->
                 val item = items[page]
                 val spoiler = isSpoiler(item)
-                val covered = isMature(item) || spoiler
-                val current = page == pagerState.currentPage && !covered
+                val current = page == pagerState.currentPage && !spoiler
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     NetworkImage(
                         url = item.fullUrl,
@@ -210,7 +201,7 @@ fun GalleryViewer(
                                     translationY = zoom.offset.y
                                 }
                             }
-                            .matureCover(covered, radius = 24.dp, dim = 0.45f),
+                            .matureCover(spoiler, radius = 24.dp, dim = 0.45f),
                     )
                     if (spoiler) SpoilerLabel()
                 }
@@ -246,27 +237,12 @@ fun GalleryViewer(
                         Filmstrip(
                             items = items,
                             selected = pagerState.currentPage,
-                            isCovered = { isMature(it) || isSpoiler(it) },
+                            isCovered = isSpoiler,
                             onSelect = { scope.launch { pagerState.animateScrollToPage(it) } },
                         )
                         GalleryInfo(item, actions)
                     }
                 }
-            }
-
-            (items.getOrNull(pagerState.settledPage) as? GalleryItem.SouvenirItem)?.takeIf(isMature)?.let { pending ->
-                MatureContentDialog(
-                    title = stringResource(R.string.core_ui_mature_souvenir_title),
-                    message = stringResource(
-                        R.string.core_ui_mature_souvenir_message,
-                        pending.souvenir.game.title.ifBlank { stringResource(R.string.core_ui_mature_unknown_game) },
-                    ),
-                    onContinue = { revealed += pending.key },
-                    onGoBack = {
-                        val back = lastUncoveredPage
-                        if (back == null) onDismiss() else scope.launch { pagerState.animateScrollToPage(back) }
-                    },
-                )
             }
         }
     }

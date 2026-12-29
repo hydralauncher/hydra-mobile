@@ -22,7 +22,6 @@ data class Game(
     /** LaunchBox console for classics, e.g. "Sony Playstation 2"; null for PC games or when unknown. */
     val platform: String? = null,
     val hasRecompilation: Boolean = false,
-    val isAdultOnly: Boolean = false,
 ) {
     val shop: String get() = id.substringBefore(':')
     val objectId: String get() = id.substringAfter(':')

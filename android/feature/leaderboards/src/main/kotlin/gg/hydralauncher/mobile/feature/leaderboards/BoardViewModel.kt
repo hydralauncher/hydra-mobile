@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import gg.hydralauncher.mobile.core.data.repository.LeaderboardsRepository
 import gg.hydralauncher.mobile.core.data.repository.SessionRepository
+import gg.hydralauncher.mobile.core.data.util.isAdultContentHidden
 import gg.hydralauncher.mobile.core.model.LeaderboardBundle
 import gg.hydralauncher.mobile.core.model.LeaderboardEntry
 import gg.hydralauncher.mobile.core.model.LeaderboardFeatures
@@ -42,6 +43,7 @@ data class BoardUiState(
     val me: LeaderboardUser? = null,
     val boards: Load<LeaderboardBundle> = Load.Loading,
     val extraRows: Int = 0,
+    val adultContentHidden: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -100,15 +102,21 @@ class BoardViewModel @Inject constructor(
                         return@collectLatest
                     }
                     state.update { it.copy(boards = Load.Loading, extraRows = 0) }
+                    var adultContentHidden = false
                     val boards = load {
                         val gameId = route.gameId
                         if (gameId == null) {
                             repository.globalBoards(filters.period, filters.scope)
                         } else {
-                            repository.gameBoards(gameId, filters.period, filters.scope, LeaderboardsRepository.FULL_BOARD_SIZE)
+                            try {
+                                repository.gameBoards(gameId, filters.period, filters.scope, LeaderboardsRepository.FULL_BOARD_SIZE)
+                            } catch (failure: Exception) {
+                                adultContentHidden = failure.isAdultContentHidden
+                                throw failure
+                            }
                         }
                     }
-                    state.update { it.copy(boards = boards) }
+                    state.update { it.copy(boards = boards, adultContentHidden = adultContentHidden) }
                 }
         }
     }

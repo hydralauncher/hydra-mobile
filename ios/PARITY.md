@@ -84,6 +84,11 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 
 ### Foreground, offline, badges
 - [x] Foreground lifecycle (start/stop): chat + official chat sockets live only while on screen (`setForeground`); on foreground also `notificationsRepository.refreshCount()` — `HydraAppViewModel.kt:86`, `HydraApp.kt:173`
+- [x] ⚠︎ On foreground the account is read again (`GET /profile/me`), so a change to "Show 18+ games" made on the web shows up; a failed read keeps the last known value — `HydraAppViewModel.kt`, `AccountRepository.kt`
+- [x] ⚠︎ `Hydra-Adult-Filter: 1` on every Hydra API request, guests and token refresh included, and on no other host (Steam, steam250, upload addresses, images) — `NetworkModule.kt`
+- [x] ⚠︎ When the setting changes, or someone else signs in with another value: saved copies with games in them are deleted and in-flight answers are dropped, the library, friends and catalogue load again, and navigation goes back to a fresh Home — `AccountRepository.kt`, `OfflineStore.kt`, `HydraApp.kt`
+- [x] Turning 18+ games off also clears the delivered notifications and the image cache — `ImagePrefetcher.kt`
+- [x] Launch waits for the saved account, so a restart draws the right games at once — `HydraAppViewModel.kt`
 - [ ] Offline banner shows `offline_banner` "You're offline · showing saved data" with wifi-off icon (16 dp) on `SurfaceHigh` strip; fade + expand/shrink from bottom — `OfflineBanner.kt:28`
   ↳ iOS: same text and wifi-off icon, fading and moving up from the bottom, but in a glass capsule rather than a `SurfaceHigh` strip (canvas)
 - [x] ⚠︎ Offline is debounced: goes offline only after 1500 ms (`OFFLINE_GRACE_MILLIS`); coming online hides immediately (0 ms); hides while no subscribers 5 s — `HydraAppViewModel.kt:113`
@@ -201,12 +206,10 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 ### LaunchGuard (external launches)
 - [x] ⚠︎ `launch(key)` ignored while one pending; pending released when app resumes after leaving it, or after 2000 ms if the app never paused; exception releases immediately — `LaunchGuard.kt:25`, `LaunchGuard.kt:79`
 
-### Mature content
-- [x] Mature dialog: title/message, "Continue" (`core_ui_mature_continue`) / "Go back" (`core_ui_mature_go_back`); outside-tap does NOT dismiss, back = go back — `MatureContent.kt:17`
-  ↳ iOS: an alert that closes for good once a button is tapped, so it doesn't come back over the previous screen while the page slides away; the content stays covered until it's gone, and opening the page again asks again
-- [x] Game variant: title `core_ui_mature_game_title` "This game contains inappropriate content", message `core_ui_mature_game_message` "%1$s contains content that may not be suitable for all ages. Are you sure you want to continue?" — `MatureContent.kt:46`
-- [x] ⚠︎ Mature cover: blur(radius) + black scrim of `dim`; on Android < 12 (no blur) opaque-ish 0.92 scrim instead — `MatureContent.kt:55`
-- [x] Respect `DisplayPreferences.disableMatureContentAlert` (when true no alert/cover) — `GalleryViewer.kt:151`
+### 18+ games
+- [x] ⚠︎ Spoiler cover (`matureCover`): blur(radius) + black scrim of `dim`; on Android < 12 (no blur) opaque-ish 0.92 scrim instead — `MatureContent.kt:55`
+- [x] ⚠︎ A hidden 18+ game: eye-off icon, "This game isn't available in the app" (`core_ui_adult_hidden_title`) / "18+ games are hidden. You can change this in your account settings on app.hydralauncher.gg." (`core_ui_adult_hidden_message`), outline "Back" button that closes the page. Shown when the API answers 404 `game/adult-content-hidden`, by the game page, achievements, comparison, reviews, review thread, game screenshots, a screenshot and the game's leaderboard; any other 404 keeps its own text. Recompilation pages keep "not found" — `AdultContent.kt`
+- [x] Note under a list that left games out: plural `core_ui_adult_hidden_games`, centred, nothing at 0 — `AdultContent.kt`
 
 ### Gallery viewer (souvenirs + screenshots)
 - [x] Full-screen black dialog, horizontal pager (keyed by item key), starts at `initialIndex` clamped — `GalleryViewer.kt:147`, `GalleryViewer.kt:179`
@@ -223,7 +226,6 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 - [x] Info panel: icon (souvenir achievement icon / screenshot game icon), title (achievement name / `screenshotGameTitle`), line `"<game title> · <relative time of unlockedAt>"` for souvenir or `core_ui_gallery_screenshot_line` "Screenshot · %1$s" (relative capturedAt) for screenshot; tapping line opens game via `onGameClick(gameId)` only when both id and handler exist; souvenir tier pill; souvenir description up to 2 lines if not blank — `GalleryViewer.kt:496`
 - [x] Like buttons: souvenir (`core_ui_souvenir_like` "Like souvenir"/`core_ui_souvenir_unlike` "Unlike souvenir", plural `core_ui_souvenir_likes`); screenshot (`core_ui_screenshot_like`/`unlike`, plural `core_ui_screenshot_likes`); heart filled in `Favorite` colour when liked; ⚠︎ no handler (or screenshot not approved) = static non-interactive pill — `GalleryViewer.kt:571`, `GalleryViewer.kt:580`, `GalleryViewer.kt:609`
 - [x] Screenshot comments pill (message icon + count, a11y plural `core_ui_screenshot_comments`) only if `onScreenshotComments` given — `GalleryViewer.kt:587`
-- [x] ⚠︎ Mature souvenir (adult-only, alert enabled, not yet revealed): page covered (blur 24 dp, dim 0.45); filmstrip thumb covered (blur 6 dp); dialog `core_ui_mature_souvenir_title` "This souvenir may contain inappropriate content" / `core_ui_mature_souvenir_message` "%1$s may contain content that is not suitable for all ages. Are you sure you want to view this souvenir?" (game title, blank → `core_ui_mature_unknown_game` "Unknown game"); Continue reveals (per-item, session only); Go back scrolls to last uncovered page, or dismisses viewer if none — `GalleryViewer.kt:153`, `GalleryViewer.kt:256`
 - [x] ⚠︎ Spoiler screenshot (`isSpoiler`, not revealed): covered, label "Spoiler, tap to reveal" (`core_ui_screenshot_spoiler`) with eye-off icon; tap reveals — `GalleryViewer.kt:154`, `GalleryViewer.kt:200`, `ScreenshotUi.kt:121`
 - [x] Image a11y: souvenir `core_ui_souvenir_screenshot` "Screenshot for %1$s" (achievement name); screenshot uses its description — `GalleryViewer.kt:275`
 - [x] Viewer draws under display cutout; back/outside dismisses — `GalleryViewer.kt:142`
@@ -306,7 +308,7 @@ Not covered by AGENTS.md (reviewers should treat as open decisions; see each sec
 - Android back handling: tab "back goes to Home" (`BackHandler`) has no iOS equivalent (no system back); decide whether to keep or drop — `HydraTabsShell.kt:43`
 - Predictive back / `enableOnBackInvokedCallback`: iOS interactive pop gesture only; confirm custom slide-over motion is dropped in favour of the native push — `NavMotion.kt:22`, `AndroidManifest.xml:14`
 - Notification channels (Messages / Activity / Hydra announcements) with importance levels: iOS has no channels; confirm whether categories/thread identifiers are needed — `PushNotifier.kt:28`
-- Android 12- blur fallback scrim (0.92) for mature covers: iOS always blurs, fine unless min target differs — `MatureContent.kt:55`
+- Android 12- blur fallback scrim (0.92) for spoiler covers: iOS always blurs, fine unless min target differs — `MatureContent.kt:55`
 - Image prefetch gated on "unmetered" network (Wi-Fi): iOS has `RemoteImagePrefetcher`/`NetworkPath`, verify it uses `isConstrained/isExpensive` and the 3 s settle, 70% share, 64 px decode — `ImagePrefetcher.kt:40`
 - `FileProvider` / `shared_files` XML paths (file sharing) and `allowBackup`/`dataExtractionRules` backup configuration have no iOS counterpart declared — `AndroidManifest.xml:12`, `AndroidManifest.xml:32`
 - Firebase installation-id registration, `FirebaseApp` guard and `awaitResult` bridging: replaced by APNs token flow; verify the iOS registrar still posts an installation id/token through `push.register` with same 5 s→5 min backoff — `PushRegistrar.kt:35`, `PushRegistrar.kt:49`
@@ -369,8 +371,9 @@ Classics (shop == classics shop)
   ↳ iOS: Canvas in a TimelineView; the clip's frames are decoded once with ImageIO and keep their own delays. The clip pauses once the hero has faded out, and holds one frame with Reduce Motion.
 - [x] ⚠︎ Classics strip: the same 5 bands, 1dp each, along the bottom of the top bar once it is solid (`fill` reaches 1): they draw in from alternating ends with the bookmark's timing and play the same clip, tiled every 160dp; they fade with `fill`, a band cut short carries on from where it was without its delay, and at `fill` 0 they reset. Shown when the bookmark would be — `ClassicsBookmark.kt`, `GameScreen.kt` (`GameTopBar(classic)`)
   ↳ iOS: under the glass bar, at the top of the safe area, driven by `HeroBarState.fill`.
-Mature content
-- [x] ⚠︎ `isAdultOnly` && !pref `disableMatureContentAlert` && not yet revealed: content covered (blur/dim .3, radius 20) + `MatureGameDialog(title, Continue, Go back->onBack)`; autoplayTrailers forced Off while blocked; reveal saved per game id — `GameScreen.kt:415`, `GameScreen.kt:445`
+Hidden 18+ game
+- [x] The hidden page replaces the whole content, with no trailer and no actions — `GameScreen.kt`
+- [x] ⚠︎ Steam is asked only after the API has answered for the game, and for a game the API doesn't know, Steam's own marks 3 and 4 (`content_descriptors.ids`) hide it while 18+ games are hidden — `NetworkCatalogueRepository.kt`
 Sections (order, each conditional)
 - [x] 1 media carousel if `media` non-empty — `GameScreen.kt:571`
 - [x] ⚠︎ Review prompt balloon if `reviewGate.showPrompt` and no own review: floats over the bottom of the page (12dp sides, 16dp above the navigation bar, max 560dp wide, fades in and out), "Maybe later" borderless and "Yes" (min 72dp) at the end; the list's end scrolls clear of it; "Next suggestion" hides while it shows — `GameReviews.kt` (`ReviewPromptBalloon`), `GameScreen.kt`
@@ -412,7 +415,7 @@ Screenshots preview
 - [x] ⚠︎ Preview loads only if screenshots `features.enabled` (re-collected on feature change/reload): first `myGameScreenshots(gameId)`; if mine non-empty show up to 4 as "My Screenshots" (`game_screenshots_mine`); else community `gameScreenshots(gameId, Top)` up to 4 as "Community Screenshots" (`game_screenshots_community`); on community failure section hidden; errors swallowed — `GameViewModel.kt:141`, `GameViewModel.kt:153`
 - [x] ⚠︎ Live changes (`screenshotsRepository.changes`) applied to preview; if "mine" preview becomes empty, reload preview (falls to community) — `GameViewModel.kt:145`
 - [x] ⚠︎ Pref `hideCommunityScreenshots` + community preview: heading flips to "My Screenshots", body shows "No screenshots for this game yet." (`game_screenshots_empty`) — `GameScreenshots.kt:36`
-- [x] 2-column grid; thumbnails with reveal (mature/hidden) + stats overlay (likes read-only, comments count if `showComments`); tap -> `AppRoute.screenshot(ownerId:screenshotId:browse:)` with browse = all shown refs; "View all" (`game_screenshots_view_all`) shown if preview non-empty -> `AppRoute.gameScreenshots(gameId:title:mine:)` — `GameScreenshots.kt:50`, `GameScreenshots.kt:65`
+- [x] 2-column grid; thumbnails with reveal (spoiler) + stats overlay (likes read-only, comments count if `showComments`); tap -> `AppRoute.screenshot(ownerId:screenshotId:browse:)` with browse = all shown refs; "View all" (`game_screenshots_view_all`) shown if preview non-empty -> `AppRoute.gameScreenshots(gameId:title:mine:)` — `GameScreenshots.kt:50`, `GameScreenshots.kt:65`
 Similar games / Languages / Requirements / Details
 - [x] "Similar games" (`game_similar`): horizontal row of 2:3 covers (112dp, 12 gap) + 1-line title; tap -> `AppRoute.game(gameId:)`; wide layouts size covers from width and show paging chevrons — `GameScreen.kt:1345`
 - [x] "Languages" table (`game_languages`): header Language / Captions / Audio; each row has captions check always, audio check or X (a11y `game_languages_audio`/`game_languages_no_audio`); first 6 rows, "Show more" (`game_languages_show_more`) / "Show less" toggles when >6 — `GameCompatibility.kt:35`, `GameCompatibility.kt:62`
@@ -451,7 +454,6 @@ Surprise mode
 - [x] Trailer-first pager, 16:9 pages, 8dp radius, page spacing 8dp, peek (start pad 16, end pad 40) — `MediaCarousel.kt:97`
 - [x] Each page: image (`imageUrl` = thumbnail for videos, full for images); video pages get dimmed overlay + 56dp round play button (a11y `game_play_trailer`) + title pill bottom-start; top-start pill "`n` / `N`" (`game_media_counter`); top-end fullscreen button (a11y `game_fullscreen` "Fullscreen"); whole page tappable (a11y label `game_media_open` "Open fullscreen") — `MediaCarousel.kt:104`
 - [x] ⚠︎ Inline autoplay: only if pref autoplayTrailers == Always, or WifiOnly && network `unmetered`; only the SETTLED page, only when no fullscreen is open, and not previously failed; muted, looping, no controller; thumbnail stays until first frame renders, then video; error -> page added to failed set (falls back to poster) — `MediaCarousel.kt:92`, `MediaCarousel.kt:112`, `TrailerPlayer.kt:42`
-- [x] Mature-blocked game forces autoplay Off — `GameScreen.kt:418`
 - [x] ⚠︎ Player pauses on app stop; inline+autoplay resumes on start — `TrailerPlayer.kt:55`
   ↳ iOS: also pauses while a pushed screen covers the page and resumes the same player on return (Android rebuilds it). Full screen uses a playback audio session (heard on silent); the inline preview stays ambient. The preview pauses once the page has scrolled past it and goes on from there on the way back; Android's list disposes the player and starts over.
   ↳ iOS: the player's own full screen button hands the same player to the system, which goes on from that second, rotates, and comes back playing or paused as it was; the player is released when our viewer closes. Android's controller has no such button.
@@ -1348,7 +1350,7 @@ Hosted by `galleryTab` (ProfileScreen.kt:968-981); viewer/delete/report of items
 - [x] Grid: 3 columns, 3dp gap, square tiles, built as chunked rows (last row padded with spacers) — `ProfileGallery.kt:63-64,309-322`
 - [x] Souvenir tile: thumbnail = `souvenir.screenshotUrl`; trophy badge top-left (22dp pill, `OverlayPill`, 1dp `BorderStrong`, 12dp icon); platinum -> 2dp `PlatinumBorder` frame + `Platinum` icon tint; else rare -> `RareBorder`/`Rare`; else plain `Muted` icon — `ProfileGallery.kt:344-362`
 - [x] Screenshot tile: thumbnail = `thumbnailUrl ?: imageUrl`; visibility badge top-right (`ScreenshotVisibilityBadge`) — `ProfileGallery.kt:363`, `GalleryItem.kt:111-114`
-- [x] ⚠︎ Mature cover: souvenir `isAdultOnly` AND user has NOT disabled the mature-content alert (`LocalDisplayPreferences.disableMatureContentAlert`), OR screenshot `isSpoiler` -> image covered/blurred (radius 12, dim 0.45) — `ProfileGallery.kt:326-342`
+- [x] ⚠︎ Spoiler cover: screenshot `isSpoiler` -> image covered/blurred (radius 12, dim 0.45) — `ProfileGallery.kt:326-342`
 - [x] Tile a11y label = souvenir achievement name, or screenshot game title; role Button; tap -> opens viewer for that index (`viewingKey = item.key`) — `ProfileGallery.kt:330-335`, `ProfileScreen.kt:979`
 - [x] Item keys: `souvenir-<id>`, `screenshot-<id>`; tile row keys `gallery-<firstKey>` — `GalleryItem.kt:101,106`, `ProfileGallery.kt:311`
 - [x] ⚠︎ "Souvenirs" filter + `groupByGame` true: items grouped (stable by first appearance) by game id with a header per group: 20dp game icon (`gameIconUrl` or cover), game title (1 line, heading), count badge at the end; indices into the flat list preserved for the viewer — `ProfileGallery.kt:91,181,278-307`
@@ -1447,6 +1449,7 @@ Analytics: none fired anywhere in feature/library or feature/home (grep for anal
   ↳ iOS: the chip changes at once; the games are sorted off the main thread and land after the chip's 250 ms animation, so a large library doesn't hold it up.
 - [x] `hasActiveFilters` = query non-blank, category != All, consoles, sources or collection != All (NOT sort/view) — `LibraryViewModel.kt:55`
 - [x] `sheetFiltersActive` (dot on Sort & filter button) = collection != All, consoles or sources non-empty — `LibraryViewModel.kt:66`
+- [x] ⚠︎ Hidden 18+ games: the plural note under the games, also when nothing else is in the library, with the API's `hiddenAdultGames`; the last number is kept with the saved library; counts and hours leave hidden games out — `LibraryScreen.kt`, `NetworkLibraryRepository.kt`
 
 ### Library empty states
 - [x] No games at all: Library icon, "Your library is empty" / "Add games from the catalogue to get started" — `LibraryScreen.kt:559`
@@ -1995,7 +1998,7 @@ Files: `GameScreenshotsScreen.kt`, `GameScreenshotsViewModel.kt`, `ScreenshotScr
   ↳ iOS: done; see the Share and Save to device lines.
 - "Replace" navigation for prev/next (`popUpTo<ScreenshotRoute> inclusive`) has no AppRoute case; it is stack behaviour (replace last element of the path) that `AppRoute.screenshot` alone cannot express — `ScreenshotsNavigation.kt:31-34`
   ↳ iOS: paging inside `ScreenshotScreen` instead of a stack replace; Back returns to the list.
-- Spoiler/mature cover and reveal live in core/ui (`rememberScreenshotReveal`, fullscreen `FullscreenImageViewer`), cross-check the core/ui section — `ScreenshotScreen.kt:356,415`
+- Spoiler cover and reveal live in core/ui (`rememberScreenshotReveal`, fullscreen `FullscreenImageViewer`), cross-check the core/ui section — `ScreenshotScreen.kt:356,415`
 
 ## recompilations (`feature/recompilations`)
 
@@ -2073,6 +2076,7 @@ Files: `CloudScreens.kt`, `CloudViewModels.kt`, `CloudGiftPrompt.kt`, `navigatio
 - [x] Game card (tappable, chevron): 48 dp icon (gamepad fallback), title (1 line), gradient "Backups" tag when the game has legacy backups, detail line joined by " • ": snapshot -> "N file(s)" • size • date-time; else backups -> "%1$d of %2$d backups" • size; hostname line with monitor icon when snapshot has one — `CloudScreens.kt:303-365`
 - [ ] Sizes use the system's short file-size format (`Formatter.formatShortFileSize`) — `CloudScreens.kt:83`
   ↳ iOS: `CloudFormat.bytes` formats the number in the device language with translated unit names ("4,2 MB", "4,2 МБ"), so a unit can differ slightly from what Android's system prints
+- [x] ⚠︎ Saves of hidden 18+ games: the plural note under the list, also when the list is empty; their size stays in the summary, the number of games leaves them out — `CloudScreens.kt`, `NetworkCloudRepository.kt`
 - [x] List keys unique by gameId + recompilationSlug (same game can appear twice) — `CloudScreens.kt:244`
 
 ### Game cloud (`GameCloudScreen`)
@@ -2182,6 +2186,7 @@ Files: SearchViewModel.kt (VM), SearchScreen.kt (S), FilterSheet.kt (F), SortAnd
 - [x] X removes that single entry from history — `SearchViewModel.kt:242-244`
 - [x] Surprise me card: shuffle icon, "Surprise me" (`search_surprise_me`), "Open a random game from the catalogue" (`search_surprise_me_hint`), chevron; spinner replaces chevron while busy — `SearchScreen.kt:767-797`
 - [x] ⚠︎ Surprise tap ignored while already busy; on success opens `AppRoute.game(gameId:, fromSurprise: true)`; on null shows snackbar "Couldn't pick a game. Try again." (`search_surprise_failed`) — `SearchScreen.kt:118-125`, `SearchViewModel.kt:250`
+- [x] ⚠︎ Every suggestion is opened behind the scenes first and a hidden 18+ game is skipped, up to 5 tries, then the "Couldn't pick a game" snackbar — `NetworkCatalogueRepository.kt`
 - [x] Genre shortcuts: header "Browse by genre" (`search_browse_by_genre`) + chips Action, Adventure, RPG, Indie, Strategy, Simulation (labels `search_genre_*`; filter values "Action","Adventure","RPG","Indie","Strategy","Simulation"); tapping toggles that value in the Genres filter (so it becomes active and results show) — `SearchScreen.kt:615-637`, `SearchScreen.kt:140`
 - [x] Trending (browsing && results Success): header "Trending in the catalogue" (`search_trending`), first 3 results (`TRENDING_COUNT`) as 64dp rows: 32dp cover, title, first 2 genres joined " · "; tap = same as result tap (history no-op, `AppRoute.game`) — `SearchScreen.kt:303-315,799-826,887`
 - [x] Browsing results area is NOT the paged list; trending shows only the first 3 — `SearchScreen.kt:303-304`
@@ -2299,9 +2304,9 @@ Files: SettingsScreen.kt (S), SettingsSectionScreen.kt (SS), SettingsViewModel.k
 ### Content section
 - [x] "Show hidden achievements before unlocking them" switch (trophy icon) + subtitle "Shows their names and descriptions without tapping each one" -> DisplayPreferences.showHiddenAchievementDescriptions — `SettingsSectionScreen.kt:274-280`
 - [x] "Autoplay trailers" row (play icon), subtitle = current label (Off / On Wi-Fi only / Always, `settings_autoplay_trailers_*`); opens radio dialog -> `setAutoplayTrailers` — `SettingsSectionScreen.kt:282-287,307-319,57-64`
-- [x] "Disable mature content alert" switch (eye-off icon), subtitle "Skip the warning on adult game pages and souvenirs" — `SettingsSectionScreen.kt:289-295`
+- [x] ⚠︎ "18+ games" row (eye-off icon), not tappable, "Hidden. ..." or "Shown. ..." from the account (`settings_adult_games*`); a guest sees Hidden; the account is read again when Settings opens — `SettingsSectionScreen.kt`, `SettingsViewModel.kt`
 - [x] ⚠︎ "Hide community screenshots on game pages" switch (image icon, subtitle "Only your own screenshots show up on game pages") ONLY when `screenshotsRepository.features.enabled` — `SettingsSectionScreen.kt:296-305`, `SettingsViewModel.kt:66`
-- [x] These display prefs are local-only (DisplayPreferencesRepository), no snackbar, no network — `SettingsViewModel.kt:129-141`
+- [x] The "18+ games" row comes from the account; the other prefs here are local-only (DisplayPreferencesRepository), no snackbar, no network — `SettingsViewModel.kt:129-141`
 
 ### Hydra Classics section
 - [x] "Hide the Hydra Classics bookmark" switch (palette icon), subtitle "The striped ribbon in the corner of classics game pages" — `SettingsSectionScreen.kt:325-331`
@@ -2362,7 +2367,7 @@ Files: OnboardingScreen.kt (OS), OnboardingStage.kt (ST), LibraryWall.kt (LW), S
 ### Launch gating / data
 - [x] Entered via `LaunchState.Onboarding` -> `OnboardingRoute()` (full-screen; not a route case) — `HydraApp.kt:129`
   ↳ iOS: RootView shows `OnboardingScreen` while there's no session or onboarding isn't complete (`-HydraOnboarded NO` on fakes)
-- [x] ⚠︎ ViewModel init: Hot Now catalogue `take = 24` (first emission only, failures -> empty), drop genre "Utilities" (case-insensitive), then blank covers and adult-only games, distinct by id, take 19; in parallel the Classics search page (blank query, skip 0), same cover filter, take 10, waited for at most 1,000 ms after the hot list, else empty — `OnboardingViewModel.kt:45-68,91-93`
+- [x] ⚠︎ ViewModel init: Hot Now catalogue `take = 24` (first emission only, failures -> empty), drop genre "Utilities" (case-insensitive), then blank covers, distinct by id, take 19; in parallel the Classics search page (blank query, skip 0), same cover filter, take 10, waited for at most 1,000 ms after the hot list, else empty — `OnboardingViewModel.kt:45-68,91-93`
   ↳ iOS: fetched in `start()` (the screen's task), not init, per AGENTS; a classics request past the grace is cancelled so it can't hold `start()` up
 - [x] Sign-in URL = `sessionRepository.signInUrl(deviceLanguage)` computed at VM creation — `OnboardingViewModel.kt:43`
 - [x] Nothing waits for covers: the splash starts at once and covers fade in on the wall as they load (500 ms) — `LibraryWall.kt:136-145`

@@ -120,13 +120,14 @@
     <string name="core_ui_tested_untested">Не проверено</string>
     <string name="core_ui_value_minutes">%1$s мин</string>
     <string name="core_ui_value_hours">%1$s ч</string>
-    <string name="core_ui_mature_continue">Продолжить</string>
-    <string name="core_ui_mature_go_back">Назад</string>
-    <string name="core_ui_mature_game_title">Эта игра содержит контент для взрослых</string>
-    <string name="core_ui_mature_game_message">%1$s содержит контент, который может не подходить для всех возрастов. Вы уверены, что хотите продолжить?</string>
-    <string name="core_ui_mature_souvenir_title">Этот сувенир может содержать контент для взрослых</string>
-    <string name="core_ui_mature_souvenir_message">%1$s может содержать контент, который не подходит для всех возрастов. Вы уверены, что хотите посмотреть этот сувенир?</string>
-    <string name="core_ui_mature_unknown_game">Неизвестная игра</string>
+    <string name="core_ui_adult_hidden_title">Эта игра недоступна в приложении</string>
+    <string name="core_ui_adult_hidden_message">Игры 18+ скрыты. Это можно изменить в настройках аккаунта на app.hydralauncher.gg.</string>
+    <plurals name="core_ui_adult_hidden_games">
+        <item quantity="one">%d игра недоступна в приложении</item>
+        <item quantity="few">%d игры недоступны в приложении</item>
+        <item quantity="many">%d игр недоступно в приложении</item>
+        <item quantity="other">%d игры недоступны в приложении</item>
+    </plurals>
     <plurals name="core_ui_leaderboard_days">
         <item quantity="one">%d день</item>
         <item quantity="few">%d дня</item>

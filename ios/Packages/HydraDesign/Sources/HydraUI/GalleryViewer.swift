@@ -7,7 +7,7 @@ import HydraData
 // screenshots. It builds on HydraDesign's `FullscreenImageViewer` behaviour (pinch and double-tap
 // zoom up to 5×, pan while zoomed, swipe sideways between pages, swipe down to close) and adds
 // Android's chrome: counter, actions menu, zoom pill, page dots, filmstrip, the info panel with
-// likes and comments, and the mature-content and spoiler covers.
+// likes and comments, and the spoiler cover.
 
 /// One picture in the gallery: a souvenir (achievement screenshot) or a community screenshot.
 public enum GalleryItem: Sendable, Hashable, Identifiable {
@@ -121,11 +121,6 @@ enum GalleryViewerMath {
         max(selected - 2, 0)
     }
 
-    /// An adult-only souvenir the person hasn't agreed to see.
-    static func isMature(_ item: GalleryItem, warnMature: Bool, revealed: Set<String>) -> Bool {
-        warnMature && (item.souvenir?.isAdultOnly ?? false) && !revealed.contains(item.key)
-    }
-
     /// A spoiler screenshot not yet tapped open.
     static func isSpoiler(_ item: GalleryItem, revealed: Set<String>) -> Bool {
         (item.screenshot?.isSpoiler ?? false) && !revealed.contains(item.key)
@@ -151,22 +146,6 @@ enum GalleryViewerMath {
         min(max(index, 0), max(count - 1, 0))
     }
 
-    /// The souvenir on the settled page that still needs the person's OK, unless they just said
-    /// Go back to it. Android asks once the pager settles (`settledPage`), not while it moves.
-    static func pendingMature(settledKey: String?, declinedKey: String?, items: [GalleryItem], warnMature: Bool, revealed: Set<String>) -> Souvenir? {
-        guard let settledKey, settledKey != declinedKey,
-              let item = items.first(where: { $0.key == settledKey }),
-              isMature(item, warnMature: warnMature, revealed: revealed) else { return nil }
-        return item.souvenir
-    }
-
-    /// Where Go back goes: the last page shown uncovered, while it's still in the gallery; nil
-    /// closes the viewer, as Android does when no page was uncovered.
-    static func goBackKey(lastUncoveredKey: String?, items: [GalleryItem]) -> String? {
-        guard let lastUncoveredKey, items.contains(where: { $0.key == lastUncoveredKey }) else { return nil }
-        return lastUncoveredKey
-    }
-
     /// A souvenir's description shows when it isn't blank (Kotlin's `isNotBlank`).
     static func description(_ souvenir: Souvenir?) -> String? {
         souvenir?.achievementDescription.flatMap { isBlank($0) ? nil : $0 }
@@ -182,16 +161,11 @@ public struct GalleryViewer: View {
     private let onLoadMore: @MainActor () -> Void
 
     @State private var currentKey: String?
-    /// Where paging came to rest: the mature prompt waits for it, like Android's `settledPage`.
-    @State private var settledKey: String?
     @State private var lastIndex: Int
     @State private var chromeVisible = true
     @State private var zoom: CGFloat = 1
     @State private var dismissDrag: CGFloat = 0
     @State private var revealed: Set<String> = []
-    @State private var lastUncoveredKey: String?
-    @State private var promptDeclinedKey: String?
-    @Environment(\.displayPreferences) private var display
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
@@ -208,11 +182,8 @@ public struct GalleryViewer: View {
         let start = GalleryViewerMath.clampedIndex(initialIndex, count: items.count)
         let key = items.isEmpty ? nil : items[start].key
         _currentKey = State(initialValue: key)
-        _settledKey = State(initialValue: key)
         _lastIndex = State(initialValue: start)
     }
-
-    private var warnMature: Bool { !display.disableMatureContentAlert }
 
     private var currentIndex: Int {
         currentKey.flatMap { key in items.firstIndex { $0.key == key } }
@@ -222,13 +193,7 @@ public struct GalleryViewer: View {
     private var currentItem: GalleryItem? { items.isEmpty ? nil : items[currentIndex] }
 
     private func covered(_ item: GalleryItem) -> Bool {
-        GalleryViewerMath.isMature(item, warnMature: warnMature, revealed: revealed)
-            || GalleryViewerMath.isSpoiler(item, revealed: revealed)
-    }
-
-    /// The souvenir on the settled page that still needs the person's OK.
-    private var pendingMature: Souvenir? {
-        GalleryViewerMath.pendingMature(settledKey: settledKey, declinedKey: promptDeclinedKey, items: items, warnMature: warnMature, revealed: revealed)
+        GalleryViewerMath.isSpoiler(item, revealed: revealed)
     }
 
     public var body: some View {
@@ -257,29 +222,6 @@ public struct GalleryViewer: View {
             if GalleryViewerMath.shouldLoadMore(page: currentIndex, count: items.count) { onLoadMore() }
             if let key = currentKey, !items.contains(where: { $0.key == key }), let item = currentItem {
                 currentKey = item.key
-                settledKey = item.key
-            }
-        }
-        .onChange(of: settledKey, initial: true) { _, key in
-            if key != promptDeclinedKey { promptDeclinedKey = nil }
-            guard let key, let item = items.first(where: { $0.key == key }) else { return }
-            if !GalleryViewerMath.isMature(item, warnMature: warnMature, revealed: revealed) { lastUncoveredKey = key }
-        }
-        .matureContentDialog(
-            isPresented: pendingMature != nil,
-            title: MatureCopy.souvenirTitle,
-            message: MatureCopy.souvenirMessage(pendingMature?.game.title)
-        ) {
-            if let pending = pendingMature {
-                revealed.insert(GalleryItem.souvenir(pending).key)
-                lastUncoveredKey = settledKey
-            }
-        } onGoBack: {
-            promptDeclinedKey = settledKey
-            if let back = GalleryViewerMath.goBackKey(lastUncoveredKey: lastUncoveredKey, items: items) {
-                scroll(to: back)
-            } else {
-                onDismiss()
             }
         }
     }
@@ -293,7 +235,6 @@ public struct GalleryViewer: View {
                     let isCurrent = item.key == currentItem?.key
                     GalleryPage(
                         item: item,
-                        mature: GalleryViewerMath.isMature(item, warnMature: warnMature, revealed: revealed),
                         spoiler: GalleryViewerMath.isSpoiler(item, revealed: revealed),
                         isCurrent: isCurrent,
                         chromeVisible: chromeVisible,
@@ -313,20 +254,12 @@ public struct GalleryViewer: View {
         .scrollPosition(id: $currentKey)
         .scrollIndicators(.hidden)
         .scrollDisabled(zoom > 1.01 || items.count < 2)
-        .onScrollPhaseChange { _, phase in
-            if phase == .idle { settledKey = currentItem?.key }
-        }
         .ignoresSafeArea()
     }
 
     private func scroll(to key: String) {
-        // Settles when the scroll ends, like Android's `animateScrollToPage`: a jump onto a mature
-        // souvenir asks once it's in place. A programmatic scroll may not report a phase change,
-        // so the completion settles it.
         withAnimation(HydraMotion.animation(HydraMotion.standard, reduceMotion: reduceMotion)) {
             currentKey = key
-        } completion: {
-            if currentKey == key { settledKey = key }
         }
     }
 
@@ -391,7 +324,6 @@ extension View {
 
 private struct GalleryPage: View {
     let item: GalleryItem
-    let mature: Bool
     let spoiler: Bool
     let isCurrent: Bool
     let chromeVisible: Bool
@@ -408,14 +340,13 @@ private struct GalleryPage: View {
     @State private var size: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var covered: Bool { mature || spoiler }
-    private var interactive: Bool { isCurrent && !covered }
+    private var interactive: Bool { isCurrent && !spoiler }
 
     var body: some View {
         RemoteImage(item.fullUrl, accessibilityLabel: item.accessibilityDescription, contentMode: .fit, placeholderColor: .clear)
             .scaleEffect(scale)
             .offset(x: offset.width, y: offset.height + (isCurrent ? dismissDrag : 0))
-            .matureCover(covered, radius: 24, dim: 0.45)
+            .matureCover(spoiler, radius: 24, dim: 0.45)
             .overlay { if spoiler { SpoilerLabel() } }
             .contentShape(.rect)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
@@ -819,7 +750,7 @@ private struct OutlineAction<Content: View>: View {
 #Preview("Gallery viewer") {
     let items: [GalleryItem] = [
         .souvenir(SocialPreviews.souvenir(platinum: true)),
-        .souvenir(SocialPreviews.souvenir(rare: true, adultOnly: true)),
+        .souvenir(SocialPreviews.souvenir(rare: true)),
         .screenshot(FakeData.screenshots[0]),
         .screenshot({
             var shot = FakeData.screenshots[1]

@@ -12,6 +12,7 @@ struct RootView: View {
     /// (Android rebuilds its back stack). Read once at launch, written by `TabShell`; never read in
     /// `body`, so writes don't redraw the app.
     @SceneStorage(SavedNavigation.storageKey) private var savedNavigation = Data()
+    @SceneStorage("hydra.showsAdultGames") private var savedShowsAdultGames: Bool?
     @State private var restoration = Restoration.pending
     @Environment(\.scenePhase) private var scenePhase
 
@@ -36,8 +37,9 @@ struct RootView: View {
                 OnboardingScreen(onFinished: { model.finishOnboarding() }, dependencies: dependencies)
                     .transition(Self.launchTransition)
             case .main:
-                if case let .decided(restored) = restoration {
-                    TabShell(dependencies: dependencies, model: model, restored: restored) { savedNavigation = $0 }
+                if case let .decided(restored, startsFresh, showsAdultGames) = restoration, showsAdultGames == model.showsAdultGames {
+                    TabShell(dependencies: dependencies, model: model, restored: restored, startsFresh: startsFresh) { savedNavigation = $0 }
+                        .id(showsAdultGames)
                         .transition(Self.launchTransition)
                 } else {
                     // Deciding what to restore: a frame or two, longer only while a saved user's id
@@ -51,11 +53,16 @@ struct RootView: View {
         .onChange(of: model.launch) { previous, launch in
             if previous == .onboarding && launch == .main { HydraHaptics.celebrate() }
         }
+        // Android's `LifecycleStartEffect`: on screen from start to stop. An inactive app (Control
+        // Center, the app switcher) still counts, as a started activity does.
+        .onChange(of: model.launch == .main && scenePhase != .background, initial: true) { _, foreground in
+            model.setForeground(foreground)
+        }
         .hydraHapticsHost()
         // Onboarding and Settings present the hosted sign-in and account pages through this.
         .environment(\.signInPresenter, model.signInPresenter)
         .task { await model.start() }
-        .task(id: model.launch) { await decideRestoration() }
+        .task(id: RestorationKey(launch: model.launch, showsAdultGames: model.showsAdultGames)) { await decideRestoration() }
         .task(id: scenePhase == .active ? model.displayPreferences.appIcon : nil) {
             guard scenePhase == .active else { return }
             await LauncherIcon.apply(model.displayPreferences.appIcon, preferences: dependencies.displayPreferences)
@@ -65,7 +72,12 @@ struct RootView: View {
     /// What the tabs start with: decided once, when the app first reaches them.
     private enum Restoration: Equatable {
         case pending
-        case decided(SavedNavigation?)
+        case decided(SavedNavigation?, startsFresh: Bool, showsAdultGames: Bool?)
+    }
+
+    private struct RestorationKey: Equatable {
+        let launch: AppShellModel.Launch
+        let showsAdultGames: Bool?
     }
 
     /// Restores the saved stacks only when this launch goes straight to the tabs, for the same
@@ -78,11 +90,17 @@ struct RootView: View {
             return
         case .onboarding:
             savedNavigation = Data()
-            restoration = .decided(nil)
+            restoration = .decided(nil, startsFresh: false, showsAdultGames: model.showsAdultGames)
         case .main:
-            guard restoration == .pending else { return }
-            restoration = .decided(await restorable())
+            let showsAdultGames = model.showsAdultGames
+            if case let .decided(_, _, decidedFor) = restoration, decidedFor == showsAdultGames { break }
+            let startsFresh = restoration != .pending || (savedShowsAdultGames ?? showsAdultGames) != showsAdultGames
+            if startsFresh { savedNavigation = Data() }
+            let restored = await restorable()
+            guard !Task.isCancelled else { return }
+            restoration = .decided(restored, startsFresh: startsFresh, showsAdultGames: showsAdultGames)
         }
+        savedShowsAdultGames = model.showsAdultGames
     }
 
     private func restorable() async -> SavedNavigation? {

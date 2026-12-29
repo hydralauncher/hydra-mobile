@@ -74,7 +74,7 @@ extension NetworkCatalogueRepository {
         let page: ReviewAnswersResponseDTO
         do {
             page = try await api.reviewAnswers(shop: shop, objectId: objectId, reviewId: reviewId, take: size, skip: skip)
-        } catch let error as APIError where error.status == 404 {
+        } catch let error as APIError where error.status == 404 && !error.isAdultContentHidden {
             throw NotFoundError("Unknown review \(reviewId)")
         }
         let answers = page.answers ?? []
@@ -220,6 +220,7 @@ extension NetworkCatalogueRepository {
             let error = String(decoding: data, as: UTF8.self)
             if error.contains(catalogueSubscriptionRequired) { return .needsCloud }
             if error.contains(catalogueProfileNotVisible) { return .profileHidden }
+            if failure.isAdultContentHidden { throw AdultContentHiddenError() }
             throw failure
         }
         guard case .object = body else { return .gameHidden }

@@ -33,6 +33,7 @@ struct ThreadPage: Sendable, Hashable {
 enum ReviewThreadUiState: Sendable, Hashable {
     case loading
     case notFound
+    case adultContentHidden
     case error
     case success(ThreadPage)
 }
@@ -111,7 +112,7 @@ final class ReviewThreadViewModel {
         case .loading:
             return .loading
         case .failed:
-            return review.isNotFound ? .notFound : .error
+            return review.isAdultContentHidden ? .adultContentHidden : review.isNotFound ? .notFound : .error
         case let .loaded(value):
             // Votes and reply counts change underneath; the repository keeps the latest copy.
             let current = updated[reviewId] ?? value

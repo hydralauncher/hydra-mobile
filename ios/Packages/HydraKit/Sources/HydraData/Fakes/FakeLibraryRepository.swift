@@ -26,6 +26,7 @@ public final class FakeLibraryRepository: LibraryRepository {
 
     public func games() -> AsyncStream<[LibraryGame]> { faults.stream(.library, library.stream()) }
     public func collections() -> AsyncStream<[GameCollection]> { faults.stream(.library, collectionList.stream()) }
+    public func hiddenAdultGames() -> AsyncStream<Int> { library.stream { _ in 0 } }
 
     public func isInLibrary(gameId: String) -> AsyncStream<Bool> {
         faults.stream(.library, library.stream { games in games.contains { $0.includes(gameId: gameId) } })

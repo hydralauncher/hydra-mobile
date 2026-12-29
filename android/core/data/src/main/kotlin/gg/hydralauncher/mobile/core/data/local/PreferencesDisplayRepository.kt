@@ -43,8 +43,6 @@ internal class PreferencesDisplayRepository @Inject constructor(
 
     override fun setAutoplayTrailers(mode: TrailerAutoplay) = update { it.copy(autoplayTrailers = mode) }
 
-    override fun setDisableMatureContentAlert(disabled: Boolean) = update { it.copy(disableMatureContentAlert = disabled) }
-
     override fun setLeaderboardScope(scope: LeaderboardScope) = update { it.copy(leaderboardScope = scope) }
 
     override fun setUsageAnalytics(enabled: Boolean) = update { it.copy(usageAnalytics = enabled) }
@@ -67,7 +65,6 @@ internal class PreferencesDisplayRepository @Inject constructor(
         hideClassicsBookmark = prefs.getBoolean(KEY_HIDE_CLASSICS_BOOKMARK, false),
         classicsUseHeroLayout = prefs.getBoolean(KEY_CLASSICS_HERO_LAYOUT, false),
         autoplayTrailers = TrailerAutoplay.entries.firstOrNull { it.name == prefs.getString(KEY_AUTOPLAY_TRAILERS, null) } ?: TrailerAutoplay.WifiOnly,
-        disableMatureContentAlert = prefs.getBoolean(KEY_DISABLE_MATURE_ALERT, false),
         leaderboardScope = LeaderboardScope.entries.firstOrNull { it.name == prefs.getString(KEY_LEADERBOARD_SCOPE, null) } ?: LeaderboardScope.Global,
         usageAnalytics = prefs.getBoolean(KEY_USAGE_ANALYTICS, true),
         appIcon = AppIcon.entries.firstOrNull { it.name == prefs.getString(KEY_APP_ICON, null) } ?: AppIcon.Default,
@@ -85,7 +82,6 @@ internal class PreferencesDisplayRepository @Inject constructor(
             .putBoolean(KEY_HIDE_CLASSICS_BOOKMARK, next.hideClassicsBookmark)
             .putBoolean(KEY_CLASSICS_HERO_LAYOUT, next.classicsUseHeroLayout)
             .putString(KEY_AUTOPLAY_TRAILERS, next.autoplayTrailers.name)
-            .putBoolean(KEY_DISABLE_MATURE_ALERT, next.disableMatureContentAlert)
             .putString(KEY_LEADERBOARD_SCOPE, next.leaderboardScope.name)
             .putBoolean(KEY_USAGE_ANALYTICS, next.usageAnalytics)
             .putString(KEY_APP_ICON, next.appIcon.name)
@@ -103,7 +99,6 @@ internal class PreferencesDisplayRepository @Inject constructor(
         const val KEY_HIDE_CLASSICS_BOOKMARK = "hide_classics_bookmark"
         const val KEY_CLASSICS_HERO_LAYOUT = "classics_use_hero_layout"
         const val KEY_AUTOPLAY_TRAILERS = "autoplay_trailers_mode"
-        const val KEY_DISABLE_MATURE_ALERT = "disable_mature_content_alert"
         const val KEY_LEADERBOARD_SCOPE = "leaderboard_scope"
         const val KEY_USAGE_ANALYTICS = "usage_analytics"
         const val KEY_APP_ICON = "app_icon"

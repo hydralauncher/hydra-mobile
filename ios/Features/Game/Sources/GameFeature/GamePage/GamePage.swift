@@ -16,7 +16,6 @@ struct GamePage: View {
     @State private var topInset: CGFloat = 0
     @State private var statusBarHeight: CGFloat = 0
     @State private var accent = AccentColors.default
-    @State private var matureRevealed = false
     @State private var logoFailed = false
     @State private var bookmarkPlayed = false
     @State private var coverOpen = false
@@ -44,6 +43,8 @@ struct GamePage: View {
                 ScrollView { GameLoading() }
                     .scrollDisabled(true)
                     .ignoresSafeArea(edges: .top)
+            case .adultContentHidden:
+                AdultContentHiddenState()
             case .notFound:
                 EmptyState(icon: .search, title: String(localized: "Game not found", bundle: #bundle), message: String(localized: "This game isn't in the catalogue.", bundle: #bundle)) {
                     Button(String(localized: "Back", bundle: #bundle)) { dismiss() }.hydraButton(.outline, size: .regular)
@@ -86,12 +87,6 @@ struct GamePage: View {
         .sheet(isPresented: $pegiOpen) {
             if let pegi = details?.game.pegi { PegiSheet(rating: pegi) }
         }
-        .matureGameDialog(
-            isPresented: details.map { isMatureContentBlocked(adultOnly: $0.game.isAdultOnly, preferences: display, revealed: matureRevealed) } ?? false,
-            gameTitle: details?.game.title ?? "",
-            onContinue: { matureRevealed = true },
-            onGoBack: { dismiss() }
-        )
         .task {
             model.start()
             ranking.start()
@@ -114,7 +109,6 @@ struct GamePage: View {
     // MARK: Content
 
     private func content(_ details: GameDetails) -> some View {
-        let blocked = isMatureContentBlocked(adultOnly: details.game.isAdultOnly, preferences: display, revealed: matureRevealed)
         let classic = details.game.shop == LibraryGame.classicsShop
         let classicsLayout = classic && !display.classicsUseHeroLayout
         let gate = reviewGate(details)
@@ -138,7 +132,7 @@ struct GamePage: View {
                 if !details.media.isEmpty {
                     MediaCarousel(
                         media: details.media,
-                        autoplayMode: blocked ? .off : display.autoplayTrailers,
+                        autoplayMode: display.autoplayTrailers,
                         unmetered: model.unmetered,
                         openFullscreen: debugOpen.fullscreen
                     )
@@ -215,7 +209,6 @@ struct GamePage: View {
         // in once content scrolls under the bar.
         .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollEdgeEffectHidden(bar.fill(heroHeight: GameLayout.heroHeight) < 1, for: .top)
-        .matureCover(blocked, radius: 20, dim: 0.3)
         .onChange(of: details.game.logoUrl) { logoFailed = false }
     }
 

@@ -81,7 +81,7 @@ struct LeaderboardsContent: View {
 
     @ViewBuilder private var rows: some View {
         switch model.boards {
-        case .failed, .unavailable:
+        case .failed, .unavailable, .adultContentHidden:
             BoardFailure(load: model.boards, onRetry: model.retry)
         case .loading:
             SectionTitle(String(localized: "Overall", bundle: #bundle))
@@ -148,7 +148,7 @@ struct LeaderboardsContent: View {
         }
         .padding(.top, 8)
         switch model.games {
-        case .loading, .failed, .unavailable:
+        case .loading, .failed, .unavailable, .adultContentHidden:
             if case .loading = model.games {
                 ForEach(0..<2, id: \.self) { _ in SkeletonRow(height: gameRowHeight) }
             } else {

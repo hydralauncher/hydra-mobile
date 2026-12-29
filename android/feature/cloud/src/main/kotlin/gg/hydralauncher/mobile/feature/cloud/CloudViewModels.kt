@@ -7,7 +7,7 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import gg.hydralauncher.mobile.core.data.repository.CloudRepository
 import gg.hydralauncher.mobile.core.data.repository.SettingsRepository
-import gg.hydralauncher.mobile.core.model.CloudGame
+import gg.hydralauncher.mobile.core.model.CloudGames
 import gg.hydralauncher.mobile.core.model.CloudGift
 import gg.hydralauncher.mobile.core.model.CloudSubscription
 import gg.hydralauncher.mobile.feature.cloud.navigation.CloudGiftRoute
@@ -45,7 +45,7 @@ private fun <T> CloudLoad<T>.orKept(shown: CloudLoad<T>, quietly: Boolean): Clou
 
 data class CloudSavesUiState(
     val active: Boolean,
-    val games: CloudLoad<List<CloudGame>> = CloudLoad.Loading,
+    val games: CloudLoad<CloudGames> = CloudLoad.Loading,
     val subscription: CloudSubscription? = null,
 )
 

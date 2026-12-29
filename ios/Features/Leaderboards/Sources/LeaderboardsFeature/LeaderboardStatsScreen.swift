@@ -57,7 +57,7 @@ struct StatsContent: View {
                     switch model.streaks {
                     case .loading:
                         ForEach(0..<3, id: \.self) { _ in cardShape.fill(HydraColors.surfaceLow).frame(height: 72) }
-                    case .failed, .unavailable:
+                    case .failed, .unavailable, .adultContentHidden:
                         BoardFailure(load: model.streaks, onRetry: model.retry)
                     case let .ready(streaks):
                         FriendStreaks(friends: streaks.filter { $0.user.id != model.me?.id }, onProfile: openProfile, onFindFriends: { selectTab(.friends) })
@@ -67,7 +67,7 @@ struct StatsContent: View {
                     switch model.activity {
                     case .loading:
                         cardShape.fill(HydraColors.surfaceLow).frame(height: 180)
-                    case .failed, .unavailable:
+                    case .failed, .unavailable, .adultContentHidden:
                         BoardFailure(load: model.activity, onRetry: model.retry)
                     case let .ready(activity):
                         ActivityHeatmap(activity: activity)

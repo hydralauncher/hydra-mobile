@@ -93,6 +93,7 @@ data class AchievementProgress(
 sealed interface AchievementsUiState {
     data object Loading : AchievementsUiState
     data object NotFound : AchievementsUiState
+    data object AdultContentHidden : AchievementsUiState
     data object Error : AchievementsUiState
     data class Success(
         val game: Game,
@@ -142,7 +143,11 @@ class AchievementsViewModel @Inject constructor(
         combine(details, filter, sorts, revealed, combine(query, showHidden, cloudRepository.confirmedMembership, ::Triple)) { details, filter, sorts, revealed, (query, showHidden, cloudMember) ->
             when (details) {
                 LoadState.Loading -> AchievementsUiState.Loading
-                is LoadState.Error -> if (details.isNotFound) AchievementsUiState.NotFound else AchievementsUiState.Error
+                is LoadState.Error -> when {
+                    details.isAdultContentHidden -> AchievementsUiState.AdultContentHidden
+                    details.isNotFound -> AchievementsUiState.NotFound
+                    else -> AchievementsUiState.Error
+                }
                 is LoadState.Success -> {
                     val data = details.data
                     val activeFilter = if (data.inLibrary) filter else AchievementFilter.All

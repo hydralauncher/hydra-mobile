@@ -58,7 +58,7 @@ public final class FakeCloudRepository: CloudRepository {
 
     public var changes: AsyncStream<Void> { events.stream() }
 
-    public func cloudGames() async throws -> [CloudGame] { try await faults.check(.cloud); return gameList.value }
+    public func cloudGames() async throws -> CloudGames { try await faults.check(.cloud); return CloudGames(games: gameList.value) }
 
     public func snapshot(gameId: String, recompilationSlug: String?) async throws -> CloudSnapshot? { try await faults.check(.cloud); return snapshots.value[gameId] }
 

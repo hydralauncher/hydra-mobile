@@ -268,6 +268,7 @@ private fun PrivacyRows(state: SettingsUiState.Success, viewModel: SettingsViewM
 @Composable
 private fun ContentRows(state: SettingsUiState.Success, viewModel: SettingsViewModel) {
     val display = state.display
+    val showsAdultGames by viewModel.showsAdultGames.collectAsStateWithLifecycle()
     var autoplayDialogOpen by rememberSaveable { mutableStateOf(false) }
     SettingsSwitchRow(
         icon = HydraIcons.Trophy,
@@ -284,12 +285,12 @@ private fun ContentRows(state: SettingsUiState.Success, viewModel: SettingsViewM
         onClick = { autoplayDialogOpen = true },
     )
     HydraDivider()
-    SettingsSwitchRow(
+    SettingsRow(
         icon = HydraIcons.EyeOff,
-        title = stringResource(R.string.settings_disable_mature_alert),
-        subtitle = stringResource(R.string.settings_disable_mature_alert_subtitle),
-        checked = display.disableMatureContentAlert,
-        onCheckedChange = viewModel::setDisableMatureContentAlert,
+        title = stringResource(R.string.settings_adult_games),
+        subtitle = stringResource(if (showsAdultGames == true) R.string.settings_adult_games_shown else R.string.settings_adult_games_hidden),
+        onClick = null,
+        showChevron = false,
     )
     if (state.screenshotsEnabled) {
         HydraDivider()

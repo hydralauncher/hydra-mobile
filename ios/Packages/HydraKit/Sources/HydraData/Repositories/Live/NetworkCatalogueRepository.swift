@@ -64,6 +64,7 @@ public final class NetworkCatalogueRepository: CatalogueRepository, Sendable {
         let state = state
         let signedIn = account.signedIn
         let me = account.me
+        let showsAdultGames = account.showsAdultGames
         observers = [
             Task {
                 var first = true
@@ -73,6 +74,11 @@ public final class NetworkCatalogueRepository: CatalogueRepository, Sendable {
                         continue
                     }
                     state.forgetAccount()
+                }
+            },
+            Task {
+                for await _ in showsAdultGames.dropFirst() {
+                    state.forgetGames()
                 }
             },
             Task {
@@ -101,7 +107,10 @@ public final class NetworkCatalogueRepository: CatalogueRepository, Sendable {
         let year = String(Calendar.current.component(.year, from: Date()))
         let lists = ["hidden_gems", year, "top250", "most_played"]
         let steam250 = steam250
-        return try await state.surprise.next {
+        return try await state.surprise.next(accepting: { [self] objectId in
+            if account.currentShowsAdultGames == true { return true }
+            return try await !isHiddenOnSteam(objectId)
+        }) {
             try await withThrowingTaskGroup(of: (Int, [String]?).self) { group in
                 for (index, list) in lists.enumerated() {
                     group.addTask { (index, try await attempt { steam250AppIds(try await steam250.list(list: list)) }) }
@@ -111,6 +120,18 @@ public final class NetworkCatalogueRepository: CatalogueRepository, Sendable {
                 return loaded
             }
         }
+    }
+
+    private func isHiddenOnSteam(_ objectId: String) async throws -> Bool {
+        switch try await attemptResult({ try await api.assets(shop: "steam", objectId: objectId) }) {
+        case .success(.some): return false
+        case let .failure(error) where error.isAdultContentHidden: return true
+        default: break
+        }
+        let details = try await attempt {
+            try await steam.appDetails(appId: objectId, language: steamLanguage(locale: locale))[objectId]?.data
+        }
+        return details??.isAdult == true
     }
 
     // MARK: Card stats
