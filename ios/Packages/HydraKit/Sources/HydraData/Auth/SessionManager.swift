@@ -223,7 +223,7 @@ public actor SessionManager: SessionRepository, AuthTokenProvider {
 
     /// Social sign-in goes auth page → API → provider → API → auth page, all in the same browser.
     private nonisolated var signInHosts: [String] {
-        [environment.authURL.host(), environment.apiURL.host(), "discord.com", "steamcommunity.com"].compactMap { $0 }
+        [environment.authURL.host(), environment.apiURL.host(), "steamcommunity.com"].compactMap { $0 }
     }
 
     /// Android's `Uri.encode`: everything but letters, digits and `_-!.~'()*` is percent-encoded.

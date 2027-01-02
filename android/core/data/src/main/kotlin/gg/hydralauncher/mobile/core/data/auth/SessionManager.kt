@@ -204,7 +204,6 @@ internal class SessionManager @Inject constructor(
         val SIGN_IN_HOSTS = listOfNotNull(
             URI(BuildConfig.HYDRA_AUTH_URL).host,
             URI(BuildConfig.HYDRA_API_URL).host,
-            "discord.com",
             "steamcommunity.com",
         )
     }
